@@ -44,12 +44,20 @@ public sealed class EventStore : IDisposable
     public static async Task<EventStore> OpenAsync(string path, CancellationToken ct = default)
     {
         var builder = new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadWriteCreate, Pooling = false };
-        var db = new SqliteConnection(builder.ToString());
-        await db.OpenAsync(ct).ConfigureAwait(false);
-        var store = new EventStore(db);
-        await store.ExecAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;", ct).ConfigureAwait(false);
-        await store.MigrateAsync(ct).ConfigureAwait(false);
-        return store;
+        var store = new EventStore(new SqliteConnection(builder.ToString()));
+        try
+        {
+            await store._db.OpenAsync(ct).ConfigureAwait(false);
+            await store.ExecAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;", ct).ConfigureAwait(false);
+            await store.MigrateAsync(ct).ConfigureAwait(false);
+            return store;
+        }
+        catch
+        {
+            // Close the file on failure; otherwise Windows keeps it locked.
+            store.Dispose();
+            throw;
+        }
     }
 
     public async Task<int> GetUserVersionAsync(CancellationToken ct = default)
