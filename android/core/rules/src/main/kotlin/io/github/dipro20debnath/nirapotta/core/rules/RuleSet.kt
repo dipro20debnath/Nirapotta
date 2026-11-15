@@ -16,6 +16,8 @@ data class AndroidMatch(
     val ioc: String? = null,
     val iocBy: String? = null,
     val mfs: String? = null,
+    /** A phone-wide flag from DeviceChecks (e.g. "no-screen-lock"); such a rule never matches an app. */
+    val device: String? = null,
     val source: List<String> = emptyList(),
     val granted: List<String> = emptyList(),
     val requested: List<String> = emptyList(),

@@ -5,9 +5,10 @@ import io.github.dipro20debnath.nirapotta.core.model.IocMatch
 import io.github.dipro20debnath.nirapotta.core.model.MfsMatch
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 
-data class Finding(val rule: RuleSpec, val app: InstalledApp) {
-    /** Worth interrupting the user with a notification: high or critical only, so alerts stay rare and trusted. */
-    val worthNotifying: Boolean get() = rule.level.rank >= Severity.High.rank
+/** @property app the app at fault, or null for a phone-wide finding such as "no screen lock". */
+data class Finding(val rule: RuleSpec, val app: InstalledApp?) {
+    /** Worth interrupting the user with a notification: high or critical, about an app, so alerts stay rare and trusted. */
+    val worthNotifying: Boolean get() = app != null && rule.level.rank >= Severity.High.rank
 }
 
 data class Assessment(val score: Int, val findings: List<Finding>) {
@@ -29,13 +30,17 @@ class RiskEngine(private val rules: RuleSet) {
         apps: List<InstalledApp>,
         iocMatches: Map<String, IocMatch>,
         mfsMatches: Map<String, MfsMatch> = emptyMap(),
+        deviceFlags: Set<String> = emptySet(),
     ): Assessment {
-        val findings = apps.mapNotNull { app ->
+        val appFindings = apps.mapNotNull { app ->
             rules.rules
                 .filter { matches(it.match, app, iocMatches[app.packageName], mfsMatches[app.packageName]) }
                 .maxByOrNull { it.level.rank }
                 ?.let { Finding(it, app) }
-        }.sortedWith(compareByDescending<Finding> { it.rule.level.rank }.thenBy { it.app.label.lowercase() })
+        }
+        val deviceFindings = rules.rules.filter { it.match.device != null && it.match.device in deviceFlags }.map { Finding(it, null) }
+        val findings = (appFindings + deviceFindings)
+            .sortedWith(compareByDescending<Finding> { it.rule.level.rank }.thenBy { it.app?.label?.lowercase() ?: "" })
         return Assessment(score(findings), findings)
     }
 
@@ -51,6 +56,7 @@ class RiskEngine(private val rules: RuleSet) {
 
     companion object {
         fun matches(m: AndroidMatch, app: InstalledApp, ioc: IocMatch?, mfs: MfsMatch? = null): Boolean {
+            if (m.device != null) return false
             if (m.mfs != null && (mfs == null || mfs.kind.name.lowercase() != m.mfs)) return false
             if (m.ioc != null) {
                 if (ioc == null || ioc.entry.type != m.ioc) return false

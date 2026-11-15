@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SEVERITIES = {"critical", "high", "medium", "low"}
-ANDROID_KEYS = {"ioc", "iocBy", "mfs", "source", "granted", "requested", "system"}
+ANDROID_KEYS = {"ioc", "iocBy", "mfs", "device", "source", "granted", "requested", "system"}
 WINDOWS_KEYS = {"location", "imageIn", "exe", "argsMatch", "missing", "unquotedSpace", "check", "status"}
 SOURCES = {"PlayStore", "OtherStore", "PreInstalled", "Sideloaded", "Unknown"}
 CAPABILITIES = {"Accessibility", "DeviceAdmin", "NotificationListener", "Overlay", "Sms"}

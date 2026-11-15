@@ -105,6 +105,19 @@ class RiskEngineTest {
     }
 
     @Test
+    fun deviceFlagsBecomePhoneWideFindings() {
+        val a = engine.assess(emptyList(), emptyMap(), emptyMap(), setOf("no-screen-lock", "usb-debugging"))
+        assertEquals(setOf("AND-019", "AND-023"), a.findings.map { it.rule.id }.toSet())
+        assertTrue(a.findings.all { it.app == null && !it.worthNotifying })
+    }
+
+    @Test
+    fun deviceRulesNeverMatchAnApp() {
+        val a = engine.assess(listOf(app("com.whatsapp")), emptyMap(), emptyMap(), emptySet())
+        assertTrue(a.findings.isEmpty())
+    }
+
+    @Test
     fun systemAppsAreNotFlaggedByStoreRules() {
         val a = engine.assess(listOf(app("com.google.android.marvin.talkback", system = true, caps = arrayOf(Capability.Accessibility to true))), emptyMap())
         assertTrue(a.findings.isEmpty())

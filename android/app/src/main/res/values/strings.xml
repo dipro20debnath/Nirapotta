@@ -118,4 +118,5 @@
     <string name="notif_prompt_body">Every 15 minutes Nirapotta checks newly installed apps on this phone. If one looks like a fake bKash or wants control of your screen, it can tell you right away. We send nothing else.</string>
     <string name="notif_prompt_allow">Allow notifications</string>
     <string name="notif_prompt_later">Not now</string>
+    <string name="finding_this_phone">This phone\'s settings</string>
 </resources>

@@ -19,9 +19,10 @@ class AppAnalyzer(context: Context) {
 
     data class Result(val iocMatches: Map<String, IocMatch>, val mfsMatches: Map<String, MfsMatch>, val assessment: Assessment)
 
-    fun analyze(apps: List<InstalledApp>): Result {
+    /** @param deviceFlags phone-wide flags from DeviceChecks; empty for the background new-app check. */
+    fun analyze(apps: List<InstalledApp>, deviceFlags: Set<String> = emptySet()): Result {
         val iocMatches = apps.mapNotNull { a -> iocs.match(a)?.let { a.packageName to it } }.toMap()
         val mfsMatches = apps.mapNotNull { a -> mfs.check(a)?.let { a.packageName to it } }.toMap()
-        return Result(iocMatches, mfsMatches, engine.assess(apps, iocMatches, mfsMatches))
+        return Result(iocMatches, mfsMatches, engine.assess(apps, iocMatches, mfsMatches, deviceFlags))
     }
 }

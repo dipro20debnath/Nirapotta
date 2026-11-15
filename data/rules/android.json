@@ -428,6 +428,139 @@
     "bn": "আসল অ্যাপ শুধু Play Store থেকে নিন; এটিতে PIN দেবেন না।",
     "en": "Get the official app only from the Play Store and do not enter your PIN here."
    }
+  },
+  {
+   "id": "AND-019",
+   "severity": "high",
+   "match": {
+    "device": "no-screen-lock"
+   },
+   "title": {
+    "bn": "ফোনে স্ক্রিন লক নেই",
+    "en": "No screen lock"
+   },
+   "why": {
+    "bn": "ফোন হাতে পেলে যে কেউ bKash, মেসেজ আর ছবি খুলতে পারবে; চুরির পর সুরক্ষাও কাজ করবে না।",
+    "en": "Anyone who picks up the phone can open bKash, messages and photos, and theft protection cannot work."
+   },
+   "fix": {
+    "bn": "Settings → Security → Screen lock থেকে PIN বা পাসওয়ার্ড দিন (জন্মতারিখ বা ১২৩৪ নয়)।",
+    "en": "Set a PIN or password in Settings → Security → Screen lock (not your birthday or 1234)."
+   }
+  },
+  {
+   "id": "AND-020",
+   "severity": "medium",
+   "match": {
+    "device": "patch-old"
+   },
+   "title": {
+    "bn": "নিরাপত্তা আপডেট ৩ মাসের বেশি পুরনো",
+    "en": "Security update older than 3 months"
+   },
+   "why": {
+    "bn": "পুরনো আপডেটে জানা নিরাপত্তা ত্রুটি খোলা থাকে, যা ম্যালওয়্যার কাজে লাগায়।",
+    "en": "Old updates leave known security holes open for malware."
+   },
+   "fix": {
+    "bn": "Settings → System → Software update থেকে আপডেট দেখুন।",
+    "en": "Check Settings → System → Software update."
+   }
+  },
+  {
+   "id": "AND-021",
+   "severity": "high",
+   "match": {
+    "device": "patch-very-old"
+   },
+   "title": {
+    "bn": "নিরাপত্তা আপডেট এক বছরের বেশি পুরনো",
+    "en": "Security update more than a year old"
+   },
+   "why": {
+    "bn": "এই ফোন সম্ভবত আর নিরাপত্তা আপডেট পায় না। ব্যাংকিং অ্যাপের জন্য ঝুঁকিপূর্ণ।",
+    "en": "This phone probably no longer gets security updates, which is risky for banking apps."
+   },
+   "fix": {
+    "bn": "Software update দেখুন; আপডেট না এলে MFS-এর জন্য নতুন ফোন বিবেচনা করুন।",
+    "en": "Check Software update; if none comes, consider a newer phone for MFS."
+   }
+  },
+  {
+   "id": "AND-022",
+   "severity": "low",
+   "match": {
+    "device": "developer-options"
+   },
+   "title": {
+    "bn": "ডেভেলপার অপশন চালু",
+    "en": "Developer options are on"
+   },
+   "why": {
+    "bn": "সাধারণ ব্যবহারে দরকার নেই; কিছু সেটিং ফোনকে দুর্বল করে।",
+    "en": "Not needed for everyday use; some of its settings weaken the phone."
+   },
+   "fix": {
+    "bn": "Settings → System → Developer options-এ উপরের সুইচ বন্ধ করুন।",
+    "en": "Turn off the switch at the top of Settings → System → Developer options."
+   }
+  },
+  {
+   "id": "AND-023",
+   "severity": "medium",
+   "match": {
+    "device": "usb-debugging"
+   },
+   "title": {
+    "bn": "USB ডিবাগিং চালু",
+    "en": "USB debugging is on"
+   },
+   "why": {
+    "bn": "কম্পিউটারে লাগালে কেউ অ্যাপ বসাতে বা ডেটা নিতে পারে। প্রতারকেরা 'আপডেট' বলে এটা চালু করায়।",
+    "en": "Plugged into a computer, someone can install apps or copy data. Fraudsters ask people to turn it on as an 'update'."
+   },
+   "fix": {
+    "bn": "Settings → System → Developer options → USB debugging বন্ধ করুন।",
+    "en": "Turn off Settings → System → Developer options → USB debugging."
+   }
+  },
+  {
+   "id": "AND-024",
+   "severity": "high",
+   "match": {
+    "device": "root-signs"
+   },
+   "title": {
+    "bn": "ফোন রুট করার লক্ষণ",
+    "en": "Signs that the phone is rooted"
+   },
+   "why": {
+    "bn": "রুট করা ফোনে যেকোনো অ্যাপ পুরো ক্ষমতা পেতে পারে; Android-এর নিরাপত্তা দেয়াল কাজ করে না। অনেক ব্যাংকিং অ্যাপও চলে না।",
+    "en": "On a rooted phone any app can get full control and Android's protections stop working. Many banking apps refuse to run."
+   },
+   "fix": {
+    "bn": "আপনি নিজে রুট না করে থাকলে দোকানে বা নির্মাতার সার্ভিসে ফোন রিসেট করান।",
+    "en": "If you did not root it yourself, have the phone reset at the maker's service centre."
+   }
+  },
+  {
+   "id": "AND-025",
+   "severity": "medium",
+   "match": {
+    "device": "test-keys"
+   },
+   "title": {
+    "bn": "পরিবর্তিত বা অনানুষ্ঠানিক সফটওয়্যার",
+    "en": "Modified or unofficial firmware"
+   },
+   "why": {
+    "bn": "ফোনের সফটওয়্যার নির্মাতার অফিসিয়াল চাবিতে সাইন করা নয় (কাস্টম ROM)।",
+    "en": "The phone's software is not signed with the maker's official keys (a custom ROM)."
+   },
+   "fix": {
+    "bn": "নিজে কাস্টম ROM না বসিয়ে থাকলে নির্মাতার অফিসিয়াল সফটওয়্যারে ফেরান।",
+    "en": "If you did not install a custom ROM, restore the maker's official software."
+   }
   }
  ]
 }

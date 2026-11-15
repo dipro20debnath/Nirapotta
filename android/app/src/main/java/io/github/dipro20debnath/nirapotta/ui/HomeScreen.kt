@@ -128,7 +128,7 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
-        for (f in a.findings.take(HOME_FINDINGS)) FindingCard(f) { onOpenApp(f.app.packageName) }
+        for (f in a.findings.take(HOME_FINDINGS)) FindingCard(f) { f.app?.let { onOpenApp(it.packageName) } }
     }
     OutlinedButton(onClick = onOpenList, modifier = Modifier.fillMaxWidth()) {
         Text(pluralStringResource(R.plurals.score_open_list, done.apps.size, done.apps.size))
@@ -150,10 +150,10 @@ private fun FindingCard(f: Finding, onOpen: () -> Unit) {
             Text(bandIcon(band), color = band.color(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(Spacing.xl))
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 Text(f.rule.title.get(lang), style = MaterialTheme.typography.titleMedium, color = band.color())
-                Text(f.app.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(f.app?.label ?: stringResource(R.string.finding_this_phone), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 Text(f.rule.why.get(lang), style = MaterialTheme.typography.bodyMedium)
                 Text(f.rule.fix.get(lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton(onClick = onOpen) { Text(stringResource(R.string.score_details)) }
+                if (f.app != null) TextButton(onClick = onOpen) { Text(stringResource(R.string.score_details)) }
             }
         }
     }

@@ -4,7 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.dipro20debnath.nirapotta.background.AppAnalyzer
+import io.github.dipro20debnath.nirapotta.core.model.DeviceChecks
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
+import io.github.dipro20debnath.nirapotta.core.scanner.DeviceInspector
+import java.time.LocalDate
 import io.github.dipro20debnath.nirapotta.core.model.IocMatch
 import io.github.dipro20debnath.nirapotta.core.model.MfsMatch
 import io.github.dipro20debnath.nirapotta.core.rules.Assessment
@@ -45,7 +48,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             val start = System.currentTimeMillis()
             val done = withContext(Dispatchers.Default) {
                 val apps = inventory.scan()
-                val r = analyzer.analyze(apps)
+                val flags = DeviceChecks.flags(DeviceInspector(getApplication()).facts(), LocalDate.now())
+                val r = analyzer.analyze(apps, flags)
                 InventoryState.Done(apps, r.iocMatches, r.assessment, System.currentTimeMillis() - start, r.mfsMatches)
             }
             _state.value = done

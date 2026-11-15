@@ -39,18 +39,19 @@ class RiskNotifier(context: Context) {
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
     fun notify(finding: Finding) {
+        val app = finding.app ?: return
         if (!canNotify()) return
         ensureChannel()
         val lang = ctx.resources.configuration.locales[0].language
         val open = Intent(ctx, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            .putExtra(EXTRA_FOCUS_PACKAGE, finding.app.packageName)
+            .putExtra(EXTRA_FOCUS_PACKAGE, app.packageName)
         val pending = PendingIntent.getActivity(
-            ctx, finding.app.packageName.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            ctx, app.packageName.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val n = NotificationCompat.Builder(ctx, CHANNEL)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
-            .setContentTitle(ctx.getString(R.string.notif_new_app_title, finding.app.label))
+            .setContentTitle(ctx.getString(R.string.notif_new_app_title, app.label))
             .setContentText(finding.rule.title.get(lang))
             .setStyle(NotificationCompat.BigTextStyle().bigText("${finding.rule.title.get(lang)}\n${finding.rule.fix.get(lang)}"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -59,7 +60,7 @@ class RiskNotifier(context: Context) {
             .setAutoCancel(true)
             .build()
         try {
-            NotificationManagerCompat.from(ctx).notify(finding.app.packageName.hashCode(), n)
+            NotificationManagerCompat.from(ctx).notify(app.packageName.hashCode(), n)
         } catch (_: SecurityException) {
             // Permission revoked between the check and the call.
         }

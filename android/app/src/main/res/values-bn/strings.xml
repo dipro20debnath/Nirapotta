@@ -118,4 +118,5 @@
     <string name="notif_prompt_body">প্রতি ১৫ মিনিটে নিরাপত্তা এই ফোনে নতুন ইনস্টল হওয়া অ্যাপ দেখে। কোনোটা ভুয়া bKash-এর মতো হলে বা পর্দার নিয়ন্ত্রণ চাইলে সঙ্গে সঙ্গে জানাতে পারে। এ ছাড়া অন্য কোনো নোটিফিকেশন পাঠাই না।</string>
     <string name="notif_prompt_allow">নোটিফিকেশন চালু করুন</string>
     <string name="notif_prompt_later">এখন না</string>
+    <string name="finding_this_phone">এই ফোনের সেটিং</string>
 </resources>
