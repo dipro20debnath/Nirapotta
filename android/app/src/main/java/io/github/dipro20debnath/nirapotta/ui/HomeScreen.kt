@@ -51,6 +51,7 @@ private const val HOME_FINDINGS = 3
 fun HomeScreen(
     mayScan: Boolean = true,
     scan: InventoryState = InventoryState.Idle,
+    notificationPrompt: @Composable () -> Unit = {},
     onReviewConsent: () -> Unit = {},
     onScan: () -> Unit = {},
     onOpenList: () -> Unit = {},
@@ -84,6 +85,8 @@ fun HomeScreen(
                     }
                 }
             }
+
+            notificationPrompt()
 
             if (!mayScan) {
                 Text(stringResource(R.string.home_no_consent), style = MaterialTheme.typography.bodyMedium)

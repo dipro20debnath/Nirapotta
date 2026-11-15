@@ -9,6 +9,7 @@ import android.os.Build
 import io.github.dipro20debnath.nirapotta.core.model.CapabilityGrant
 import io.github.dipro20debnath.nirapotta.core.model.CapabilityRules
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
+import io.github.dipro20debnath.nirapotta.core.model.PackageStamp
 
 /**
  * Lists installed apps with their install source and signing certificates.
@@ -28,6 +29,35 @@ class AppInventory(context: Context) {
             .mapNotNull { info -> runCatching { toInstalledApp(info, systemGrants[info.packageName].orEmpty()) }.getOrNull() }
             .sortedBy { it.label.lowercase() }
             .toList()
+    }
+
+    /** Cheap pass for the background check: install/update times only, no certificates. */
+    @SuppressLint("QueryPermissionsNeeded")
+    fun stamps(): List<PackageStamp> {
+        val infos = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getInstalledPackages(0)
+        }
+        return infos.filter { it.packageName != ownPackage }.map { PackageStamp(it.packageName, it.firstInstallTime, it.lastUpdateTime) }
+    }
+
+    /** Full details for a few packages (the ones that changed). Missing packages are skipped. */
+    fun scan(packageNames: Set<String>): List<InstalledApp> {
+        val systemGrants = audit.systemGrants()
+        val flags = (PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_PERMISSIONS).toLong()
+        return packageNames.mapNotNull { name ->
+            runCatching {
+                val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    pm.getPackageInfo(name, PackageManager.PackageInfoFlags.of(flags))
+                } else {
+                    @Suppress("DEPRECATION")
+                    pm.getPackageInfo(name, flags.toInt())
+                }
+                toInstalledApp(info, systemGrants[name].orEmpty())
+            }.getOrNull()
+        }
     }
 
     // The app module declares QUERY_ALL_PACKAGES; lint cannot see that from this library.

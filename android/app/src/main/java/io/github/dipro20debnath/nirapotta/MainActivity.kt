@@ -18,7 +18,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.content.Intent
+import androidx.compose.runtime.LaunchedEffect
+import io.github.dipro20debnath.nirapotta.background.NewAppWorker
+import io.github.dipro20debnath.nirapotta.background.RiskNotifier
 import io.github.dipro20debnath.nirapotta.core.data.SettingsRepository
+import io.github.dipro20debnath.nirapotta.ui.NotificationPrompt
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
 import io.github.dipro20debnath.nirapotta.ui.HomeScreen
@@ -31,9 +36,18 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
     private val settingsRepository by lazy { SettingsRepository(this) }
 
+    /** Package to show when opened from a risk notification. */
+    private var notificationFocus by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
         setContent {
             val settings by settingsRepository.settings.collectAsState(initial = null)
             val scope = rememberCoroutineScope()
@@ -43,6 +57,18 @@ class MainActivity : AppCompatActivity() {
             val inventory: InventoryViewModel = viewModel()
             val inventoryState by inventory.state.collectAsState()
             val current = settings
+
+            // The background new-app check runs only with consent.
+            LaunchedEffect(current?.mayScan) {
+                when (current?.mayScan) {
+                    true -> NewAppWorker.schedule(applicationContext)
+                    false -> NewAppWorker.cancel(applicationContext)
+                    null -> Unit
+                }
+            }
+            LaunchedEffect(notificationFocus) {
+                notificationFocus?.let { focusApp = it; showInventory = true; notificationFocus = null }
+            }
 
             NirapottaTheme(simpleMode = current?.simpleMode ?: false) {
                 when {
@@ -75,6 +101,7 @@ class MainActivity : AppCompatActivity() {
 
                     else -> HomeScreen(
                         mayScan = current.mayScan,
+                        notificationPrompt = { NotificationPrompt(current.mayScan) },
                         scan = inventoryState,
                         onReviewConsent = { reviewingConsent = true },
                         onScan = inventory::scan,

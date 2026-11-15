@@ -111,4 +111,11 @@
     <string name="mfs_impersonation_body">এই অ্যাপের নাম %1$s-এর মতো, কিন্তু এটা আসল অ্যাপ নয় আর Play Store থেকে আসেনি। এতে PIN বা OTP দেবেন না।</string>
     <string name="mfs_repackaged_body">এই অ্যাপ %1$s-এর আসল প্যাকেজ নাম ব্যবহার করে, কিন্তু সাইন করেছে অন্য কেউ: এটা বদলানো কপি।</string>
     <string name="mfs_open_official">Play Store-এ আসল %1$s খুলুন</string>
+    <string name="notif_channel_new_app">নতুন অ্যাপের ঝুঁকি</string>
+    <string name="notif_channel_new_app_desc">নতুন ইনস্টল বা আপডেট হওয়া অ্যাপ বিপজ্জনক মনে হলে জানায়।</string>
+    <string name="notif_new_app_title">সম্ভাব্য ঝুঁকি: %1$s</string>
+    <string name="notif_prompt_title">বিপজ্জনক নতুন অ্যাপের সতর্কতা পান</string>
+    <string name="notif_prompt_body">প্রতি ১৫ মিনিটে নিরাপত্তা এই ফোনে নতুন ইনস্টল হওয়া অ্যাপ দেখে। কোনোটা ভুয়া bKash-এর মতো হলে বা পর্দার নিয়ন্ত্রণ চাইলে সঙ্গে সঙ্গে জানাতে পারে। এ ছাড়া অন্য কোনো নোটিফিকেশন পাঠাই না।</string>
+    <string name="notif_prompt_allow">নোটিফিকেশন চালু করুন</string>
+    <string name="notif_prompt_later">এখন না</string>
 </resources>

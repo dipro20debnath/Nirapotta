@@ -13,6 +13,7 @@ import io.github.dipro20debnath.nirapotta.core.model.Consent
 import io.github.dipro20debnath.nirapotta.core.model.PRIVACY_POLICY_VERSION
 import io.github.dipro20debnath.nirapotta.core.model.UserSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 private val Context.settingsDataStore by preferencesDataStore(name = "settings")
@@ -53,7 +54,15 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    /** When the background new-app check last ran; null before its first run. */
+    suspend fun lastAppCheck(): Long? = store.data.first()[Keys.lastAppCheck]
+
+    suspend fun setLastAppCheck(millis: Long) {
+        store.edit { it[Keys.lastAppCheck] = millis }
+    }
+
     private object Keys {
+        val lastAppCheck = longPreferencesKey("last_app_check")
         val language = stringPreferencesKey("language")
         val simpleMode = booleanPreferencesKey("simple_mode")
         val onboardingDone = booleanPreferencesKey("onboarding_done")

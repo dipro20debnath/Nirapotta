@@ -5,7 +5,10 @@ import io.github.dipro20debnath.nirapotta.core.model.IocMatch
 import io.github.dipro20debnath.nirapotta.core.model.MfsMatch
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 
-data class Finding(val rule: RuleSpec, val app: InstalledApp)
+data class Finding(val rule: RuleSpec, val app: InstalledApp) {
+    /** Worth interrupting the user with a notification: high or critical only, so alerts stay rare and trusted. */
+    val worthNotifying: Boolean get() = rule.level.rank >= Severity.High.rank
+}
 
 data class Assessment(val score: Int, val findings: List<Finding>) {
     val band: ScoreBand get() = ScoreBand.of(score)

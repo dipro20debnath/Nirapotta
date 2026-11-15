@@ -22,6 +22,7 @@ GitHub Actions থেকে Android APK আর Windows ইনস্টলার 
 - [আর্কিটেকচার: মডিউল ও পাইপ প্রোটোকল](docs/ARCHITECTURE.md)
 - [Wireframe ও স্ক্রিন প্রবাহ](docs/WIREFRAMES.md)
 - [প্রাইভেসি পলিসি (খসড়া)](docs/PRIVACY_POLICY.md)
+- [সতর্কবার্তা লেখার নিয়ম](docs/ALERT_COPY.md)
 
 ## কর্মপ্রবাহ ড্যাশবোর্ড
 

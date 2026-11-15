@@ -58,4 +58,12 @@ class SettingsRepositoryTest {
         assertFalse(s.needsOnboarding)
         assertFalse(s.mayScan)
     }
+
+    @Test
+    fun lastAppCheckStartsEmptyAndPersists() = runTest(UnconfinedTestDispatcher()) {
+        val repo = repository()
+        assertEquals(null, repo.lastAppCheck())
+        repo.setLastAppCheck(42L)
+        assertEquals(42L, repo.lastAppCheck())
+    }
 }

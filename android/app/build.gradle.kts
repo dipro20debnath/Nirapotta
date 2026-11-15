@@ -50,6 +50,7 @@ dependencies {
     implementation(project(":core:scanner"))
     implementation(project(":core:rules"))
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.work.runtime.ktx)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
