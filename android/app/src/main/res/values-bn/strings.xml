@@ -106,4 +106,9 @@
         <item quantity="one">সব %1$dটি অ্যাপ দেখুন</item>
         <item quantity="other">সব %1$dটি অ্যাপ দেখুন</item>
     </plurals>
+    <string name="tag_fake_mfs">সম্ভাব্য ভুয়া %1$s</string>
+    <string name="mfs_title">সম্ভাব্য ভুয়া %1$s</string>
+    <string name="mfs_impersonation_body">এই অ্যাপের নাম %1$s-এর মতো, কিন্তু এটা আসল অ্যাপ নয় আর Play Store থেকে আসেনি। এতে PIN বা OTP দেবেন না।</string>
+    <string name="mfs_repackaged_body">এই অ্যাপ %1$s-এর আসল প্যাকেজ নাম ব্যবহার করে, কিন্তু সাইন করেছে অন্য কেউ: এটা বদলানো কপি।</string>
+    <string name="mfs_open_official">Play Store-এ আসল %1$s খুলুন</string>
 </resources>

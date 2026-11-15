@@ -5,6 +5,9 @@ import io.github.dipro20debnath.nirapotta.core.model.CapabilityGrant
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
 import io.github.dipro20debnath.nirapotta.core.model.IocEntry
 import io.github.dipro20debnath.nirapotta.core.model.IocMatch
+import io.github.dipro20debnath.nirapotta.core.model.MfsMatch
+import io.github.dipro20debnath.nirapotta.core.model.MfsMatchKind
+import io.github.dipro20debnath.nirapotta.core.model.MfsReference
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -90,6 +93,15 @@ class RiskEngineTest {
         val a = engine.assess(listOf(app("x.sms", sideloader, false, Capability.Sms to true)), emptyMap())
         assertEquals(ScoreBand.HighRisk, a.band)
         assertEquals(rules.scoring.capWhenHigh, a.score)
+    }
+
+    @Test
+    fun fakeBkashFromOutsidePlayIsCritical() {
+        val ref = MfsReference("bKash", listOf("bkash"), "com.bKash.customerapp", emptySet())
+        val fake = app("com.bkash.update", sideloader)
+        val a = engine.assess(listOf(fake), emptyMap(), mapOf(fake.packageName to MfsMatch(ref, MfsMatchKind.Impersonation)))
+        assertEquals("AND-016", a.findings.single().rule.id)
+        assertEquals(ScoreBand.Critical, a.band)
     }
 
     @Test

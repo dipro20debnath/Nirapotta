@@ -23,13 +23,18 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests, lint, debug APK
-        run: ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
+        run: ./gradlew --no-daemon test lintDebug :app:assembleDebug :testapp:assembleDebug
       - name: Name the APK
         run: cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Nirapotta-debug-${GITHUB_SHA::7}.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: Nirapotta-android-debug-apk
           path: android/app/build/outputs/apk/debug/Nirapotta-debug-*.apk
+      # Harmless bKash-named app for testing the fake-MFS detector; see docs/RUNNING.md.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nirapotta-test-fake-mfs-apk
+          path: android/testapp/build/outputs/apk/debug/testapp-debug.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:

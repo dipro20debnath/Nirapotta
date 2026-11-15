@@ -15,6 +15,7 @@ data class LocalizedText(val bn: String = "", val en: String = "") {
 data class AndroidMatch(
     val ioc: String? = null,
     val iocBy: String? = null,
+    val mfs: String? = null,
     val source: List<String> = emptyList(),
     val granted: List<String> = emptyList(),
     val requested: List<String> = emptyList(),

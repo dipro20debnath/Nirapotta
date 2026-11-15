@@ -5,11 +5,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
 import io.github.dipro20debnath.nirapotta.core.model.IocMatch
+import io.github.dipro20debnath.nirapotta.core.model.MfsMatch
 import io.github.dipro20debnath.nirapotta.core.rules.Assessment
 import io.github.dipro20debnath.nirapotta.core.rules.RiskEngine
 import io.github.dipro20debnath.nirapotta.core.rules.RuleSet
 import io.github.dipro20debnath.nirapotta.core.scanner.AppInventory
 import io.github.dipro20debnath.nirapotta.core.scanner.IndicatorLoader
+import io.github.dipro20debnath.nirapotta.core.scanner.MfsReferenceLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,6 +28,8 @@ sealed interface InventoryState {
         val iocMatches: Map<String, IocMatch>,
         val assessment: Assessment,
         val tookMillis: Long,
+        /** Package name → lookalike of an official MFS or bank app. */
+        val mfsMatches: Map<String, MfsMatch> = emptyMap(),
     ) : InventoryState
 }
 
@@ -47,9 +51,11 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
             val start = System.currentTimeMillis()
             val done = withContext(Dispatchers.Default) {
                 val iocs = IndicatorLoader.load(getApplication())
+                val mfs = MfsReferenceLoader.load(getApplication())
                 val apps = inventory.scan()
                 val matches = apps.mapNotNull { app -> iocs.match(app)?.let { app.packageName to it } }.toMap()
-                InventoryState.Done(apps, matches, engine.assess(apps, matches), System.currentTimeMillis() - start)
+                val lookalikes = apps.mapNotNull { app -> mfs.check(app)?.let { app.packageName to it } }.toMap()
+                InventoryState.Done(apps, matches, engine.assess(apps, matches, lookalikes), System.currentTimeMillis() - start, lookalikes)
             }
             _state.value = done
         }

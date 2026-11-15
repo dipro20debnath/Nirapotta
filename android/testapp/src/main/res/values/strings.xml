@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Deliberately bKash-like, so the detector should call it a possible fake. -->
+    <string name="label">bKash (Nirapotta test)</string>
+    <string name="notice">এটি Nirapotta-র পরীক্ষার অ্যাপ। এটি bKash নয় এবং কিছুই করে না।\n\nNirapotta খুলে "এখন স্ক্যান করুন" চাপুন: এটিকে "সম্ভাব্য ভুয়া bKash" দেখানো উচিত।\n\nপরীক্ষা শেষে এই অ্যাপটি মুছে ফেলুন।\n\nThis is a Nirapotta test app. It is not bKash and does nothing. Uninstall it after testing.</string>
+</resources>

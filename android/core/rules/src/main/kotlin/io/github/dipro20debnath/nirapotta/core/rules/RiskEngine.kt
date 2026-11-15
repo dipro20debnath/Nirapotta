@@ -2,6 +2,7 @@ package io.github.dipro20debnath.nirapotta.core.rules
 
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
 import io.github.dipro20debnath.nirapotta.core.model.IocMatch
+import io.github.dipro20debnath.nirapotta.core.model.MfsMatch
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 
 data class Finding(val rule: RuleSpec, val app: InstalledApp)
@@ -21,10 +22,14 @@ data class Assessment(val score: Int, val findings: List<Finding>) {
  */
 class RiskEngine(private val rules: RuleSet) {
 
-    fun assess(apps: List<InstalledApp>, iocMatches: Map<String, IocMatch>): Assessment {
+    fun assess(
+        apps: List<InstalledApp>,
+        iocMatches: Map<String, IocMatch>,
+        mfsMatches: Map<String, MfsMatch> = emptyMap(),
+    ): Assessment {
         val findings = apps.mapNotNull { app ->
             rules.rules
-                .filter { matches(it.match, app, iocMatches[app.packageName]) }
+                .filter { matches(it.match, app, iocMatches[app.packageName], mfsMatches[app.packageName]) }
                 .maxByOrNull { it.level.rank }
                 ?.let { Finding(it, app) }
         }.sortedWith(compareByDescending<Finding> { it.rule.level.rank }.thenBy { it.app.label.lowercase() })
@@ -42,7 +47,8 @@ class RiskEngine(private val rules: RuleSet) {
     }
 
     companion object {
-        fun matches(m: AndroidMatch, app: InstalledApp, ioc: IocMatch?): Boolean {
+        fun matches(m: AndroidMatch, app: InstalledApp, ioc: IocMatch?, mfs: MfsMatch? = null): Boolean {
+            if (m.mfs != null && (mfs == null || mfs.kind.name.lowercase() != m.mfs)) return false
             if (m.ioc != null) {
                 if (ioc == null || ioc.entry.type != m.ioc) return false
                 if (m.iocBy == "certificate" && !ioc.byCertificate) return false

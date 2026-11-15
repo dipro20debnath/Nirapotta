@@ -1,10 +1,13 @@
 {
-  "$comment": "Official Bangladeshi MFS and bank apps: their package names and signing-certificate SHA-256. The fake-app detector (Day 8) flags any app that looks like one of these but is signed by a different certificate. Collect hashes as described in docs/MFS_CERTS.md. Never add a hash from an APK download site.",
+  "$comment": "Official Bangladeshi MFS and bank apps: their package names and signing-certificate SHA-256. The fake-app detector (Day 8) flags any app that looks like one of these but is signed by a different certificate. Collect hashes as described in docs/MFS_CERTS.md. Never add a hash from an APK download site. namesToMatch: names of five or more characters match anywhere in an app's label (spaces and punctuation ignored); shorter ones must be a whole word. Avoid generic words (e.g. plain 'rocket').",
   "schemaVersion": 1,
   "apps": [
     {
       "name": "bKash",
-      "namesToMatch": ["bkash", "বিকাশ"],
+      "namesToMatch": [
+        "bkash",
+        "বিকাশ"
+      ],
       "packageName": "com.bKash.customerapp",
       "packageVerified": false,
       "certSha256": [],
@@ -12,7 +15,10 @@
     },
     {
       "name": "Nagad",
-      "namesToMatch": ["nagad", "নগদ"],
+      "namesToMatch": [
+        "nagad",
+        "নগদ"
+      ],
       "packageName": "com.konasl.nagad",
       "packageVerified": false,
       "certSha256": [],
@@ -20,7 +26,14 @@
     },
     {
       "name": "Rocket (Dutch-Bangla Bank)",
-      "namesToMatch": ["rocket", "রকেট", "dbbl", "dutch-bangla", "dutch bangla"],
+      "namesToMatch": [
+        "রকেট",
+        "dbbl rocket",
+        "rocket dbbl",
+        "dutch-bangla",
+        "dutch bangla",
+        "dbbl"
+      ],
       "packageName": "com.dbbl.mbs.apps.main",
       "packageVerified": false,
       "certSha256": [],
@@ -28,7 +41,10 @@
     },
     {
       "name": "Upay",
-      "namesToMatch": ["upay", "উপায়"],
+      "namesToMatch": [
+        "upay",
+        "উপায়"
+      ],
       "packageName": null,
       "packageVerified": false,
       "certSha256": [],
@@ -36,7 +52,10 @@
     },
     {
       "name": "Tap",
-      "namesToMatch": ["trust axiata pay", "tap"],
+      "namesToMatch": [
+        "trust axiata pay",
+        "tap trust axiata"
+      ],
       "packageName": null,
       "packageVerified": false,
       "certSha256": [],
@@ -44,7 +63,10 @@
     },
     {
       "name": "CellFin (Islami Bank)",
-      "namesToMatch": ["cellfin", "islami bank"],
+      "namesToMatch": [
+        "cellfin",
+        "islami bank"
+      ],
       "packageName": null,
       "packageVerified": false,
       "certSha256": [],
@@ -52,7 +74,10 @@
     },
     {
       "name": "MyGP",
-      "namesToMatch": ["mygp", "grameenphone"],
+      "namesToMatch": [
+        "mygp",
+        "grameenphone"
+      ],
       "packageName": "com.portonics.mygp",
       "packageVerified": false,
       "certSha256": [],

@@ -51,6 +51,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.core.net.toUri
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 import io.github.dipro20debnath.nirapotta.core.designsystem.color
@@ -59,6 +60,8 @@ import io.github.dipro20debnath.nirapotta.core.model.CapabilityGrant
 import io.github.dipro20debnath.nirapotta.core.model.InstallSource
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
 import io.github.dipro20debnath.nirapotta.core.model.IocMatch
+import io.github.dipro20debnath.nirapotta.core.model.MfsMatch
+import io.github.dipro20debnath.nirapotta.core.model.MfsMatchKind
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 import io.github.dipro20debnath.nirapotta.core.scanner.CertificateDigest
 import kotlinx.coroutines.launch
@@ -70,11 +73,12 @@ private val SOURCE_ORDER = listOf(
     InstallSource.Sideloaded, InstallSource.Unknown, InstallSource.OtherStore, InstallSource.PlayStore, InstallSource.PreInstalled,
 )
 
-/** 0 = most worrying. Stalkerware, then outside-Play apps holding powerful abilities, then the rest. */
-private fun concern(app: InstalledApp, match: IocMatch?): Int {
+/** 0 = most worrying. Fake MFS apps and stalkerware, then outside-Play apps holding powerful abilities, then the rest. */
+private fun concern(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null): Int {
     val outside = app.source == InstallSource.Sideloaded || app.source == InstallSource.Unknown
     val powerful = app.grantedCapabilities.isNotEmpty()
     return when {
+        mfs != null -> 0
         match?.isStalkerware == true -> 0
         match != null -> 1
         outside && powerful -> 2
@@ -100,7 +104,7 @@ fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Uni
             }
             when {
                 done == null -> Scanning()
-                selectedApp != null -> AppDetail(selectedApp, done.iocMatches[selectedApp.packageName])
+                selectedApp != null -> AppDetail(selectedApp, done.iocMatches[selectedApp.packageName], done.mfsMatches[selectedApp.packageName])
                 else -> AppList(done, onSelect = { selected = it.packageName }, onRescan = onScan)
             }
         }
@@ -125,8 +129,8 @@ private fun AppList(done: InventoryState.Done, onSelect: (InstalledApp) -> Unit,
     val stalkerCount = done.iocMatches.values.count { it.isStalkerware }
     val visible = done.apps
         .filter { showSystem || it.source != InstallSource.PreInstalled || done.iocMatches.containsKey(it.packageName) }
-        .filter { !onlyPowerful || it.grantedCapabilities.isNotEmpty() || done.iocMatches.containsKey(it.packageName) }
-        .sortedWith(compareBy({ concern(it, done.iocMatches[it.packageName]) }, { it.label.lowercase() }))
+        .filter { !onlyPowerful || it.grantedCapabilities.isNotEmpty() || done.iocMatches.containsKey(it.packageName) || done.mfsMatches.containsKey(it.packageName) }
+        .sortedWith(compareBy({ concern(it, done.iocMatches[it.packageName], done.mfsMatches[it.packageName]) }, { it.label.lowercase() }))
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         item {
@@ -156,7 +160,9 @@ private fun AppList(done: InventoryState.Done, onSelect: (InstalledApp) -> Unit,
             Toggle(stringResource(R.string.inv_show_system), showSystem) { showSystem = it }
             HorizontalDivider()
         }
-        items(visible, key = { it.packageName }) { app -> AppRow(app, done.iocMatches[app.packageName], onClick = { onSelect(app) }) }
+        items(visible, key = { it.packageName }) { app ->
+            AppRow(app, done.iocMatches[app.packageName], done.mfsMatches[app.packageName], onClick = { onSelect(app) })
+        }
         item {
             OutlinedButton(onClick = onRescan, modifier = Modifier.fillMaxWidth().padding(top = Spacing.l)) {
                 Text(stringResource(R.string.inv_rescan))
@@ -188,8 +194,8 @@ private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit)
 }
 
 @Composable
-private fun AppRow(app: InstalledApp, match: IocMatch?, onClick: () -> Unit) {
-    val level = concern(app, match)
+private fun AppRow(app: InstalledApp, match: IocMatch?, mfs: MfsMatch?, onClick: () -> Unit) {
+    val level = concern(app, match, mfs)
     val (mark, color) = when {
         level <= 1 -> "✕" to ScoreBand.Critical.color()
         level <= 4 -> "!" to ScoreBand.NeedsAttention.color()
@@ -201,6 +207,7 @@ private fun AppRow(app: InstalledApp, match: IocMatch?, onClick: () -> Unit) {
             Text(app.label, style = MaterialTheme.typography.titleMedium)
             Text(sourceLine(app), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             val tags = buildList {
+                if (mfs != null) add(stringResource(R.string.tag_fake_mfs, mfs.reference.name))
                 if (match != null) add(stringResource(R.string.tag_stalkerware))
                 app.grantedCapabilities.sortedBy { it.ordinal }.forEach { add(capabilityName(it)) }
             }
@@ -213,7 +220,7 @@ private fun AppRow(app: InstalledApp, match: IocMatch?, onClick: () -> Unit) {
 }
 
 @Composable
-private fun AppDetail(app: InstalledApp, match: IocMatch?) {
+private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -223,6 +230,7 @@ private fun AppDetail(app: InstalledApp, match: IocMatch?) {
         Text(app.label, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         SelectionContainer { Text(app.packageName, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace) }
 
+        if (mfs != null) FakeMfsCard(mfs)
         if (match != null) StalkerwareCard(match)
 
         Fact(stringResource(R.string.inv_source), sourceLine(app))
@@ -255,6 +263,25 @@ private fun AppDetail(app: InstalledApp, match: IocMatch?) {
         OutlinedButton(onClick = {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)))
         }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.inv_open_settings)) }
+    }
+}
+
+@Composable
+private fun FakeMfsCard(m: MfsMatch) {
+    val context = LocalContext.current
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Text("✕ " + stringResource(R.string.mfs_title, m.reference.name), color = ScoreBand.Critical.color(), style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (m.kind == MfsMatchKind.Repackaged) R.string.mfs_repackaged_body else R.string.mfs_impersonation_body, m.reference.name),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            m.reference.packageName?.let { official ->
+                OutlinedButton(onClick = {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$official".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.mfs_open_official, m.reference.name)) }
+            }
+        }
     }
 }
 

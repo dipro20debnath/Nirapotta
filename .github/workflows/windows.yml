@@ -43,8 +43,10 @@ jobs:
           auditpol /set /subcategory:"User Account Management" /success:enable | Out-Null
           auditpol /set /subcategory:"Security Group Management" /success:enable | Out-Null
           auditpol /set /subcategory:"Logon" /failure:enable | Out-Null
-          net user nirapotta-ci "Ci-$([guid]::NewGuid().ToString('N').Substring(0,12))!" /add | Out-Null
-          net localgroup Administrators nirapotta-ci /add | Out-Null
+          # New-LocalUser never prompts (net user asks Y/N for passwords over 14 characters).
+          $pw = ConvertTo-SecureString ("Ci-" + [guid]::NewGuid().ToString('N').Substring(0, 12) + "!") -AsPlainText -Force
+          New-LocalUser -Name nirapotta-ci -Password $pw | Out-Null
+          Add-LocalGroupMember -SID S-1-5-32-544 -Member nirapotta-ci
           Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class L { [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool LogonUser(string u, string d, string p, int t, int pr, out IntPtr h); }'
           1..6 | ForEach-Object { $h = [IntPtr]::Zero; [void][L]::LogonUser('nirapotta-ci', '.', 'wrong-password', 2, 0, [ref]$h) }
           Start-Sleep -Seconds 5
@@ -53,7 +55,7 @@ jobs:
       - name: Remove test account
         if: always()
         shell: powershell
-        run: net user nirapotta-ci /delete 2>$null; exit 0
+        run: Remove-LocalUser -Name nirapotta-ci -ErrorAction SilentlyContinue; exit 0
       - name: App starts without crashing
         run: |
           $p = Start-Process -FilePath "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe" -PassThru

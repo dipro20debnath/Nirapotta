@@ -364,6 +364,70 @@
     "bn": "অ্যাপের সেটিং → Permissions থেকে SMS বন্ধ করুন।",
     "en": "Remove SMS in the app's Settings → Permissions."
    }
+  },
+  {
+   "id": "AND-016",
+   "severity": "critical",
+   "match": {
+    "mfs": "impersonation",
+    "source": [
+     "Sideloaded",
+     "Unknown"
+    ]
+   },
+   "title": {
+    "bn": "সম্ভাব্য ভুয়া bKash / Nagad / ব্যাংক অ্যাপ",
+    "en": "Possible fake bKash / Nagad / bank app"
+   },
+   "why": {
+    "bn": "নাম আসল MFS বা ব্যাংক অ্যাপের মতো, কিন্তু এটা সেই অ্যাপ নয় আর Play Store-এর বাইরে থেকে এসেছে। ভুয়া স্কলারশিপ বা 'আপডেট' APK এভাবেই PIN চুরি করে।",
+    "en": "Its name looks like an official MFS or bank app, but it is a different app from outside the Play Store. Fake scholarship or 'update' APKs steal PINs this way."
+   },
+   "fix": {
+    "bn": "অ্যাপটিতে PIN বা OTP দেবেন না; এখনই মুছে ফেলুন। আসল অ্যাপ শুধু Play Store থেকে নিন। PIN দিয়ে থাকলে হেল্পলাইনে ফোন করে PIN বদলান।",
+    "en": "Do not enter your PIN or OTP; uninstall it now. Get the real app only from the Play Store. If you already entered your PIN, call the helpline and change it."
+   }
+  },
+  {
+   "id": "AND-017",
+   "severity": "critical",
+   "match": {
+    "mfs": "repackaged"
+   },
+   "title": {
+    "bn": "আসল নামের অ্যাপ, কিন্তু সাইন অন্য কারো",
+    "en": "Official package, someone else's signature"
+   },
+   "why": {
+    "bn": "প্যাকেজ নাম আসল অ্যাপের, কিন্তু সাইনিং সার্টিফিকেট আলাদা: কেউ আসল অ্যাপ বদলে ক্ষতিকর কোড ঢুকিয়েছে।",
+    "en": "It uses the official package name but a different signing certificate: someone modified the real app and added code."
+   },
+   "fix": {
+    "bn": "এখনই মুছে Play Store থেকে আসল অ্যাপ নতুন করে ইনস্টল করুন, তারপর PIN বদলান।",
+    "en": "Uninstall it now, reinstall the real app from the Play Store, then change your PIN."
+   }
+  },
+  {
+   "id": "AND-018",
+   "severity": "high",
+   "match": {
+    "mfs": "impersonation",
+    "source": [
+     "OtherStore"
+    ]
+   },
+   "title": {
+    "bn": "অন্য স্টোরে MFS-এর মতো নামের অ্যাপ",
+    "en": "MFS-like app from another store"
+   },
+   "why": {
+    "bn": "নাম bKash, Nagad বা ব্যাংকের মতো, কিন্তু এটা আসল অ্যাপ নয়।",
+    "en": "Its name looks like bKash, Nagad or a bank, but it is not the official app."
+   },
+   "fix": {
+    "bn": "আসল অ্যাপ শুধু Play Store থেকে নিন; এটিতে PIN দেবেন না।",
+    "en": "Get the official app only from the Play Store and do not enter your PIN here."
+   }
   }
  ]
 }
