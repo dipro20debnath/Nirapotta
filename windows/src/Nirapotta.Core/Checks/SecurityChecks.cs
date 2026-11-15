@@ -63,7 +63,9 @@ public static class SecurityChecks
 
     public static CheckResult EvaluateAntivirus(IReadOnlyList<WscProduct>? products)
     {
-        if (products is null)
+        // An empty list is not "no antivirus": Windows Server has no Security Center
+        // registrations at all, and client Windows always lists at least Defender.
+        if (products is null || products.Count == 0)
         {
             return CheckResult.Of(Antivirus, CheckStatus.Unknown);
         }

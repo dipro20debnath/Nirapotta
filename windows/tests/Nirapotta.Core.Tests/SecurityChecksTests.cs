@@ -42,6 +42,11 @@ public class SecurityChecksTests
     public void AntivirusUnknownWithoutSecurityCenter() =>
         Assert.Equal(CheckStatus.Unknown, SecurityChecks.EvaluateAntivirus(null).Status);
 
+    [Fact]
+    public void EmptySecurityCenterListIsUnknownNotFail() =>
+        // Seen on the Windows Server CI runner: the query works but lists nothing.
+        Assert.Equal(CheckStatus.Unknown, SecurityChecks.EvaluateAntivirus([]).Status);
+
     private static DefenderStatus Healthy => new(true, true, 0, true, "Normal");
 
     [Fact]
