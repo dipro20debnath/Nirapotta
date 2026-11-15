@@ -7,46 +7,63 @@ using Nirapotta.Core.Storage;
 namespace Nirapotta.Service;
 
 /// <summary>
-/// Follows the Windows Security log for failed logons (4625), new accounts (4720),
-/// group additions (4732) and lockouts (4740), and stores alerts. On start it catches
-/// up on the last 24 hours, skipping records it already handled. Read-only.
+/// Follows the Security, System and Defender logs (event ids in
+/// SecurityEventAnalyzer.WatchedLogs) and stores alerts. On start it catches up on the
+/// last 24 hours of each log, skipping records it already handled. Read-only.
 /// </summary>
-internal sealed partial class SecurityLogWatcher(EventStore store, ILogger<SecurityLogWatcher> logger) : IDisposable
+internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEventAnalyzer analyzer, ILogger<SecurityLogWatcher> logger) : IDisposable
 {
-    private const string LastRecordKey = "security-log.last-record";
     private static readonly XNamespace EventNs = "http://schemas.microsoft.com/win/2004/08/events/event";
 
-    private readonly SecurityEventAnalyzer _analyzer = new();
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private EventLogWatcher? _watcher;
-    private long _last;
+    private readonly List<EventLogWatcher> _watchers = [];
+    private readonly Dictionary<string, long> _last = new(StringComparer.Ordinal);
 
-    private static string Query(string extra) =>
-        "*[System[(" + string.Join(" or ", SecurityEventAnalyzer.WatchedEvents.Select(id => $"EventID={id}")) + ")" + extra + "]]";
+    private static string Query(int[] ids, string extra) =>
+        "*[System[(" + string.Join(" or ", ids.Select(id => $"EventID={id}")) + ")" + extra + "]]";
 
+    private static string LastRecordKey(string log) => $"eventlog.{log}.last-record";
+
+    /// <summary>Starts every log it can; a missing log (e.g. Defender removed) is skipped and reported.</summary>
     public async Task StartAsync(CancellationToken ct)
     {
-        _last = long.TryParse(await store.GetValueAsync(LastRecordKey, ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
+        foreach (var (log, ids) in SecurityEventAnalyzer.WatchedLogs)
+        {
+            try
+            {
+                await StartLogAsync(log, ids, ct);
+            }
+            catch (Exception ex) when (ex is EventLogException or UnauthorizedAccessException)
+            {
+                LogReadFailed(logger, $"{log}: {ex.Message}");
+            }
+        }
+    }
 
-        var history = new EventLogQuery("Security", PathType.LogName, Query(" and TimeCreated[timediff(@SystemTime) <= 86400000]"));
+    private async Task StartLogAsync(string log, int[] ids, CancellationToken ct)
+    {
+        _last[log] = long.TryParse(await store.GetValueAsync(LastRecordKey(log), ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
+
+        var history = new EventLogQuery(log, PathType.LogName, Query(ids, " and TimeCreated[timediff(@SystemTime) <= 86400000]"));
         using (var reader = new EventLogReader(history))
         {
             for (var e = reader.ReadEvent(); e is not null; e = reader.ReadEvent())
             {
                 using (e)
                 {
-                    await HandleAsync(e, ct);
+                    await HandleAsync(log, e, ct);
                 }
             }
         }
 
-        _watcher = new EventLogWatcher(new EventLogQuery("Security", PathType.LogName, Query("")));
-        _watcher.EventRecordWritten += OnEvent;
-        _watcher.Enabled = true;
-        LogStarted(logger, _last);
+        var watcher = new EventLogWatcher(new EventLogQuery(log, PathType.LogName, Query(ids, "")));
+        watcher.EventRecordWritten += (_, args) => OnEvent(log, args);
+        watcher.Enabled = true;
+        _watchers.Add(watcher);
+        LogStarted(logger, log, _last[log]);
     }
 
-    private void OnEvent(object? sender, EventRecordWrittenEventArgs args)
+    private void OnEvent(string log, EventRecordWrittenEventArgs args)
     {
         if (args.EventException is { } ex)
         {
@@ -60,29 +77,29 @@ internal sealed partial class SecurityLogWatcher(EventStore store, ILogger<Secur
         using (record)
         {
             // The watcher calls back on a thread-pool thread; block it rather than lose ordering.
-            HandleAsync(record, CancellationToken.None).GetAwaiter().GetResult();
+            HandleAsync(log, record, CancellationToken.None).GetAwaiter().GetResult();
         }
     }
 
-    private async Task HandleAsync(EventRecord e, CancellationToken ct)
+    private async Task HandleAsync(string log, EventRecord e, CancellationToken ct)
     {
         await _gate.WaitAsync(ct);
         try
         {
             var id = e.RecordId ?? 0;
-            if (id <= _last)
+            if (id <= _last.GetValueOrDefault(log))
             {
                 return;
             }
             var record = new LogRecord(e.Id, id, new DateTimeOffset(e.TimeCreated ?? DateTime.Now), Fields(e));
-            if (_analyzer.Process(record) is { } found)
+            if (analyzer.Process(record) is { } found)
             {
                 var alert = WithReadableMember(found);
                 await store.AppendAsync(AlertCodec.KindPrefix + alert.Kind, alert.Severity, AlertCodec.Encode(alert.Facts), alert.Time, ct);
                 LogAlert(logger, alert.Kind);
             }
-            _last = id;
-            await store.SetValueAsync(LastRecordKey, id.ToString(CultureInfo.InvariantCulture), ct);
+            _last[log] = id;
+            await store.SetValueAsync(LastRecordKey(log), id.ToString(CultureInfo.InvariantCulture), ct);
         }
         catch (Exception ex) when (ex is EventLogException or System.Xml.XmlException or InvalidOperationException)
         {
@@ -125,16 +142,19 @@ internal sealed partial class SecurityLogWatcher(EventStore store, ILogger<Secur
 
     public void Dispose()
     {
-        _watcher?.Dispose();
+        foreach (var w in _watchers)
+        {
+            w.Dispose();
+        }
         _gate.Dispose();
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Watching the Security log (last record {Last})")]
-    private static partial void LogStarted(ILogger logger, long last);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Watching {Log} (last record {Last})")]
+    private static partial void LogStarted(ILogger logger, string log, long last);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Security alert: {Kind}")]
     private static partial void LogAlert(ILogger logger, string kind);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Reading the Security log failed: {Error}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Reading an event log failed: {Error}")]
     private static partial void LogReadFailed(ILogger logger, string error);
 }

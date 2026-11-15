@@ -84,4 +84,72 @@ public class SecurityEventAnalyzerTests
         Assert.Equal("account-created", a.Process(Rec(SecurityEventAnalyzer.AccountCreated, 0, ("TargetUserName", "helpdesk")))!.Kind);
         Assert.Equal("account-locked", a.Process(Rec(SecurityEventAnalyzer.AccountLockedOut, 0, ("TargetUserName", "rina")))!.Kind);
     }
+
+    // The service passes the real rule engine; tests use the embedded rules too.
+    private static readonly Rules.RiskEngine Engine = new(Rules.RuleSet.LoadEmbedded());
+
+    private static string? Judge(Autoruns.AutorunEntry e)
+    {
+        var findings = Engine.Assess([], [e]).Findings;
+        return findings.Count > 0 ? findings[0].RuleId : null;
+    }
+
+    [Fact]
+    public void ServiceFromAUserFolderIsSuspicious()
+    {
+        var alert = new SecurityEventAnalyzer(Judge).Process(Rec(SecurityEventAnalyzer.ServiceInstalled, 0,
+            ("ServiceName", "WinUpdHelper"), ("ImagePath", @"C:\Users\Public\upd.exe")))!;
+        Assert.Equal("suspicious-service", alert.Kind);
+        Assert.Equal(Severity.High, alert.Severity);
+        Assert.Equal("WIN-002", alert.Facts["rule"]);
+    }
+
+    [Fact]
+    public void NormalServiceInstallsAreQuiet()
+    {
+        var a = new SecurityEventAnalyzer(Judge, s => s.Replace("%SystemRoot%", @"C:\Windows", StringComparison.Ordinal));
+        Assert.Null(a.Process(Rec(SecurityEventAnalyzer.ServiceInstalled, 0, ("ServiceName", "Vendor"), ("ImagePath", @"""C:\Program Files\Vendor\svc.exe"""))));
+        Assert.Null(a.Process(Rec(SecurityEventAnalyzer.ServiceInstalled, 1, ("ServiceName", "drv"), ("ImagePath", @"%SystemRoot%\System32\drivers\x.sys"))));
+    }
+
+    [Fact]
+    public void ServiceElsewhereIsMedium()
+    {
+        var alert = new SecurityEventAnalyzer(Judge).Process(Rec(SecurityEventAnalyzer.ServiceInstalled, 0, ("ServiceName", "Agent"), ("ImagePath", @"D:\Tools\agent.exe")))!;
+        Assert.Equal("new-service", alert.Kind);
+        Assert.Equal(Severity.Medium, alert.Severity);
+    }
+
+    [Fact]
+    public void HiddenEncodedPowerShellTaskIsSuspicious()
+    {
+        const string xml = """
+            <?xml version="1.0" encoding="UTF-16"?>
+            <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+              <Actions Context="Author"><Exec><Command>powershell.exe</Command>
+              <Arguments>-WindowStyle Hidden -EncodedCommand SQBFAFgAKABOAGUAdwAtAE8AYgBqAGUAYwB0AA==</Arguments></Exec></Actions>
+            </Task>
+            """;
+        var alert = new SecurityEventAnalyzer(Judge).Process(Rec(SecurityEventAnalyzer.TaskCreated, 0, ("TaskName", @"\Updater"), ("TaskContent", xml)))!;
+        Assert.Equal("suspicious-task", alert.Kind);
+        Assert.Equal("WIN-003", alert.Facts["rule"]);
+    }
+
+    [Fact]
+    public void TaskCommandReadsTheXml()
+    {
+        const string xml = """<Task xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task"><Actions><Exec><Command>C:\x\a.exe</Command></Exec></Actions></Task>""";
+        Assert.Equal(@"""C:\x\a.exe""", SecurityEventAnalyzer.TaskCommand(xml));
+        Assert.Equal("", SecurityEventAnalyzer.TaskCommand("<not xml"));
+    }
+
+    [Fact]
+    public void DefenderEvents()
+    {
+        var a = new SecurityEventAnalyzer();
+        var found = a.Process(Rec(SecurityEventAnalyzer.MalwareDetected, 0, ("Threat Name", "Trojan:Win32/Wacatac"), ("Path", @"file:_C:\Users\a\Downloads\x.exe"), ("Severity Name", "Severe")))!;
+        Assert.Equal("malware-detected", found.Kind);
+        Assert.Equal("Trojan:Win32/Wacatac", found.Facts["threat"]);
+        Assert.Equal("realtime-disabled", a.Process(Rec(SecurityEventAnalyzer.RealtimeDisabled, 1))!.Kind);
+    }
 }

@@ -84,6 +84,10 @@ internal static class CheckPresenter
             "logon-failures" => [F("minutes"), F("count"), F("user"), F("source")],
             "account-created" => [F("user"), F("by")],
             "admin-added" or "rdp-added" => [F("member"), F("by")],
+            "suspicious-service" or "new-service" or "suspicious-task" or "new-task" => [F("name"), F("command")],
+            "malware-detected" => [F("threat"), F("path")],
+            "malware-action" => [F("threat"), F("action")],
+            "realtime-disabled" => [],
             _ => [F("user")],
         };
         var high = a.Severity is "High" or "Critical";

@@ -70,7 +70,8 @@ public class StringTableTests
             "Check_secure-boot_Warning_ca2023-pending",
         ];
         Assert.All(expected, key => Assert.Contains(key, s.Keys));
-        foreach (var kind in new[] { "logon-failures", "account-created", "admin-added", "rdp-added", "account-locked" })
+        foreach (var kind in new[] { "logon-failures", "account-created", "admin-added", "rdp-added", "account-locked",
+                     "suspicious-service", "new-service", "suspicious-task", "new-task", "malware-detected", "malware-action", "realtime-disabled" })
         {
             Assert.Contains($"Alert_{kind}", s.Keys);
             Assert.Contains($"Alert_{kind}_Title", s.Keys);

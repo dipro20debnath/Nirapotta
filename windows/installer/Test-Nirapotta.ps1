@@ -89,7 +89,7 @@ try {
     $kinds = @($alerts | ForEach-Object { $_.kind })
     $ok = [bool]$response.ok
     if ($ExpectAlerts) {
-        foreach ($k in @('account-created', 'admin-added', 'logon-failures')) {
+        foreach ($k in @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')) {
             if ($kinds -notcontains $k) { $ok = $false; Write-Host "         missing expected alert: $k" }
         }
     }

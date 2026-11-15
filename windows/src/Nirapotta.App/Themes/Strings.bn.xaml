@@ -118,4 +118,18 @@
     <sys:String x:Key="Alert_account-locked_Title">অ্যাকাউন্ট লক হয়েছে</sys:String>
     <sys:String x:Key="Alert_account-locked">অনেকবার ভুল পাসওয়ার্ডের কারণে ‘{0}’ অ্যাকাউন্ট লক হয়েছে। আপনি না হলে কেউ ঢোকার চেষ্টা করছে।</sys:String>
     <sys:String x:Key="Alert_Unknown">অজানা</sys:String>
+    <sys:String x:Key="Alert_suspicious-service_Title">সন্দেহজনক নতুন সার্ভিস</sys:String>
+    <sys:String x:Key="Alert_suspicious-service">‘{0}’ নামে একটি সার্ভিস ইনস্টল হয়েছে, যা সন্দেহজনক জায়গা থেকে চলে: {1}। সার্ভিস SYSTEM ক্ষমতায় চলে। আপনি না বসিয়ে থাকলে services.msc থেকে বন্ধ করে Defender-এর Full scan চালান।</sys:String>
+    <sys:String x:Key="Alert_new-service_Title">নতুন সার্ভিস</sys:String>
+    <sys:String x:Key="Alert_new-service">‘{0}’ নামে নতুন সার্ভিস ইনস্টল হয়েছে: {1}। আপনি কোনো সফটওয়্যার ইনস্টল করে থাকলে এটা স্বাভাবিক।</sys:String>
+    <sys:String x:Key="Alert_suspicious-task_Title">সন্দেহজনক নির্ধারিত কাজ</sys:String>
+    <sys:String x:Key="Alert_suspicious-task">‘{0}’ নামে একটি নির্ধারিত কাজ তৈরি হয়েছে, যা সন্দেহজনক কমান্ড চালায়: {1}। আপনি না বানিয়ে থাকলে Task Scheduler থেকে মুছে Defender-এর Full scan চালান।</sys:String>
+    <sys:String x:Key="Alert_new-task_Title">নতুন নির্ধারিত কাজ</sys:String>
+    <sys:String x:Key="Alert_new-task">‘{0}’ নামে নতুন নির্ধারিত কাজ তৈরি হয়েছে: {1}।</sys:String>
+    <sys:String x:Key="Alert_malware-detected_Title">Defender ম্যালওয়্যার পেয়েছে</sys:String>
+    <sys:String x:Key="Alert_malware-detected">Microsoft Defender ‘{0}’ খুঁজে পেয়েছে: {1}। Windows Security → Protection history খুলে দেখুন সেটা সরানো হয়েছে কি না।</sys:String>
+    <sys:String x:Key="Alert_malware-action_Title">Defender ব্যবস্থা নিয়েছে</sys:String>
+    <sys:String x:Key="Alert_malware-action">Defender ‘{0}’-এর বিরুদ্ধে ব্যবস্থা নিয়েছে: {1}।</sys:String>
+    <sys:String x:Key="Alert_realtime-disabled_Title">Defender-এর রিয়েল-টাইম সুরক্ষা বন্ধ হয়েছে</sys:String>
+    <sys:String x:Key="Alert_realtime-disabled">কেউ বা কোনো প্রোগ্রাম Defender-এর রিয়েল-টাইম সুরক্ষা বন্ধ করেছে। ম্যালওয়্যার প্রায়ই প্রথমে এটাই করে। আপনি না করে থাকলে এখনই Windows Security থেকে চালু করুন।</sys:String>
 </ResourceDictionary>

@@ -1,4 +1,5 @@
 using System.Reflection;
+using Nirapotta.Core.Events;
 using Nirapotta.Core.Ipc;
 using Nirapotta.Core.Rules;
 using Nirapotta.Core.Storage;
@@ -27,7 +28,11 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         var autoruns = new AutorunCollector(loggers.CreateLogger<AutorunCollector>());
         var engine = new RiskEngine(RuleSet.LoadEmbedded());
         var dispatcher = new RequestDispatcher(new ServiceBackend(store, probe, autoruns, engine, version, startedAt));
-        using var watcher = new SecurityLogWatcher(store, loggers.CreateLogger<SecurityLogWatcher>());
+        // New services and tasks are judged with the same rules as the startup audit.
+        var analyzer = new SecurityEventAnalyzer(
+            judge: entry => engine.Assess([], [entry]).Findings is { Count: > 0 } f ? f[0].RuleId : null,
+            expand: Environment.ExpandEnvironmentVariables);
+        using var watcher = new SecurityLogWatcher(store, analyzer, loggers.CreateLogger<SecurityLogWatcher>());
         try
         {
             await watcher.StartAsync(stoppingToken);

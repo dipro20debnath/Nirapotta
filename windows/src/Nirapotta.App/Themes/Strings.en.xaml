@@ -118,4 +118,18 @@
     <sys:String x:Key="Alert_account-locked_Title">Account locked</sys:String>
     <sys:String x:Key="Alert_account-locked">‘{0}’ was locked after too many wrong passwords. If it was not you, someone is trying to get in.</sys:String>
     <sys:String x:Key="Alert_Unknown">unknown</sys:String>
+    <sys:String x:Key="Alert_suspicious-service_Title">Suspicious new service</sys:String>
+    <sys:String x:Key="Alert_suspicious-service">A service ‘{0}’ was installed that runs from a suspicious place: {1}. Services run as SYSTEM. If you did not install it, stop it in services.msc and run a Defender full scan.</sys:String>
+    <sys:String x:Key="Alert_new-service_Title">New service</sys:String>
+    <sys:String x:Key="Alert_new-service">A new service ‘{0}’ was installed: {1}. This is normal if you just installed software.</sys:String>
+    <sys:String x:Key="Alert_suspicious-task_Title">Suspicious scheduled task</sys:String>
+    <sys:String x:Key="Alert_suspicious-task">A scheduled task ‘{0}’ was created that runs a suspicious command: {1}. If you did not create it, delete it in Task Scheduler and run a Defender full scan.</sys:String>
+    <sys:String x:Key="Alert_new-task_Title">New scheduled task</sys:String>
+    <sys:String x:Key="Alert_new-task">A new scheduled task ‘{0}’ was created: {1}.</sys:String>
+    <sys:String x:Key="Alert_malware-detected_Title">Defender found malware</sys:String>
+    <sys:String x:Key="Alert_malware-detected">Microsoft Defender found ‘{0}’ in {1}. Open Windows Security → Protection history to check that it was removed.</sys:String>
+    <sys:String x:Key="Alert_malware-action_Title">Defender took action</sys:String>
+    <sys:String x:Key="Alert_malware-action">Defender acted on ‘{0}’: {1}.</sys:String>
+    <sys:String x:Key="Alert_realtime-disabled_Title">Defender real-time protection was turned off</sys:String>
+    <sys:String x:Key="Alert_realtime-disabled">Someone or something turned off Defender's real-time protection, which malware often does first. If it was not you, turn it back on in Windows Security now.</sys:String>
 </ResourceDictionary>

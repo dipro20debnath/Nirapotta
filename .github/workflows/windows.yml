@@ -43,19 +43,29 @@ jobs:
           auditpol /set /subcategory:"User Account Management" /success:enable | Out-Null
           auditpol /set /subcategory:"Security Group Management" /success:enable | Out-Null
           auditpol /set /subcategory:"Logon" /failure:enable | Out-Null
+          auditpol /set /subcategory:"Other Object Access Events" /success:enable | Out-Null
           # New-LocalUser never prompts (net user asks Y/N for passwords over 14 characters).
           $pw = ConvertTo-SecureString ("Ci-" + [guid]::NewGuid().ToString('N').Substring(0, 12) + "!") -AsPlainText -Force
           New-LocalUser -Name nirapotta-ci -Password $pw | Out-Null
           Add-LocalGroupMember -SID S-1-5-32-544 -Member nirapotta-ci
           Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class L { [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool LogonUser(string u, string d, string p, int t, int pr, out IntPtr h); }'
           1..6 | ForEach-Object { $h = [IntPtr]::Zero; [void][L]::LogonUser('nirapotta-ci', '.', 'wrong-password', 2, 0, [ref]$h) }
+          # A service whose program sits in a user folder (never started; the file does not exist).
+          New-Service -Name NirapottaCiSvc -BinaryPathName 'C:\Users\Public\nirapotta-ci-svc.exe' -StartupType Manual | Out-Null
+          # A task with hidden, encoded PowerShell (never triggered).
+          $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-WindowStyle Hidden -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgAGMAaQA='
+          Register-ScheduledTask -TaskName 'NirapottaCiTask' -Action $action | Out-Null
           Start-Sleep -Seconds 5
       - name: Check service, pipe, alerts and data folder
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts
-      - name: Remove test account
+      - name: Remove test account, service and task
         if: always()
         shell: powershell
-        run: Remove-LocalUser -Name nirapotta-ci -ErrorAction SilentlyContinue; exit 0
+        run: |
+          Remove-LocalUser -Name nirapotta-ci -ErrorAction SilentlyContinue
+          sc.exe delete NirapottaCiSvc | Out-Null
+          Unregister-ScheduledTask -TaskName 'NirapottaCiTask' -Confirm:$false -ErrorAction SilentlyContinue
+          exit 0
       - name: App starts without crashing
         run: |
           $p = Start-Process -FilePath "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe" -PassThru
