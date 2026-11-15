@@ -161,6 +161,25 @@ button, input, select { font: inherit; color: inherit; }
 .colhead > div { padding: 0 10px; }
 .tl { display: none; }
 
+/* task lists */
+.todo-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; }
+.todo { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start; }
+.todo-list > .todo:first-child, .todo-list h3 + .todo { border-top: 0; }
+.todo input { width: 20px; height: 20px; margin: 3px 0 0; accent-color: var(--teal); }
+.todo .mk { font-family: var(--font-display); font-weight: 700; font-size: 16px; text-align: center; line-height: 1.6; }
+.todo .mk.ok { color: var(--ok); }
+.todo .mk.next { color: var(--muted); }
+.todo .tt { font-weight: 600; }
+.todo .td { font-size: 13px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+.todo.done .tt { text-decoration: line-through; color: var(--muted); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.due { font-size: 12px; padding: 1px 8px; border-radius: 99px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.due.soon { background: var(--warn-soft); color: var(--warn); }
+.due.late { background: var(--warn-soft); color: var(--risk); font-weight: 600; }
+.todo-list h3 { margin: 14px 0 2px; font-size: 14px; color: var(--muted); }
+.todo-list h3:first-child { margin-top: 0; }
+@media (max-width: 900px) { .todo-grid { grid-template-columns: 1fr; } }
+
 /* bottom */
 .budget { width: 100%; border-collapse: collapse; font-size: 14px; }
 .budget th, .budget td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
@@ -254,6 +273,25 @@ code { font-family: var(--font-mono); font-size: 12.5px; background: var(--surfa
       <div class="sub" id="kEtaSub">–</div>
     </div>
   </section>
+
+  <div class="todo-grid">
+    <section class="panel" aria-labelledby="myH">
+      <div class="panel-head">
+        <h2 id="myH">তোমার কাজ</h2>
+        <span class="muted small num" id="myCount"></span>
+      </div>
+      <p class="muted small" style="margin:-6px 0 8px">যেগুলো শুধু তুমি করতে পারো: ফোন, অ্যাকাউন্ট, টাকা, সিদ্ধান্ত। শেষ হলে টিক দাও।</p>
+      <div class="todo-list" id="myTodos"><p class="muted">লোড হচ্ছে…</p></div>
+    </section>
+    <section class="panel" aria-labelledby="clH">
+      <div class="panel-head">
+        <h2 id="clH">Claude-এর কাজ</h2>
+        <span class="muted small num" id="clCount"></span>
+      </div>
+      <p class="muted small" style="margin:-6px 0 8px">কোড, টেস্ট, নথি। প্রতিটি শেষ কাজের পাশে commit নম্বর।</p>
+      <div class="todo-list" id="clTodos"><p class="muted">লোড হচ্ছে…</p></div>
+    </section>
+  </div>
 
   <section class="panel" aria-labelledby="flowH">
     <div class="panel-head">
@@ -375,6 +413,7 @@ code { font-family: var(--font-mono); font-size: 12.5px; background: var(--surfa
   let meta = null, costs = null;
   const days = new Map();
   const busy = new Set();
+  const todos = new Map();
 
   function activeTracks() {
     const team = Number(meta?.team || 3);
@@ -461,6 +500,37 @@ code { font-family: var(--font-mono); font-size: 12.5px; background: var(--surfa
     renderClock(start, idx);
     renderBoard(idx, start, tr);
     renderBudget();
+    renderTodos();
+  }
+
+  function dueTag(t, done) {
+    if (!t.due) return "";
+    const d = parseISO(t.due), left = Math.round((d - midnight(new Date())) / DAY);
+    if (done) return `<span class="due">${fmt(d)}</span>`;
+    const cls = left < 0 ? " late" : left <= 3 ? " soon" : "";
+    const txt = left < 0 ? `${bn(-left)} দিন দেরি` : left === 0 ? "আজই" : `${bn(left)} দিন বাকি`;
+    return `<span class="due${cls}">${fmt(d)} · ${txt}</span>`;
+  }
+
+  function renderTodos() {
+    const all = [...todos.values()];
+    const mine = all.filter(t => t.owner === "user").sort((a, b) =>
+      (a.status === "done") - (b.status === "done") || (a.due || "9999").localeCompare(b.due || "9999") || (a.order || 0) - (b.order || 0));
+    const open = mine.filter(t => t.status !== "done").length;
+    $("myCount").textContent = mine.length ? `${bn(open)}টি বাকি · ${bn(mine.length - open)}টি শেষ` : "";
+    $("myTodos").innerHTML = mine.map(t => {
+      const done = t.status === "done";
+      return `<label class="todo${done ? " done" : ""}"><input type="checkbox" id="todo-${esc(t.id)}" data-todo="${esc(t.id)}" ${done ? "checked" : ""} ${canWrite ? "" : "disabled"}><div><div class="tt">${esc(t.title)}</div>${t.detail ? `<div class="td">${esc(t.detail)}</div>` : ""}<div class="tags">${dueTag(t, done)}</div></div></label>`;
+    }).join("") || `<p class="muted">এখন তোমার কোনো কাজ নেই।</p>`;
+
+    const cl = all.filter(t => t.owner === "claude");
+    const next = cl.filter(t => t.status !== "done").sort((a, b) => (a.day || 99) - (b.day || 99) || (a.order || 0) - (b.order || 0));
+    const done = cl.filter(t => t.status === "done").sort((a, b) => (b.day || 0) - (a.day || 0) || (a.order || 0) - (b.order || 0));
+    $("clCount").textContent = cl.length ? `${bn(done.length)}টি শেষ · ${bn(next.length)}টি সামনে` : "";
+    const item = (t, d) => `<div class="todo"><span class="mk ${d ? "ok" : "next"}" aria-hidden="true">${d ? "✓" : "○"}</span><div><div class="tt">${esc(t.title)}</div>${t.detail ? `<div class="td">${esc(t.detail)}</div>` : ""}<div class="tags">${t.day ? `<span class="due">দিন ${bn(t.day)}</span>` : ""}${t.ref ? `<span class="due">${esc(t.ref)}</span>` : ""}${t.waitingOn ? `<span class="due soon">অপেক্ষা: ${esc(t.waitingOn)}</span>` : ""}</div></div></div>`;
+    $("clTodos").innerHTML = cl.length
+      ? `<h3>সামনে যা করব</h3>${next.map(t => item(t, false)).join("") || `<p class="muted small">কিছু বাকি নেই।</p>`}<h3>যা শেষ করেছি</h3>${done.map(t => item(t, true)).join("")}`
+      : `<p class="muted">এখনো কিছু নেই।</p>`;
   }
 
   function frac(d, tr) {
@@ -648,6 +718,11 @@ code { font-family: var(--font-mono); font-size: 12.5px; background: var(--surfa
     if (e.target.id === "startDate" && parseISO(e.target.value)) { meta = { ...meta, startDate: e.target.value }; render(); writeMeta({ startDate: e.target.value }); }
     if (e.target.id === "team") { meta = { ...meta, team: Number(e.target.value) }; render(); writeMeta({ team: Number(e.target.value) }); }
     if (e.target.id === "testers") { const n = Math.max(0, Math.min(200, Math.round(Number(e.target.value) || 0))); meta = { ...meta, testers: n }; render(); writeMeta({ testers: n }); }
+    if (e.target.dataset.todo && db && canWrite) {
+      const id = e.target.dataset.todo, status = e.target.checked ? "done" : "todo";
+      const t = todos.get(id); if (t) { t.status = status; renderTodos(); }
+      try { await db.doc("todos/" + id).update({ status }); } catch (err) { onWriteError(err); }
+    }
     if (e.target.dataset.cost != null && costs && db && canWrite) {
       const items = costs.items.map((x, i) => i === Number(e.target.dataset.cost) ? { ...x, paid: e.target.checked } : { ...x });
       try { await db.doc("project/costs").update({ items }); } catch (err) { onWriteError(err); }
@@ -669,6 +744,11 @@ code { font-family: var(--font-mono); font-size: 12.5px; background: var(--surfa
     }, () => showStatus("ডেটার সংযোগ বন্ধ হয়ে গেছে। পাতাটি রিফ্রেশ করো।"));
     db.doc("project/meta").onSnapshot(s => { if (s.exists) { meta = s.data(); ready(); } });
     db.doc("project/costs").onSnapshot(s => { if (s.exists) { costs = s.data(); ready(); } });
+    db.collection("todos").onSnapshot(snap => {
+      todos.clear();
+      for (const doc of snap.docs) { const x = doc.data(); if (x) todos.set(doc.id, { ...x, id: doc.id }); }
+      if (meta || days.size) renderTodos();
+    }, () => {});
   })();
   setInterval(() => { if (meta) render(); }, 10 * 60 * 1000);
 })();
