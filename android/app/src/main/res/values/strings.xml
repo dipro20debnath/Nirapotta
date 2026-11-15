@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nirapotta</string>
+    <string name="home_title">Your device security</string>
+    <string name="home_not_scanned">Not scanned yet</string>
+    <string name="home_not_scanned_body">The first scan checks where your apps came from, which apps have powerful permissions, and whether any app pretends to be bKash or Nagad.</string>
+    <string name="home_privacy">Everything is checked on this phone. We do not read your messages, photos or calls.</string>
+    <string name="home_scan_button">Scan now</string>
+    <string name="home_scan_soon">Scanning arrives in the next build</string>
+</resources>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">নিরাপত্তা</string>
+    <string name="home_title">আপনার ফোনের নিরাপত্তা</string>
+    <string name="home_not_scanned">এখনো স্ক্যান হয়নি</string>
+    <string name="home_not_scanned_body">প্রথম স্ক্যানে দেখা হবে কোন অ্যাপ কোথা থেকে এসেছে, কোন অ্যাপের বিপজ্জনক ক্ষমতা আছে, আর কোনো অ্যাপ bKash বা Nagad সেজে আছে কি না।</string>
+    <string name="home_privacy">সব যাচাই এই ফোনেই হয়। আপনার মেসেজ, ছবি বা কল আমরা দেখি না।</string>
+    <string name="home_scan_button">এখন স্ক্যান করুন</string>
+    <string name="home_scan_soon">স্ক্যান আসছে পরের বিল্ডে</string>
+</resources>

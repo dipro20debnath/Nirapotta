@@ -1,8 +1,19 @@
 # Nirapotta (নিরাপত্তা) — AEGIS GUARD Lite
 
-বাংলাদেশি ব্যবহারকারীদের জন্য লোকাল-ফার্স্ট নিরাপত্তা অ্যাপ (Android + Windows)।
+বাংলাদেশি ব্যবহারকারীদের জন্য লোকাল-ফার্স্ট নিরাপত্তা অ্যাপ (Android + Windows)। সব যাচাই ডিভাইসেই হয়।
 
-- পূর্ণ পরিকল্পনা, বাস্তবতা যাচাই ও ৩০ দিনের প্ল্যান: [docs/AEGIS_GUARD_MVP_PLAN.md](docs/AEGIS_GUARD_MVP_PLAN.md)
+| ফোল্ডার | কী আছে | বিল্ড |
+|---|---|---|
+| `android/` | Kotlin + Jetpack Compose অ্যাপ (minSdk 29, targetSdk 36) | `cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug` |
+| `windows/` | .NET 10: `Nirapotta.Core`, `Nirapotta.Service` (Windows সার্ভিস), `Nirapotta.App` (WPF + WPF-UI), টেস্ট | `cd windows && dotnet build -c Release && dotnet test -c Release` |
+| `dashboard/` | ৩০ দিনের কর্মপ্রবাহ ড্যাশবোর্ড | — |
+| `docs/` | প্ল্যান, থ্রেট মডেল, প্রযুক্তিগত সিদ্ধান্ত | — |
+
+## নথি
+
+- [৩০ দিনের প্ল্যান ও বাস্তবতা যাচাই](docs/AEGIS_GUARD_MVP_PLAN.md)
+- [থ্রেট মডেল (STRIDE) ও পারমিশন রেজিস্টার](docs/THREAT_MODEL.md)
+- [প্রযুক্তিগত সিদ্ধান্ত](docs/DECISIONS.md)
 
 ## কর্মপ্রবাহ ড্যাশবোর্ড
 

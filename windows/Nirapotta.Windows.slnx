@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Nirapotta.App/Nirapotta.App.csproj" />
+    <Project Path="src/Nirapotta.Core/Nirapotta.Core.csproj" />
+    <Project Path="src/Nirapotta.Service/Nirapotta.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Nirapotta.Core.Tests/Nirapotta.Core.Tests.csproj" />
+  </Folder>
+</Solution>

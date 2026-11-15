@@ -1,0 +1,28 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Android / Gradle
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/captures/
+*.keystore
+*.jks
+
+# .NET
+windows/**/bin/
+windows/**/obj/
+windows/.vs/
+*.user
+TestResults/
+
+# Secrets never go in the repo
+*.pfx
+*.p12
+signing.properties
