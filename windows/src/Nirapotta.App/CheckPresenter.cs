@@ -13,7 +13,8 @@ public sealed record CheckView(string Icon, string Title, string StatusText, str
 /// </summary>
 internal static class CheckPresenter
 {
-    public static CheckView Present(CheckResult r, Func<string, object> resource)
+    /// <param name="culture">The app's chosen language (bn-BD or en-US), used for dates and numbers.</param>
+    public static CheckView Present(CheckResult r, Func<string, object> resource, System.Globalization.CultureInfo culture)
     {
         string S(string key) => resource(key) as string ?? key;
         string Fact(string key) => r.Facts.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v : "";
@@ -27,26 +28,37 @@ internal static class CheckPresenter
             _ => ("?", "TextMutedBrush"),
         };
 
+        // Some checks have one text per reason, e.g. Check_uac_Fail_no-prompt.
         var messageKey = $"Check_{r.Id}_{r.Status}";
         var reason = Fact("reason");
-        if (r.Id == SecurityChecks.Defender && reason.Length > 0 && r.Status is CheckStatus.Warning or CheckStatus.Fail)
+        if (reason.Length > 0 && r.Status is CheckStatus.Warning or CheckStatus.Fail)
         {
-            messageKey += "_" + reason switch { "signatures-old" => "signatures", "tamper-off" => "tamper", _ => "realtime" };
+            var suffix = r.Id == SecurityChecks.Defender
+                ? reason switch { "signatures-old" => "signatures", "tamper-off" => "tamper", _ => "realtime" }
+                : reason;
+            messageKey += "_" + suffix;
         }
 
-        var argument = r.Id switch
+        object[] args = r.Id switch
         {
-            SecurityChecks.Defender when r.Status == CheckStatus.NotApplicable => Fact("products") is { Length: > 0 } p ? p : S("Check_OtherAntivirus"),
-            SecurityChecks.Defender => Fact("signatureAgeDays") is { Length: > 0 } a ? a : "?",
-            SecurityChecks.Firewall => Fact("disabledProfiles"),
-            _ => Fact("products"),
+            SecurityChecks.Defender when r.Status == CheckStatus.NotApplicable => [Fact("products") is { Length: > 0 } p ? p : S("Check_OtherAntivirus")],
+            SecurityChecks.Defender => [Fact("signatureAgeDays") is { Length: > 0 } a ? a : "?"],
+            SecurityChecks.Firewall => [Fact("disabledProfiles")],
+            SystemChecks.WindowsVersion => [Fact("version"), FormatDate(Fact("endDate"), culture)],
+            SystemChecks.WindowsUpdate => [Fact("daysSince")],
+            _ => [Fact("products")],
         };
 
         return new CheckView(
             icon,
             S($"Check_{r.Id}_Title"),
             S($"Status_{r.Status}"),
-            string.Format(System.Globalization.CultureInfo.CurrentCulture, S(messageKey), argument),
+            string.Format(culture, S(messageKey), args),
             resource(brushKey) as Brush ?? Brushes.Gray);
     }
+
+    private static string FormatDate(string iso, System.Globalization.CultureInfo culture) =>
+        DateOnly.TryParseExact(iso, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)
+            ? d.ToString("d MMMM yyyy", culture)
+            : iso;
 }

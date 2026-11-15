@@ -14,6 +14,12 @@ class CertificateDigestTest {
     }
 
     @Test
+    fun sha1OfKnownInput() {
+        // SHA-1("abc"), FIPS 180-2 test vector.
+        assertEquals("a9993e364706816aba3e25717850c26c9cd0d89d", CertificateDigest.sha1Hex("abc".toByteArray()))
+    }
+
+    @Test
     fun colonFormatMatchesKeytool() {
         assertEquals("BA:78:16:BF", CertificateDigest.colonSeparated("ba7816bf"))
     }

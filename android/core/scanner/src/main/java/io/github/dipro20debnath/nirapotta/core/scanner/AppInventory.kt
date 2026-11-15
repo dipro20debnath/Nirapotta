@@ -6,6 +6,8 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
+import io.github.dipro20debnath.nirapotta.core.model.CapabilityGrant
+import io.github.dipro20debnath.nirapotta.core.model.CapabilityRules
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
 
 /**
@@ -16,19 +18,22 @@ import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
 class AppInventory(context: Context) {
     private val pm: PackageManager = context.applicationContext.packageManager
     private val ownPackage = context.packageName
+    private val audit = CapabilityAudit(context)
 
-    fun scan(): List<InstalledApp> =
-        installedPackages()
+    fun scan(): List<InstalledApp> {
+        val systemGrants = audit.systemGrants()
+        return installedPackages()
             .asSequence()
             .filter { it.packageName != ownPackage }
-            .mapNotNull { info -> runCatching { toInstalledApp(info) }.getOrNull() }
+            .mapNotNull { info -> runCatching { toInstalledApp(info, systemGrants[info.packageName].orEmpty()) }.getOrNull() }
             .sortedBy { it.label.lowercase() }
             .toList()
+    }
 
     // The app module declares QUERY_ALL_PACKAGES; lint cannot see that from this library.
     @SuppressLint("QueryPermissionsNeeded")
     private fun installedPackages(): List<PackageInfo> {
-        val flags = PackageManager.GET_SIGNING_CERTIFICATES.toLong()
+        val flags = (PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_PERMISSIONS).toLong()
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(flags))
         } else {
@@ -37,7 +42,7 @@ class AppInventory(context: Context) {
         }
     }
 
-    private fun toInstalledApp(info: PackageInfo): InstalledApp {
+    private fun toInstalledApp(info: PackageInfo, systemGrants: Set<CapabilityGrant>): InstalledApp {
         val app = info.applicationInfo
         val isSystem = app != null && (app.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
         val (installer, initiator) = installSource(info.packageName)
@@ -51,8 +56,25 @@ class AppInventory(context: Context) {
             initiator = initiator,
             firstInstallMillis = info.firstInstallTime,
             lastUpdateMillis = info.lastUpdateTime,
-            signerSha256 = signers(info),
+            signerSha256 = signers(info) { CertificateDigest.sha256Hex(it) },
+            signerSha1 = signers(info) { CertificateDigest.sha1Hex(it) },
+            capabilities = systemGrants + permissionGrants(info),
         )
+    }
+
+    /** SMS (runtime permission, state is reliable) and overlay (app-op, state checked separately). */
+    private fun permissionGrants(info: PackageInfo): Set<CapabilityGrant> {
+        val names = info.requestedPermissions ?: return emptySet()
+        val flags = info.requestedPermissionsFlags
+        val requested = names.indices.associate { i ->
+            names[i] to (flags != null && (flags[i] and PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0)
+        }
+        val overlay = if (CapabilityRules.SYSTEM_ALERT_WINDOW in requested) {
+            info.applicationInfo?.uid?.let { audit.overlayAllowed(it, info.packageName) }
+        } else {
+            null
+        }
+        return CapabilityRules.fromPermissions(requested, overlay)
     }
 
     private fun installSource(packageName: String): Pair<String?, String?> =
@@ -70,6 +92,6 @@ class AppInventory(context: Context) {
      * Certificates that signed the APK as installed (the current key after any v3
      * key rotation). Older keys in the rotation lineage are not listed here.
      */
-    private fun signers(info: PackageInfo): List<String> =
-        info.signingInfo?.apkContentsSigners.orEmpty().map { CertificateDigest.sha256Hex(it.toByteArray()) }
+    private fun signers(info: PackageInfo, digest: (ByteArray) -> String): List<String> =
+        info.signingInfo?.apkContentsSigners.orEmpty().map { digest(it.toByteArray()) }
 }

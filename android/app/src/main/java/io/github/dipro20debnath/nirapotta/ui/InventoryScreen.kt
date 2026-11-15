@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -52,8 +54,11 @@ import androidx.compose.ui.text.font.FontFamily
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 import io.github.dipro20debnath.nirapotta.core.designsystem.color
+import io.github.dipro20debnath.nirapotta.core.model.Capability
+import io.github.dipro20debnath.nirapotta.core.model.CapabilityGrant
 import io.github.dipro20debnath.nirapotta.core.model.InstallSource
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
+import io.github.dipro20debnath.nirapotta.core.model.IocMatch
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 import io.github.dipro20debnath.nirapotta.core.scanner.CertificateDigest
 import kotlinx.coroutines.launch
@@ -64,6 +69,20 @@ import java.util.Date
 private val SOURCE_ORDER = listOf(
     InstallSource.Sideloaded, InstallSource.Unknown, InstallSource.OtherStore, InstallSource.PlayStore, InstallSource.PreInstalled,
 )
+
+/** 0 = most worrying. Stalkerware, then outside-Play apps holding powerful abilities, then the rest. */
+private fun concern(app: InstalledApp, match: IocMatch?): Int {
+    val outside = app.source == InstallSource.Sideloaded || app.source == InstallSource.Unknown
+    val powerful = app.grantedCapabilities.isNotEmpty()
+    return when {
+        match?.isStalkerware == true -> 0
+        match != null -> 1
+        outside && powerful -> 2
+        outside -> 3
+        powerful -> 4
+        else -> 5 + SOURCE_ORDER.indexOf(app.source)
+    }
+}
 
 @Composable
 fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Unit) {
@@ -81,7 +100,7 @@ fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Uni
             }
             when {
                 done == null -> Scanning()
-                selectedApp != null -> AppDetail(selectedApp)
+                selectedApp != null -> AppDetail(selectedApp, done.iocMatches[selectedApp.packageName])
                 else -> AppList(done, onSelect = { selected = it.packageName }, onRescan = onScan)
             }
         }
@@ -100,10 +119,14 @@ private fun Scanning() {
 @Composable
 private fun AppList(done: InventoryState.Done, onSelect: (InstalledApp) -> Unit, onRescan: () -> Unit) {
     var showSystem by rememberSaveable { mutableStateOf(false) }
+    var onlyPowerful by rememberSaveable { mutableStateOf(false) }
     val counts = done.apps.groupingBy { it.source }.eachCount()
+    val powerfulCount = done.apps.count { it.grantedCapabilities.isNotEmpty() && it.source != InstallSource.PreInstalled }
+    val stalkerCount = done.iocMatches.values.count { it.isStalkerware }
     val visible = done.apps
-        .filter { showSystem || it.source != InstallSource.PreInstalled }
-        .sortedWith(compareBy({ SOURCE_ORDER.indexOf(it.source) }, { it.label.lowercase() }))
+        .filter { showSystem || it.source != InstallSource.PreInstalled || done.iocMatches.containsKey(it.packageName) }
+        .filter { !onlyPowerful || it.grantedCapabilities.isNotEmpty() || done.iocMatches.containsKey(it.packageName) }
+        .sortedWith(compareBy({ concern(it, done.iocMatches[it.packageName]) }, { it.label.lowercase() }))
 
     LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
         item {
@@ -119,50 +142,78 @@ private fun AppList(done: InventoryState.Done, onSelect: (InstalledApp) -> Unit,
                     if (n > 0) AssistChip(onClick = {}, label = { Text("${sourceName(source)}: $n") })
                 }
             }
+            if (stalkerCount > 0) {
+                Note("✕", pluralStringResource(R.plurals.inv_stalker_note, stalkerCount, stalkerCount), ScoreBand.Critical.color())
+            }
             val sideloaded = counts[InstallSource.Sideloaded] ?: 0
             if (sideloaded > 0) {
-                Text(
-                    "! " + pluralStringResource(R.plurals.inv_sideloaded_note, sideloaded, sideloaded),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = ScoreBand.NeedsAttention.color(),
-                    modifier = Modifier.padding(bottom = Spacing.s),
-                )
+                Note("!", pluralStringResource(R.plurals.inv_sideloaded_note, sideloaded, sideloaded), ScoreBand.NeedsAttention.color())
             }
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.inv_show_system), modifier = Modifier.weight(1f))
-                Switch(checked = showSystem, onCheckedChange = { showSystem = it })
+            if (powerfulCount > 0) {
+                Note("!", pluralStringResource(R.plurals.inv_capable_note, powerfulCount, powerfulCount), ScoreBand.NeedsAttention.color())
             }
+            Toggle(stringResource(R.string.cap_only_filter), onlyPowerful) { onlyPowerful = it }
+            Toggle(stringResource(R.string.inv_show_system), showSystem) { showSystem = it }
             HorizontalDivider()
         }
-        items(visible, key = { it.packageName }) { app -> AppRow(app, onClick = { onSelect(app) }) }
+        items(visible, key = { it.packageName }) { app -> AppRow(app, done.iocMatches[app.packageName], onClick = { onSelect(app) }) }
         item {
-            OutlinedButton(onClick = onRescan, modifier = Modifier.fillMaxWidth().padding(vertical = Spacing.l)) {
+            OutlinedButton(onClick = onRescan, modifier = Modifier.fillMaxWidth().padding(top = Spacing.l)) {
                 Text(stringResource(R.string.inv_rescan))
             }
+            Text(
+                stringResource(R.string.ioc_attribution),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(vertical = Spacing.l),
+            )
         }
     }
 }
 
 @Composable
-private fun AppRow(app: InstalledApp, onClick: () -> Unit) {
-    val warn = app.source == InstallSource.Sideloaded || app.source == InstallSource.Unknown
+private fun Note(mark: String, text: String, color: Color) {
+    Row(Modifier.padding(bottom = Spacing.s)) {
+        Text(mark, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(Spacing.l))
+        Text(text, color = color, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(label, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+private fun AppRow(app: InstalledApp, match: IocMatch?, onClick: () -> Unit) {
+    val level = concern(app, match)
+    val (mark, color) = when {
+        level <= 1 -> "✕" to ScoreBand.Critical.color()
+        level <= 4 -> "!" to ScoreBand.NeedsAttention.color()
+        else -> "✓" to ScoreBand.Excellent.color()
+    }
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            if (warn) "!" else "✓",
-            color = if (warn) ScoreBand.NeedsAttention.color() else ScoreBand.Excellent.color(),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.width(Spacing.xl),
-        )
+        Text(mark, color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(Spacing.xl))
         Column(Modifier.weight(1f)) {
             Text(app.label, style = MaterialTheme.typography.titleMedium)
             Text(sourceLine(app), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val tags = buildList {
+                if (match != null) add(stringResource(R.string.tag_stalkerware))
+                app.grantedCapabilities.sortedBy { it.ordinal }.forEach { add(capabilityName(it)) }
+            }
+            if (tags.isNotEmpty()) {
+                Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = color)
+            }
         }
         Text("›", style = MaterialTheme.typography.titleMedium)
     }
 }
 
 @Composable
-private fun AppDetail(app: InstalledApp) {
+private fun AppDetail(app: InstalledApp, match: IocMatch?) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -171,10 +222,21 @@ private fun AppDetail(app: InstalledApp) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         Text(app.label, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
         SelectionContainer { Text(app.packageName, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace) }
+
+        if (match != null) StalkerwareCard(match)
+
         Fact(stringResource(R.string.inv_source), sourceLine(app))
         Fact(stringResource(R.string.inv_version), "${app.versionName ?: "?"} (${app.versionCode})")
         Fact(stringResource(R.string.inv_installed), date.format(Date(app.firstInstallMillis)))
         Fact(stringResource(R.string.inv_updated), date.format(Date(app.lastUpdateMillis)))
+
+        Text(stringResource(R.string.cap_section), style = MaterialTheme.typography.titleMedium)
+        if (app.capabilities.isEmpty()) {
+            Text(stringResource(R.string.cap_none), style = MaterialTheme.typography.bodyMedium)
+        }
+        for (grant in app.capabilities.sortedWith(compareBy({ !it.granted }, { it.capability.ordinal }))) {
+            CapabilityCard(app, grant)
+        }
 
         Text(stringResource(R.string.inv_signer), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.inv_signer_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -194,6 +256,68 @@ private fun AppDetail(app: InstalledApp) {
             context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.packageName, null)))
         }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.inv_open_settings)) }
     }
+}
+
+@Composable
+private fun StalkerwareCard(match: IocMatch) {
+    val color = if (match.isStalkerware) ScoreBand.Critical.color() else ScoreBand.NeedsAttention.color()
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Text((if (match.isStalkerware) "✕ " else "! ") + stringResource(R.string.ioc_title), color = color, style = MaterialTheme.typography.titleMedium)
+            Text(
+                stringResource(if (match.isStalkerware) R.string.ioc_stalker_body else R.string.ioc_watchware_body, match.entry.name),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            Text(
+                stringResource(if (match.byCertificate) R.string.ioc_by_cert else R.string.ioc_by_package),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CapabilityCard(app: InstalledApp, grant: CapabilityGrant) {
+    val context = LocalContext.current
+    val color = if (grant.granted) ScoreBand.NeedsAttention.color() else MaterialTheme.colorScheme.onSurfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        Text((if (grant.granted) "! " else "· ") + capabilityName(grant.capability), color = color, style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(capabilityWhy(grant.capability)), style = MaterialTheme.typography.bodyMedium)
+        if (!grant.granted) {
+            Text(stringResource(R.string.cap_requested_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        TextButton(onClick = { context.startActivity(capabilitySettings(grant.capability, app.packageName)) }) {
+            Text(stringResource(R.string.cap_open_settings))
+        }
+    }
+}
+
+private fun capabilitySettings(cap: Capability, pkg: String): Intent = when (cap) {
+    Capability.Accessibility -> Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+    Capability.DeviceAdmin -> Intent(Settings.ACTION_SECURITY_SETTINGS)
+    Capability.NotificationListener -> Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+    Capability.Overlay -> Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.fromParts("package", pkg, null))
+    Capability.Sms -> Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", pkg, null))
+}.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+@Composable
+private fun capabilityName(cap: Capability): String = stringResource(
+    when (cap) {
+        Capability.Accessibility -> R.string.cap_accessibility
+        Capability.DeviceAdmin -> R.string.cap_device_admin
+        Capability.NotificationListener -> R.string.cap_notification
+        Capability.Overlay -> R.string.cap_overlay
+        Capability.Sms -> R.string.cap_sms
+    },
+)
+
+private fun capabilityWhy(cap: Capability): Int = when (cap) {
+    Capability.Accessibility -> R.string.cap_accessibility_why
+    Capability.DeviceAdmin -> R.string.cap_device_admin_why
+    Capability.NotificationListener -> R.string.cap_notification_why
+    Capability.Overlay -> R.string.cap_overlay_why
+    Capability.Sms -> R.string.cap_sms_why
 }
 
 @Composable

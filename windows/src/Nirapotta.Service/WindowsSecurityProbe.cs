@@ -21,7 +21,55 @@ internal sealed partial class WindowsSecurityProbe(ILogger<WindowsSecurityProbe>
             SecurityChecks.EvaluateAntivirus(av),
             SecurityChecks.EvaluateDefender(DefenderStatus(), av),
             SecurityChecks.EvaluateFirewall(FirewallProfiles(), fw),
+            SystemChecks.EvaluateWindowsVersion(OperatingSystem(), Today),
+            SystemChecks.EvaluateWindowsUpdate(LastUpdateInstalled(), Today),
+            SystemChecks.EvaluateBitLocker(BitLockerStatus()),
+            SystemChecks.EvaluateUac(UacSettings()),
+            SystemChecks.EvaluateSecureBoot(SecureBootStatus()),
         ];
+    }
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    private OsInfo? OperatingSystem() =>
+        Query(@"root\CIMV2", "SELECT Caption, BuildNumber FROM Win32_OperatingSystem", o =>
+            new OsInfo((string?)o["Caption"] ?? "", int.TryParse((string?)o["BuildNumber"], out var b) ? b : 0))
+        ?.FirstOrDefault();
+
+    private DateOnly? LastUpdateInstalled() =>
+        Query(@"root\CIMV2", "SELECT InstalledOn FROM Win32_QuickFixEngineering", o => SystemChecks.ParseInstalledOn(o["InstalledOn"] as string))
+        ?.Where(d => d is not null).Max();
+
+    // Laptop, notebook, sub-notebook, hand-held, tablet, convertible, detachable and similar (SMBIOS chassis types).
+    private static readonly HashSet<ushort> PortableChassis = [8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32];
+
+    private BitLockerInfo? BitLockerStatus()
+    {
+        var drive = Environment.GetEnvironmentVariable("SystemDrive") ?? "C:";
+        var portable = Query(@"root\CIMV2", "SELECT ChassisTypes FROM Win32_SystemEnclosure", o => o["ChassisTypes"] as ushort[] ?? [])
+            ?.Any(types => types.Any(PortableChassis.Contains)) ?? false;
+        var volumes = Query(@"root\CIMV2\Security\MicrosoftVolumeEncryption",
+            $"SELECT DriveLetter, ProtectionStatus FROM Win32_EncryptableVolume WHERE DriveLetter = '{drive}'",
+            o => Convert.ToInt32(o["ProtectionStatus"], System.Globalization.CultureInfo.InvariantCulture));
+        return volumes is null ? new BitLockerInfo(false, null, portable) : new BitLockerInfo(true, volumes.FirstOrDefault(2), portable);
+    }
+
+    private static UacInfo? UacSettings()
+    {
+        using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System");
+        if (key is null)
+        {
+            return null;
+        }
+        return new UacInfo(key.GetValue("EnableLUA") as int?, key.GetValue("ConsentPromptBehaviorAdmin") as int?, key.GetValue("PromptOnSecureDesktop") as int?);
+    }
+
+    private static SecureBootInfo SecureBootStatus()
+    {
+        using var state = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\State");
+        using var servicing = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\SecureBoot\Servicing");
+        bool? enabled = state?.GetValue("UEFISecureBootEnabled") is int v ? v == 1 : null;
+        return new SecureBootInfo(enabled, servicing?.GetValue("UEFICA2023Status") as string);
     }
 
     private List<WscProduct>? SecurityCenterProducts(string wmiClass) =>

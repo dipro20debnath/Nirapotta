@@ -33,6 +33,10 @@ android {
     buildFeatures {
         compose = true
     }
+    sourceSets {
+        // Reference data shared with the rest of the repo: stalkerware IOCs (Echap, CC BY 4.0), MFS apps.
+        getByName("main").assets.srcDir(rootProject.file("../data"))
+    }
     androidResources {
         generateLocaleConfig = true
         localeFilters += listOf("en", "bn")

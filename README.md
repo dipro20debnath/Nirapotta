@@ -31,4 +31,4 @@ GitHub Actions থেকে Android APK আর Windows ইনস্টলার 
 
 ## লাইসেন্স
 
-GNU General Public License v3.0। পুরো লেখা: [LICENSE](LICENSE)।
+GNU General Public License v3.0। পুরো লেখা: [LICENSE](LICENSE)। অন্যদের ডেটা ও লাইব্রেরির কৃতিত্ব: [NOTICE.md](NOTICE.md) (স্টকারওয়্যার তালিকা: Echap, CC BY 4.0)।

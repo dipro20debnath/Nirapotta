@@ -6,6 +6,8 @@ package io.github.dipro20debnath.nirapotta.core.model
  *
  * @property signerSha256 SHA-256 of each signing certificate, lowercase hex without
  *   separators (the same form `apksigner verify --print-certs` prints).
+ * @property signerSha1 SHA-1 of the same certificates; stalkerware indicator lists use it.
+ * @property capabilities powerful abilities the app holds or asks for (Day 5 audit).
  * @property installer package that installed the app (Android 11+: installingPackageName).
  * @property initiator package that started the install, e.g. Chrome for a downloaded APK
  *   (Android 11+ only; null before).
@@ -21,7 +23,11 @@ data class InstalledApp(
     val firstInstallMillis: Long,
     val lastUpdateMillis: Long,
     val signerSha256: List<String>,
+    val signerSha1: List<String> = emptyList(),
+    val capabilities: Set<CapabilityGrant> = emptySet(),
 ) {
+    val grantedCapabilities: Set<Capability> get() = capabilities.filter { it.granted }.map { it.capability }.toSet()
+
     val source: InstallSource get() = InstallSource.classify(isSystem, installer, initiator)
 }
 

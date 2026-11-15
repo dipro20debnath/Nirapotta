@@ -59,4 +59,34 @@
         <item quantity="one">%1$dটি অ্যাপ Play Store-এর বাইরে থেকে ইনস্টল হয়েছে। এগুলো আপনার চেনা কি না দেখে নিন।</item>
         <item quantity="other">%1$dটি অ্যাপ Play Store-এর বাইরে থেকে ইনস্টল হয়েছে। এগুলো আপনার চেনা কি না দেখে নিন।</item>
     </plurals>
+    <string name="cap_section">বিপজ্জনক ক্ষমতা</string>
+    <string name="cap_none">প্রতারকেরা যে ক্ষমতাগুলো অপব্যবহার করে, তার কোনোটি এই অ্যাপের নেই।</string>
+    <string name="cap_only_filter">শুধু বিপজ্জনক ক্ষমতার অ্যাপ দেখান</string>
+    <string name="cap_open_settings">সেটিং খুলে বন্ধ করুন</string>
+    <string name="cap_requested_only">অ্যাপটি এটা চায়। আপনি অনুমতি দিয়েছেন কি না, Android অন্য অ্যাপকে জানায় না।</string>
+    <string name="cap_accessibility">Accessibility (পর্দা পড়া ও চাপ দেওয়া)</string>
+    <string name="cap_accessibility_why">অন্য অ্যাপের পর্দা পড়তে আর আপনার হয়ে বোতাম চাপতে পারে। ভুয়া অ্যাপ এটা দিয়ে bKash বা Nagad-এ PIN বসিয়ে টাকা পাঠায়।</string>
+    <string name="cap_device_admin">ডিভাইস অ্যাডমিন</string>
+    <string name="cap_device_admin_why">ফোন লক বা মুছে দিতে পারে, আর অ্যাপটিকে সহজে আনইনস্টল হতে দেয় না।</string>
+    <string name="cap_notification">নোটিফিকেশন পড়া</string>
+    <string name="cap_notification_why">সব নোটিফিকেশন পড়তে পারে, OTP কোডসহ।</string>
+    <string name="cap_overlay">অন্য অ্যাপের ওপর আঁকা</string>
+    <string name="cap_overlay_why">আপনার ব্যাংক বা bKash অ্যাপের ওপর ভুয়া লগইন পর্দা দেখাতে পারে।</string>
+    <string name="cap_sms">SMS</string>
+    <string name="cap_sms_why">SMS পড়তে, পেতে বা পাঠাতে পারে, OTP কোডসহ।</string>
+    <string name="tag_stalkerware">নজরদারি অ্যাপ</string>
+    <string name="ioc_title">পরিচিত নজরদারি অ্যাপের তালিকায় আছে</string>
+    <string name="ioc_stalker_body">এই অ্যাপটি “%1$s”-এর সাথে মেলে, যা গোপনে মেসেজ, অবস্থান বা কল অন্য কাউকে পাঠায় বলে পরিচিত। আপনি নিজে ইনস্টল না করে থাকলে, কেউ আপনার ফোনে নজর রাখছে হতে পারে। আগে নিরাপদ কোনো ডিভাইস থেকে বিশ্বস্ত কারো সাথে কথা বলুন: অ্যাপটি মুছলে যে বসিয়েছে সে টের পেতে পারে।</string>
+    <string name="ioc_watchware_body">এই অ্যাপটি “%1$s”-এর সাথে মেলে, যা প্রকাশ্যে বিক্রি হওয়া নজরদারি অ্যাপ (যেমন প্যারেন্টাল কন্ট্রোল)। এটি কেন আপনার ফোনে আছে, তা জেনে নিন।</string>
+    <string name="ioc_by_cert">সাইনিং সার্টিফিকেট মিলেছে: শক্ত সংকেত।</string>
+    <string name="ioc_by_package">শুধু প্যাকেজ নাম মিলেছে: দুর্বল সংকেত।</string>
+    <string name="ioc_attribution">নজরদারি অ্যাপের তালিকা: Echap stalkerware-indicators, CC BY 4.0।</string>
+    <plurals name="inv_capable_note">
+        <item quantity="one">%1$dটি অ্যাপের বিপজ্জনক ক্ষমতা চালু আছে। অ্যাপটি চেনা না হলে বন্ধ করুন।</item>
+        <item quantity="other">%1$dটি অ্যাপের বিপজ্জনক ক্ষমতা চালু আছে। যেগুলো চেনেন না, সেগুলোর ক্ষমতা বন্ধ করুন।</item>
+    </plurals>
+    <plurals name="inv_stalker_note">
+        <item quantity="one">%1$dটি অ্যাপ পরিচিত নজরদারি অ্যাপের তালিকার সাথে মেলে।</item>
+        <item quantity="other">%1$dটি অ্যাপ পরিচিত নজরদারি অ্যাপের তালিকার সাথে মেলে।</item>
+    </plurals>
 </resources>

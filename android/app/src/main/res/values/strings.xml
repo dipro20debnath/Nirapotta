@@ -59,4 +59,34 @@
         <item quantity="one">%1$d app was installed from outside the Play Store. Check that you know it.</item>
         <item quantity="other">%1$d apps were installed from outside the Play Store. Check that you know them.</item>
     </plurals>
+    <string name="cap_section">Powerful abilities</string>
+    <string name="cap_none">This app holds none of the abilities that banking scams abuse.</string>
+    <string name="cap_only_filter">Only apps with powerful abilities</string>
+    <string name="cap_open_settings">Open settings to turn it off</string>
+    <string name="cap_requested_only">The app asks for this. Android does not tell other apps whether you allowed it.</string>
+    <string name="cap_accessibility">Accessibility</string>
+    <string name="cap_accessibility_why">Can read other apps\' screens and tap buttons for you. Fake apps use this to type your PIN into bKash or Nagad and send money.</string>
+    <string name="cap_device_admin">Device admin</string>
+    <string name="cap_device_admin_why">Can lock or erase the phone and makes the app hard to uninstall.</string>
+    <string name="cap_notification">Reads notifications</string>
+    <string name="cap_notification_why">Can read every notification, including one-time codes (OTP).</string>
+    <string name="cap_overlay">Draws over other apps</string>
+    <string name="cap_overlay_why">Can show a fake login screen on top of your bank or bKash app.</string>
+    <string name="cap_sms">SMS</string>
+    <string name="cap_sms_why">Can read, receive or send SMS, including one-time codes.</string>
+    <string name="tag_stalkerware">Monitoring app</string>
+    <string name="ioc_title">On a known monitoring-app list</string>
+    <string name="ioc_stalker_body">This app matches “%1$s”, which is known to secretly send messages, location or calls to someone else. If you did not install it yourself, someone may be watching your phone. Talk to someone you trust from a safe device first: removing it can alert the person who installed it.</string>
+    <string name="ioc_watchware_body">This app matches “%1$s”, an openly sold monitoring app such as parental control. Make sure you know why it is on your phone.</string>
+    <string name="ioc_by_cert">Matched by signing certificate: a strong signal.</string>
+    <string name="ioc_by_package">Matched by package name only: a weaker signal.</string>
+    <string name="ioc_attribution">Monitoring-app list: Echap stalkerware-indicators, CC BY 4.0.</string>
+    <plurals name="inv_capable_note">
+        <item quantity="one">%1$d app holds a powerful ability. Turn it off if you do not recognise the app.</item>
+        <item quantity="other">%1$d apps hold powerful abilities. Turn them off for apps you do not recognise.</item>
+    </plurals>
+    <plurals name="inv_stalker_note">
+        <item quantity="one">%1$d app matches a known monitoring-app list.</item>
+        <item quantity="other">%1$d apps match a known monitoring-app list.</item>
+    </plurals>
 </resources>

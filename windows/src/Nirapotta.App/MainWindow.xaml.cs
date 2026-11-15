@@ -47,7 +47,8 @@ public partial class MainWindow : FluentWindow
                 ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Failed");
                 return;
             }
-            Results.ItemsSource = checks.Select(c => CheckPresenter.Present(c, FindResource)).ToList();
+            var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+            Results.ItemsSource = checks.Select(c => CheckPresenter.Present(c, FindResource, culture)).ToList();
             NotScannedCard.Visibility = Visibility.Collapsed;
             ScanMessage.Visibility = Visibility.Collapsed;
             ScanButton.SetResourceReference(ContentProperty, "Scan_Again");

@@ -44,7 +44,8 @@ public class StringTableTests
     public void EveryCheckOutcomeHasText(string lang)
     {
         var s = Load(lang);
-        foreach (var id in new[] { SecurityChecks.Antivirus, SecurityChecks.Defender, SecurityChecks.Firewall })
+        foreach (var id in new[] { SecurityChecks.Antivirus, SecurityChecks.Defender, SecurityChecks.Firewall,
+                     SystemChecks.WindowsVersion, SystemChecks.WindowsUpdate, SystemChecks.BitLocker, SystemChecks.Uac, SystemChecks.SecureBoot })
         {
             Assert.Contains($"Check_{id}_Title", s.Keys);
             Assert.Contains($"Check_{id}_Unknown", s.Keys);
@@ -60,6 +61,13 @@ public class StringTableTests
             "Check_defender_Warning_signatures", "Check_defender_Warning_tamper",
             "Check_defender_Fail_realtime", "Check_defender_Fail_signatures",
             "Check_firewall_Pass", "Check_firewall_Warning", "Check_firewall_Fail",
+            "Check_windows-version_Pass", "Check_windows-version_Warning", "Check_windows-version_NotApplicable",
+            "Check_windows-version_Fail_ended", "Check_windows-version_Fail_windows10",
+            "Check_windows-update_Pass", "Check_windows-update_Warning", "Check_windows-update_Fail",
+            "Check_bitlocker_Pass", "Check_bitlocker_Warning", "Check_bitlocker_Fail", "Check_bitlocker_NotApplicable",
+            "Check_uac_Pass", "Check_uac_Fail_uac-off", "Check_uac_Fail_no-prompt", "Check_uac_Warning_no-secure-desktop",
+            "Check_secure-boot_Pass", "Check_secure-boot_Warning_off", "Check_secure-boot_Warning_legacy-bios",
+            "Check_secure-boot_Warning_ca2023-pending",
         ];
         Assert.All(expected, key => Assert.Contains(key, s.Keys));
     }
