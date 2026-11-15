@@ -75,8 +75,9 @@ internal sealed partial class SecurityLogWatcher(EventStore store, ILogger<Secur
                 return;
             }
             var record = new LogRecord(e.Id, id, new DateTimeOffset(e.TimeCreated ?? DateTime.Now), Fields(e));
-            if (_analyzer.Process(record) is { } alert)
+            if (_analyzer.Process(record) is { } found)
             {
+                var alert = WithReadableMember(found);
                 await store.AppendAsync(AlertCodec.KindPrefix + alert.Kind, alert.Severity, AlertCodec.Encode(alert.Facts), alert.Time, ct);
                 LogAlert(logger, alert.Kind);
             }
@@ -90,6 +91,26 @@ internal sealed partial class SecurityLogWatcher(EventStore store, ILogger<Secur
         finally
         {
             _gate.Release();
+        }
+    }
+
+    /// <summary>Local accounts appear in 4732 only as a SID; show the account name when Windows can resolve it.</summary>
+    private static Alert WithReadableMember(Alert alert)
+    {
+        if (!alert.Facts.TryGetValue("member", out var member) || !member.StartsWith("S-1-", StringComparison.Ordinal))
+        {
+            return alert;
+        }
+        try
+        {
+            var name = new System.Security.Principal.SecurityIdentifier(member).Translate(typeof(System.Security.Principal.NTAccount)).Value;
+            var facts = alert.Facts.ToDictionary(StringComparer.Ordinal);
+            facts["member"] = name;
+            return alert with { Facts = facts };
+        }
+        catch (Exception ex) when (ex is System.Security.Principal.IdentityNotMappedException or ArgumentException or SystemException)
+        {
+            return alert; // deleted account or unknown SID: keep the SID
         }
     }
 
