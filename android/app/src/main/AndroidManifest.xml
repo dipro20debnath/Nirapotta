@@ -1,8 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No permissions yet. Each one is added on the day its feature lands,
-         with a reason in docs/THREAT_MODEL.md. -->
+    <!-- Each permission is added on the day its feature lands, with a reason in
+         docs/THREAT_MODEL.md (permission register). -->
+
+    <!-- Day 4: see every installed app, to find fake MFS apps and sideloaded APKs.
+         Google Play allows this for antivirus/security apps after a declaration form. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
 
     <application
         android:allowBackup="false"

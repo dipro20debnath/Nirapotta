@@ -6,7 +6,7 @@ namespace Nirapotta.Core.Tests;
 public class RequestDispatcherTests
 {
     private static readonly ServiceStatus Sample = new("0.1.0", DateTimeOffset.UnixEpoch, 7);
-    private readonly RequestDispatcher _dispatcher = new(_ => Task.FromResult(Sample));
+    private readonly RequestDispatcher _dispatcher = new(new FakeBackend(Sample));
 
     private Task<PipeResponse> Send(string json) =>
         _dispatcher.DispatchAsync(Encoding.UTF8.GetBytes(json), CancellationToken.None);
@@ -25,6 +25,14 @@ public class RequestDispatcherTests
         var response = await Send("""{"version":1,"command":"get-status"}""");
         Assert.True(response.Ok);
         Assert.Equal(Sample, response.Status);
+    }
+
+    [Fact]
+    public async Task GetSecurityChecksReturnsResults()
+    {
+        var response = await Send("""{"version":1,"command":"get-security-checks"}""");
+        Assert.True(response.Ok);
+        Assert.Single(response.Checks!);
     }
 
     [Theory]

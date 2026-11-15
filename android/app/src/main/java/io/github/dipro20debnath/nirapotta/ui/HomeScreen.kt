@@ -30,7 +30,7 @@ import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 
 /** @param mayScan false when the user chose "না" on the consent step. */
 @Composable
-fun HomeScreen(mayScan: Boolean = true, onReviewConsent: () -> Unit = {}) {
+fun HomeScreen(mayScan: Boolean = true, onReviewConsent: () -> Unit = {}, onScan: () -> Unit = {}) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -55,15 +55,9 @@ fun HomeScreen(mayScan: Boolean = true, onReviewConsent: () -> Unit = {}) {
                 Text(stringResource(R.string.home_no_consent), style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = onReviewConsent) { Text(stringResource(R.string.home_review_consent)) }
             }
-            // Enabled on Day 4, when the app inventory scan exists.
-            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = onScan, enabled = mayScan, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_scan_button))
             }
-            Text(
-                stringResource(R.string.home_scan_soon),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             Spacer(Modifier.height(Spacing.s))
             Text(
                 stringResource(R.string.home_privacy),

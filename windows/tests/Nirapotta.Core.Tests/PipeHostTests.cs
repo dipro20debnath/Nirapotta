@@ -12,7 +12,7 @@ public sealed class PipeHostTests : IAsyncLifetime, IDisposable
 
     public Task InitializeAsync()
     {
-        var dispatcher = new RequestDispatcher(_ => Task.FromResult(new ServiceStatus("9.9.9", DateTimeOffset.UnixEpoch, 42)));
+        var dispatcher = new RequestDispatcher(new FakeBackend(new ServiceStatus("9.9.9", DateTimeOffset.UnixEpoch, 42)));
         var host = new PipeHost(
             () => new NamedPipeServerStream(_pipeName, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeOptions.Asynchronous),
             dispatcher);
@@ -34,6 +34,14 @@ public sealed class PipeHostTests : IAsyncLifetime, IDisposable
         var status = await new ServiceClient(pipeName: _pipeName).TryGetStatusAsync(CancellationToken.None);
         Assert.NotNull(status);
         Assert.Equal(42, status.EventCount);
+    }
+
+    [Fact]
+    public async Task SecurityChecksSurviveTheWire()
+    {
+        var checks = await new ServiceClient(pipeName: _pipeName).TryGetSecurityChecksAsync(CancellationToken.None);
+        Assert.NotNull(checks);
+        Assert.Equal(Checks.CheckStatus.Pass, checks[0].Status);
     }
 
     [Fact]

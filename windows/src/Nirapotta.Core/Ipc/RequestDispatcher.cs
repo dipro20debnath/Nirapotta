@@ -7,7 +7,7 @@ namespace Nirapotta.Core.Ipc;
 /// malformed or unknown requests get an error response, so a hostile client
 /// cannot crash the service.
 /// </summary>
-public sealed class RequestDispatcher(Func<CancellationToken, Task<ServiceStatus>> status)
+public sealed class RequestDispatcher(IServiceBackend backend)
 {
     public async Task<PipeResponse> DispatchAsync(ReadOnlyMemory<byte> raw, CancellationToken ct)
     {
@@ -37,7 +37,8 @@ public sealed class RequestDispatcher(Func<CancellationToken, Task<ServiceStatus
         return request.Command switch
         {
             Commands.Ping => new PipeResponse(true),
-            Commands.GetStatus => new PipeResponse(true, Status: await status(ct).ConfigureAwait(false)),
+            Commands.GetStatus => new PipeResponse(true, Status: await backend.GetStatusAsync(ct).ConfigureAwait(false)),
+            Commands.GetSecurityChecks => new PipeResponse(true, Checks: await backend.RunSecurityChecksAsync(ct).ConfigureAwait(false)),
             _ => PipeResponse.Fail("unknown-command"),
         };
     }

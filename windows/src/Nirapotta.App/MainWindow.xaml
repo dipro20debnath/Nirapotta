@@ -29,7 +29,7 @@
                           StrokeLineJoin="Round" />
                 </Viewbox>
 
-                <ui:Card Padding="20">
+                <ui:Card x:Name="NotScannedCard" Padding="20">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Home_NotScanned}" FontSize="18" FontWeight="SemiBold" />
                         <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="24" Text="{DynamicResource Home_NotScannedBody}" />
@@ -42,11 +42,35 @@
                     <ui:Button Content="{DynamicResource Home_ReviewConsent}" Appearance="Transparent" Margin="0,4,0,0" Click="OnReviewConsent" />
                 </StackPanel>
 
-                <!-- Enabled on Day 4, when the Defender / Firewall checks exist, and only with consent. -->
-                <ui:Button Margin="0,20,0,0" HorizontalAlignment="Stretch" Appearance="Primary"
-                           Content="{DynamicResource Home_ScanButton}" IsEnabled="False" />
-                <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"
-                           Text="{DynamicResource Home_ScanSoon}" />
+                <ui:Button x:Name="ScanButton" Margin="0,20,0,0" HorizontalAlignment="Stretch" Appearance="Primary"
+                           Content="{DynamicResource Home_ScanButton}" Click="OnScan" />
+                <TextBlock x:Name="ScanMessage" Margin="0,8,0,0" HorizontalAlignment="Center" TextWrapping="Wrap"
+                           Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
+
+                <!-- Results: icon + status word + colour, then what happened and what to do. -->
+                <ItemsControl x:Name="Results" Margin="0,16,0,0">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Card Margin="0,0,0,8" Padding="16">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="32" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Icon}" Foreground="{Binding Accent}" FontSize="20" FontWeight="Bold" />
+                                    <StackPanel Grid.Column="1">
+                                        <TextBlock FontWeight="SemiBold">
+                                            <Run Text="{Binding Title, Mode=OneWay}" />
+                                            <Run Text=" · " />
+                                            <Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{Binding Accent}" />
+                                        </TextBlock>
+                                        <TextBlock Margin="0,4,0,0" Text="{Binding Message}" TextWrapping="Wrap" LineHeight="22" />
+                                    </StackPanel>
+                                </Grid>
+                            </ui:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Text="{DynamicResource Home_ServiceChecking}" />

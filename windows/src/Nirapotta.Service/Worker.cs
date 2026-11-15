@@ -6,9 +6,9 @@ namespace Nirapotta.Service;
 
 /// <summary>
 /// The background monitor: opens the event store, records that it started and
-/// answers the UI over the named pipe. Security checks arrive from Day 4.
+/// answers the UI over the named pipe, including on-demand security checks.
 /// </summary>
-public sealed partial class Worker(ILogger<Worker> logger) : BackgroundService
+public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory loggers) : BackgroundService
 {
     public const string ServiceName = "NirapottaService";
 
@@ -22,7 +22,8 @@ public sealed partial class Worker(ILogger<Worker> logger) : BackgroundService
         await store.AppendAsync("service.started", Severity.Info, $"Nirapotta service {version} started", startedAt, stoppingToken);
         LogStarted(logger, version, dataDir);
 
-        var dispatcher = new RequestDispatcher(async ct => new ServiceStatus(version, startedAt, await store.CountAsync(ct)));
+        var probe = new WindowsSecurityProbe(loggers.CreateLogger<WindowsSecurityProbe>());
+        var dispatcher = new RequestDispatcher(new ServiceBackend(store, probe, version, startedAt));
         var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex));
 
         try

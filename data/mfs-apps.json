@@ -1,0 +1,62 @@
+{
+  "$comment": "Official Bangladeshi MFS and bank apps: their package names and signing-certificate SHA-256. The fake-app detector (Day 8) flags any app that looks like one of these but is signed by a different certificate. Collect hashes as described in docs/MFS_CERTS.md. Never add a hash from an APK download site.",
+  "schemaVersion": 1,
+  "apps": [
+    {
+      "name": "bKash",
+      "namesToMatch": ["bkash", "বিকাশ"],
+      "packageName": "com.bKash.customerapp",
+      "packageVerified": false,
+      "certSha256": [],
+      "evidence": []
+    },
+    {
+      "name": "Nagad",
+      "namesToMatch": ["nagad", "নগদ"],
+      "packageName": "com.konasl.nagad",
+      "packageVerified": false,
+      "certSha256": [],
+      "evidence": []
+    },
+    {
+      "name": "Rocket (Dutch-Bangla Bank)",
+      "namesToMatch": ["rocket", "রকেট", "dbbl", "dutch-bangla", "dutch bangla"],
+      "packageName": "com.dbbl.mbs.apps.main",
+      "packageVerified": false,
+      "certSha256": [],
+      "evidence": []
+    },
+    {
+      "name": "Upay",
+      "namesToMatch": ["upay", "উপায়"],
+      "packageName": null,
+      "packageVerified": false,
+      "certSha256": [],
+      "evidence": []
+    },
+    {
+      "name": "Tap",
+      "namesToMatch": ["trust axiata pay", "tap"],
+      "packageName": null,
+      "packageVerified": false,
+      "certSha256": [],
+      "evidence": []
+    },
+    {
+      "name": "CellFin (Islami Bank)",
+      "namesToMatch": ["cellfin", "islami bank"],
+      "packageName": null,
+      "packageVerified": false,
+      "certSha256": [],
+      "evidence": []
+    },
+    {
+      "name": "MyGP",
+      "namesToMatch": ["mygp", "grameenphone"],
+      "packageName": "com.portonics.mygp",
+      "packageVerified": false,
+      "certSha256": [],
+      "evidence": []
+    }
+  ]
+}

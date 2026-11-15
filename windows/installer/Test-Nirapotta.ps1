@@ -39,24 +39,43 @@ if ($service) {
 }
 
 # 2. Pipe round trip: 4-byte little-endian length + UTF-8 JSON (docs/ARCHITECTURE.md)
-try {
+function Invoke-Nirapotta([string]$Command) {
     $pipe = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'Nirapotta.Service.v1', [System.IO.Pipes.PipeDirection]::InOut)
-    $pipe.Connect(5000)
-    $request = [System.Text.Encoding]::UTF8.GetBytes('{"version":1,"command":"get-status"}')
-    $pipe.Write([BitConverter]::GetBytes([int]$request.Length), 0, 4)
-    $pipe.Write($request, 0, $request.Length)
-    $pipe.Flush()
-    $length = [BitConverter]::ToInt32((Read-Exactly $pipe 4), 0)
-    $json = [System.Text.Encoding]::UTF8.GetString((Read-Exactly $pipe $length))
-    $pipe.Dispose()
-    $response = $json | ConvertFrom-Json
+    try {
+        $pipe.Connect(5000)
+        $request = [System.Text.Encoding]::UTF8.GetBytes('{"version":1,"command":"' + $Command + '"}')
+        $pipe.Write([BitConverter]::GetBytes([int]$request.Length), 0, 4)
+        $pipe.Write($request, 0, $request.Length)
+        $pipe.Flush()
+        $length = [BitConverter]::ToInt32((Read-Exactly $pipe 4), 0)
+        return [System.Text.Encoding]::UTF8.GetString((Read-Exactly $pipe $length)) | ConvertFrom-Json
+    } finally {
+        $pipe.Dispose()
+    }
+}
+
+try {
+    $response = Invoke-Nirapotta 'get-status'
     $ok = [bool]$response.ok -and $null -ne $response.status -and [int64]$response.status.eventCount -ge 1
     Report 'Pipe' $ok ("version {0}, {1} events recorded" -f $response.status.serviceVersion, $response.status.eventCount)
 } catch {
     Report 'Pipe' $false $_.Exception.Message
 }
 
-# 3. Data folder must not be readable by ordinary users (threat model T2)
+# 3. Security checks answer (their verdicts depend on this PC, so only the answer itself must be well-formed)
+try {
+    $response = Invoke-Nirapotta 'get-security-checks'
+    $checks = @($response.checks)
+    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 3) ("{0} results" -f $checks.Count)
+    foreach ($c in $checks) {
+        $facts = ($c.facts.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
+        Write-Host ("         {0,-10} {1,-13} {2}" -f $c.id, $c.status, $facts)
+    }
+} catch {
+    Report 'Security checks' $false $_.Exception.Message
+}
+
+# 4. Data folder must not be readable by ordinary users (threat model T2)
 $dataDir = Join-Path $env:ProgramData 'Nirapotta'
 if (Test-Path $dataDir) {
     $acl = Get-Acl -Path $dataDir

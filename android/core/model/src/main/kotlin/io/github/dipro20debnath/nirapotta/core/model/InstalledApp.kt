@@ -1,0 +1,79 @@
+package io.github.dipro20debnath.nirapotta.core.model
+
+/**
+ * One installed app as the scanner sees it. Built from PackageManager on the
+ * phone; kept as plain data so the risk rules (Day 6) can be tested on the JVM.
+ *
+ * @property signerSha256 SHA-256 of each signing certificate, lowercase hex without
+ *   separators (the same form `apksigner verify --print-certs` prints).
+ * @property installer package that installed the app (Android 11+: installingPackageName).
+ * @property initiator package that started the install, e.g. Chrome for a downloaded APK
+ *   (Android 11+ only; null before).
+ */
+data class InstalledApp(
+    val packageName: String,
+    val label: String,
+    val versionName: String?,
+    val versionCode: Long,
+    val isSystem: Boolean,
+    val installer: String?,
+    val initiator: String?,
+    val firstInstallMillis: Long,
+    val lastUpdateMillis: Long,
+    val signerSha256: List<String>,
+) {
+    val source: InstallSource get() = InstallSource.classify(isSystem, installer, initiator)
+}
+
+enum class InstallSource {
+    /** Installed or updated by Google Play. */
+    PlayStore,
+
+    /** Another known app store (Samsung, Huawei, Xiaomi, Oppo, Vivo, Amazon, F-Droid). */
+    OtherStore,
+
+    /** Part of the phone's firmware. */
+    PreInstalled,
+
+    /** An APK file opened from a browser, file manager or chat app: how SikkahBot spreads. */
+    Sideloaded,
+
+    /** Installed over USB with adb, or the installer cannot be determined. */
+    Unknown;
+
+    companion object {
+        const val PLAY_STORE = "com.android.vending"
+
+        /** Package names of app stores, by vendor. Checked against the installer. */
+        val KNOWN_STORES: Map<String, String> = mapOf(
+            "com.sec.android.app.samsungapps" to "Galaxy Store",
+            "com.huawei.appmarket" to "Huawei AppGallery",
+            "com.xiaomi.market" to "Xiaomi GetApps",
+            "com.xiaomi.mipicks" to "Xiaomi GetApps",
+            "com.heytap.market" to "OPPO App Market",
+            "com.oppo.market" to "OPPO App Market",
+            "com.vivo.appstore" to "vivo App Store",
+            "com.amazon.venezia" to "Amazon Appstore",
+            "org.fdroid.fdroid" to "F-Droid",
+        )
+
+        /** The system installer UI: whatever started it (browser, file manager, chat app) is the real source. */
+        val PACKAGE_INSTALLERS = setOf(
+            "com.google.android.packageinstaller",
+            "com.android.packageinstaller",
+            "com.samsung.android.packageinstaller",
+            "com.miui.packageinstaller",
+        )
+
+        fun classify(isSystem: Boolean, installer: String?, initiator: String?): InstallSource = when {
+            installer == PLAY_STORE -> PlayStore
+            installer != null && installer in KNOWN_STORES -> OtherStore
+            installer != null && installer in PACKAGE_INSTALLERS -> Sideloaded
+            // An APK installed by some other app (a browser or file manager with install permission).
+            installer != null && installer != "adb" -> if (isSystem) PreInstalled else Sideloaded
+            isSystem -> PreInstalled
+            initiator != null -> Sideloaded
+            else -> Unknown
+        }
+    }
+}

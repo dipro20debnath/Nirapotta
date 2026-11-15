@@ -6,7 +6,6 @@
     <string name="home_not_scanned_body">প্রথম স্ক্যানে দেখা হবে কোন অ্যাপ কোথা থেকে এসেছে, কোন অ্যাপের বিপজ্জনক ক্ষমতা আছে, আর কোনো অ্যাপ bKash বা Nagad সেজে আছে কি না।</string>
     <string name="home_privacy">সব যাচাই এই ফোনেই হয়। আপনার মেসেজ, ছবি বা কল আমরা দেখি না।</string>
     <string name="home_scan_button">এখন স্ক্যান করুন</string>
-    <string name="home_scan_soon">স্ক্যান আসছে পরের বিল্ডে</string>
     <string name="onb_welcome_title">নিরাপত্তায় স্বাগতম</string>
     <string name="onb_welcome_body">ভুয়া bKash, Nagad অ্যাপ আর প্রতারণার লিংক থেকে নিরাপত্তা আপনার ফোন রক্ষা করে। সমস্যা পেলে সহজ ভাষায় জানায় আর কীভাবে ঠিক করবেন তা দেখায়।</string>
     <string name="onb_welcome_private">আপনার মেসেজ, ছবি বা কল আমরা দেখি না।</string>
@@ -32,4 +31,32 @@
     <string name="home_no_consent">আপনি সম্মতি দেননি, তাই অ্যাপ স্ক্যান বন্ধ আছে।</string>
     <string name="home_review_consent">সম্মতির পাতা আবার দেখুন</string>
     <string name="onb_step_of">ধাপ %1$d / %2$d</string>
+    <string name="inv_title">ইনস্টল করা অ্যাপ</string>
+    <string name="inv_back_home">হোম</string>
+    <string name="inv_scanning">ইনস্টল করা অ্যাপ দেখা হচ্ছে…</string>
+    <string name="inv_show_system">ফোনের সাথে আসা অ্যাপও দেখান</string>
+    <string name="inv_rescan">আবার স্ক্যান করুন</string>
+    <string name="inv_source">কোথা থেকে এসেছে</string>
+    <string name="inv_version">সংস্করণ</string>
+    <string name="inv_installed">প্রথম ইনস্টল</string>
+    <string name="inv_updated">শেষ আপডেট</string>
+    <string name="inv_signer">সাইনিং সার্টিফিকেট (SHA-256)</string>
+    <string name="inv_signer_hint">একটি অ্যাপের সব আসল কপির সার্টিফিকেট একই। ভুয়া bKash বা Nagad অ্যাপের সার্টিফিকেট আলাদা হয়।</string>
+    <string name="inv_signer_none">এই অ্যাপের সার্টিফিকেট Android দেখায়নি।</string>
+    <string name="inv_copy">কপি করুন</string>
+    <string name="inv_open_settings">এই অ্যাপের সেটিং খুলুন</string>
+    <string name="inv_via">%1$s থেকে</string>
+    <string name="src_play">Play Store</string>
+    <string name="src_other_store">অন্য অ্যাপ স্টোর</string>
+    <string name="src_preinstalled">ফোনের সাথে এসেছে</string>
+    <string name="src_sideloaded">Play Store-এর বাইরে থেকে</string>
+    <string name="src_unknown">উৎস জানা নেই</string>
+    <plurals name="inv_total">
+        <item quantity="one">এই ফোনে %1$dটি অ্যাপ</item>
+        <item quantity="other">এই ফোনে %1$dটি অ্যাপ</item>
+    </plurals>
+    <plurals name="inv_sideloaded_note">
+        <item quantity="one">%1$dটি অ্যাপ Play Store-এর বাইরে থেকে ইনস্টল হয়েছে। এগুলো আপনার চেনা কি না দেখে নিন।</item>
+        <item quantity="other">%1$dটি অ্যাপ Play Store-এর বাইরে থেকে ইনস্টল হয়েছে। এগুলো আপনার চেনা কি না দেখে নিন।</item>
+    </plurals>
 </resources>

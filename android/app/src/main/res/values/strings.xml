@@ -6,7 +6,6 @@
     <string name="home_not_scanned_body">The first scan checks where your apps came from, which apps have powerful permissions, and whether any app pretends to be bKash or Nagad.</string>
     <string name="home_privacy">Everything is checked on this phone. We do not read your messages, photos or calls.</string>
     <string name="home_scan_button">Scan now</string>
-    <string name="home_scan_soon">Scanning arrives in the next build</string>
     <string name="onb_welcome_title">Welcome to Nirapotta</string>
     <string name="onb_welcome_body">Nirapotta protects your phone from fake bKash and Nagad apps and scam links. When it finds a problem it tells you in plain words and shows how to fix it.</string>
     <string name="onb_welcome_private">We do not read your messages, photos or calls.</string>
@@ -32,4 +31,32 @@
     <string name="home_no_consent">The app scan is off because you did not give consent.</string>
     <string name="home_review_consent">Review consent</string>
     <string name="onb_step_of">Step %1$d of %2$d</string>
+    <string name="inv_title">Installed apps</string>
+    <string name="inv_back_home">Home</string>
+    <string name="inv_scanning">Checking installed apps…</string>
+    <string name="inv_show_system">Show apps that came with the phone</string>
+    <string name="inv_rescan">Scan again</string>
+    <string name="inv_source">Installed from</string>
+    <string name="inv_version">Version</string>
+    <string name="inv_installed">First installed</string>
+    <string name="inv_updated">Last updated</string>
+    <string name="inv_signer">Signing certificate (SHA-256)</string>
+    <string name="inv_signer_hint">Every genuine copy of an app has the same certificate. A fake bKash or Nagad app has a different one.</string>
+    <string name="inv_signer_none">Android did not report a certificate for this app.</string>
+    <string name="inv_copy">Copy</string>
+    <string name="inv_open_settings">Open this app\'s settings</string>
+    <string name="inv_via">from %1$s</string>
+    <string name="src_play">Play Store</string>
+    <string name="src_other_store">Other app store</string>
+    <string name="src_preinstalled">Came with the phone</string>
+    <string name="src_sideloaded">Outside Play Store</string>
+    <string name="src_unknown">Source unknown</string>
+    <plurals name="inv_total">
+        <item quantity="one">%1$d app on this phone</item>
+        <item quantity="other">%1$d apps on this phone</item>
+    </plurals>
+    <plurals name="inv_sideloaded_note">
+        <item quantity="one">%1$d app was installed from outside the Play Store. Check that you know it.</item>
+        <item quantity="other">%1$d apps were installed from outside the Play Store. Check that you know them.</item>
+    </plurals>
 </resources>

@@ -1,10 +1,10 @@
-name: Design tokens
+name: Design tokens and data
 
 on:
   push:
-    paths: ["design/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
+    paths: ["design/**", "data/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
   pull_request:
-    paths: ["design/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
+    paths: ["design/**", "data/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
 
 permissions:
   contents: read
@@ -18,3 +18,5 @@ jobs:
         run: python3 -m unittest discover -s tools -v
       - name: Generated files match design-tokens.json and pass WCAG AA
         run: python3 tools/design_tokens.py --check
+      - name: MFS reference data is well-formed
+        run: python3 tools/check_mfs_data.py

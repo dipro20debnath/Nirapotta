@@ -1,0 +1,66 @@
+using System.Xml.Linq;
+using Nirapotta.Core.Checks;
+
+namespace Nirapotta.Core.Tests;
+
+/// <summary>Guards the app's Bengali and English string files, which the compiler cannot check.</summary>
+public class StringTableTests
+{
+    private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+    private static Dictionary<string, string> Load(string lang)
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Nirapotta.Windows.slnx")))
+        {
+            dir = dir.Parent;
+        }
+        Assert.NotNull(dir);
+        var path = Path.Combine(dir.FullName, "src", "Nirapotta.App", "Themes", $"Strings.{lang}.xaml");
+        return XDocument.Load(path).Root!.Elements()
+            .ToDictionary(e => (string)e.Attribute(X + "Key")!, e => e.Value);
+    }
+
+    [Fact]
+    public void BanglaAndEnglishHaveTheSameKeys()
+    {
+        var bn = Load("bn").Keys.Order().ToList();
+        var en = Load("en").Keys.Order().ToList();
+        Assert.Equal(bn, en);
+    }
+
+    [Fact]
+    public void NoStringIsEmpty()
+    {
+        foreach (var lang in new[] { "bn", "en" })
+        {
+            Assert.All(Load(lang), kv => Assert.False(string.IsNullOrWhiteSpace(kv.Value), $"{lang}:{kv.Key} is empty"));
+        }
+    }
+
+    [Theory]
+    [InlineData("bn")]
+    [InlineData("en")]
+    public void EveryCheckOutcomeHasText(string lang)
+    {
+        var s = Load(lang);
+        foreach (var id in new[] { SecurityChecks.Antivirus, SecurityChecks.Defender, SecurityChecks.Firewall })
+        {
+            Assert.Contains($"Check_{id}_Title", s.Keys);
+            Assert.Contains($"Check_{id}_Unknown", s.Keys);
+        }
+        foreach (var status in Enum.GetNames<CheckStatus>())
+        {
+            Assert.Contains($"Status_{status}", s.Keys);
+        }
+        string[] expected =
+        [
+            "Check_antivirus_Pass", "Check_antivirus_Warning", "Check_antivirus_Fail",
+            "Check_defender_Pass", "Check_defender_NotApplicable",
+            "Check_defender_Warning_signatures", "Check_defender_Warning_tamper",
+            "Check_defender_Fail_realtime", "Check_defender_Fail_signatures",
+            "Check_firewall_Pass", "Check_firewall_Warning", "Check_firewall_Fail",
+        ];
+        Assert.All(expected, key => Assert.Contains(key, s.Keys));
+    }
+}

@@ -7,7 +7,7 @@ flowchart TD
   app[":app<br/>Activity, স্ক্রিন, নেভিগেশন"] --> ds[":core:designsystem<br/>থিম, টোকেন, শিল্ড"]
   app --> model[":core:model<br/>ScoreBand ও ডোমেইন টাইপ<br/>(শুধু Kotlin, Android নয়)"]
   ds --> model
-  app -.দিন ৪.-> scanner[":core:scanner<br/>অ্যাপ ইনভেন্টরি, ইনস্টলার সোর্স, সার্ট হ্যাশ"]
+  app --> scanner[":core:scanner<br/>অ্যাপ ইনভেন্টরি, ইনস্টলার সোর্স, সার্ট হ্যাশ"]
   app -.দিন ৬.-> rules[":core:rules<br/>রিস্ক ইঞ্জিন: রুল → স্কোর"]
   app --> data[":core:data<br/>সেটিং ও সম্মতি (DataStore)<br/>দিন ১২: Room + SQLCipher লগ"]
   data --> model
@@ -19,6 +19,7 @@ flowchart TD
 |---|---|---|
 | `:core:model` | Kotlin JVM | Android ছাড়া চলে, তাই রুল আর স্কোরের টেস্ট মিলিসেকেন্ডে হয় |
 | `:core:designsystem` | Android library | রঙ/মাপ `design-tokens.json` থেকে জেনারেট হয়; সব স্ক্রিন এক চেহারা পায় |
+| `:core:scanner` | Android library | PackageManager থেকে অ্যাপ তালিকা, উৎস (`getInstallSourceInfo`), সাইনিং সার্টের SHA-256; উৎসের শ্রেণিবিভাগ (`InstallSource.classify`) `:core:model`-এ, JVM-এ টেস্ট হয় |
 | `:core:data` | Android library | ফোনের ভেতরে সংরক্ষণ: দিন ৩ থেকে ভাষা, সহজ মোড, সম্মতি; দিন ১২ থেকে ইভেন্ট লগ |
 | `:app` | Android app | শুধু UI জোড়া লাগায়; ব্যবসায়িক যুক্তি এখানে নয় |
 
@@ -63,6 +64,7 @@ flowchart LR
 |---|---|
 | `ping` | সার্ভিস জীবিত কি না |
 | `get-status` | সংস্করণ, শুরুর সময়, ইভেন্ট সংখ্যা |
+| `get-security-checks` | অ্যান্টিভাইরাস, Defender, Firewall-এর অবস্থা (WMI থেকে পড়ে `SecurityChecks` দিয়ে বিচার); প্রতিবার একটি `scan.security-checks` ইভেন্ট রেকর্ড হয় |
 
 নতুন কমান্ড যোগ করার নিয়ম: `Commands.All`-এ যোগ, `docs/THREAT_MODEL.md`-এর E1 সারি পড়ে নিশ্চিত হও যে কমান্ডটি ক্লায়েন্টের দেওয়া পাথ, কমান্ড লাইন বা রেজিস্ট্রি কী চালায় না, আর একটি টেস্ট।
 

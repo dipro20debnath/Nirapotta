@@ -17,10 +17,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.os.LocaleListCompat
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dipro20debnath.nirapotta.core.data.SettingsRepository
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
 import io.github.dipro20debnath.nirapotta.ui.HomeScreen
+import io.github.dipro20debnath.nirapotta.ui.InventoryScreen
+import io.github.dipro20debnath.nirapotta.ui.InventoryViewModel
 import io.github.dipro20debnath.nirapotta.ui.OnboardingScreen
 import kotlinx.coroutines.launch
 
@@ -35,6 +38,9 @@ class MainActivity : AppCompatActivity() {
             val settings by settingsRepository.settings.collectAsState(initial = null)
             val scope = rememberCoroutineScope()
             var reviewingConsent by rememberSaveable { mutableStateOf(false) }
+            var showInventory by rememberSaveable { mutableStateOf(false) }
+            val inventory: InventoryViewModel = viewModel()
+            val inventoryState by inventory.state.collectAsState()
             val current = settings
 
             NirapottaTheme(simpleMode = current?.simpleMode ?: false) {
@@ -58,7 +64,18 @@ class MainActivity : AppCompatActivity() {
                         startAtConsent = reviewingConsent,
                     )
 
-                    else -> HomeScreen(mayScan = current.mayScan, onReviewConsent = { reviewingConsent = true })
+                    // The scan reads the app list, so it is only reachable with consent.
+                    showInventory && current.mayScan -> InventoryScreen(
+                        state = inventoryState,
+                        onScan = inventory::scan,
+                        onBack = { showInventory = false },
+                    )
+
+                    else -> HomeScreen(
+                        mayScan = current.mayScan,
+                        onReviewConsent = { reviewingConsent = true },
+                        onScan = { showInventory = true },
+                    )
                 }
             }
         }
