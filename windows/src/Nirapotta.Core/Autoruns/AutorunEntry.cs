@@ -6,12 +6,31 @@ public enum AutorunLocation
     StartupFolder,
     ScheduledTask,
     Service,
+
+    /// <summary>A program running right now (Day 10), judged like a startup entry.</summary>
+    Process,
+}
+
+/// <summary>Authenticode result for a program file.</summary>
+public enum SignatureStatus
+{
+    /// <summary>Not checked: Windows folder (catalog-signed, admin-only), or the file could not be read.</summary>
+    Unknown,
+    Valid,
+    NotSigned,
+
+    /// <summary>The signature does not match the file: it was modified after signing.</summary>
+    Invalid,
+
+    /// <summary>Signed, but by a certificate Windows does not trust (e.g. self-signed).</summary>
+    Untrusted,
 }
 
 /// <param name="Name">Run value name, shortcut name, task path or service name.</param>
 /// <param name="Command">The full command as Windows stores it.</param>
 /// <param name="ImagePath">The executable the command starts, with environment variables expanded.</param>
 /// <param name="ImageExists">Whether that executable is on disk.</param>
+/// <param name="KnownBad">The file's SHA-256 is in the signed threat feed (MalwareBazaar).</param>
 public sealed record AutorunEntry(
     AutorunLocation Location,
     string Name,
@@ -19,7 +38,11 @@ public sealed record AutorunEntry(
     string? ImagePath,
     string Arguments,
     bool ImageExists,
-    bool UnquotedSpace);
+    bool UnquotedSpace,
+    SignatureStatus Signature = SignatureStatus.Unknown,
+    string? Signer = null,
+    string? Sha256 = null,
+    bool KnownBad = false);
 
 /// <summary>Splits a command line into the program and its arguments, as Windows would run it.</summary>
 public static class CommandLine

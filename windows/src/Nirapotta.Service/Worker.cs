@@ -26,8 +26,12 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
         var probe = new WindowsSecurityProbe(loggers.CreateLogger<WindowsSecurityProbe>());
         var autoruns = new AutorunCollector(loggers.CreateLogger<AutorunCollector>());
+        var processes = new ProcessCollector(loggers.CreateLogger<ProcessCollector>());
+        using var feed = new FeedUpdater(store, dataDir, loggers.CreateLogger<FeedUpdater>());
+        var feedTask = feed.RunAsync(stoppingToken);
         var engine = new RiskEngine(RuleSet.LoadEmbedded());
-        var dispatcher = new RequestDispatcher(new ServiceBackend(store, probe, autoruns, engine, version, startedAt));
+        var backend = new ServiceBackend(store, probe, autoruns, processes, feed, engine, version, startedAt);
+        var dispatcher = new RequestDispatcher(backend);
         // New services and tasks are judged with the same rules as the startup audit.
         var analyzer = new SecurityEventAnalyzer(
             judge: entry => engine.Assess([], [entry]).Findings is { Count: > 0 } f ? f[0].RuleId : null,
@@ -42,6 +46,9 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             // Without the Security log the checks and startup audit still work.
             LogWatcherFailed(logger, ex.Message);
         }
+
+        // One scan at start fills the signature/hash cache, so the first scan the app asks for is quick.
+        var warmup = Task.Run(() => backend.RunScanAsync(stoppingToken), stoppingToken);
 
         var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex));
 
@@ -58,10 +65,30 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         }
         finally
         {
+            await Quietly(feedTask);
+            await Quietly(warmup);
             await store.AppendAsync("service.stopped", Severity.Info, "Nirapotta service stopped", ct: CancellationToken.None);
             LogStopped(logger);
         }
     }
+
+    private async Task Quietly(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        {
+            LogBackgroundFailed(logger, ex.Message);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Background work failed: {Error}")]
+    private static partial void LogBackgroundFailed(ILogger logger, string error);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Nirapotta service {Version} started, data in {DataDir}")]
     private static partial void LogStarted(ILogger logger, string version, string dataDir);

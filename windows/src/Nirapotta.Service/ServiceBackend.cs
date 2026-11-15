@@ -1,4 +1,5 @@
 using System.Globalization;
+using Nirapotta.Core.Autoruns;
 using Nirapotta.Core.Checks;
 using Nirapotta.Core.Events;
 using Nirapotta.Core.Ipc;
@@ -12,6 +13,8 @@ internal sealed class ServiceBackend(
     EventStore store,
     WindowsSecurityProbe probe,
     AutorunCollector autoruns,
+    ProcessCollector processes,
+    FeedUpdater feed,
     RiskEngine engine,
     string version,
     DateTimeOffset startedAt) : IServiceBackend
@@ -30,7 +33,7 @@ internal sealed class ServiceBackend(
 
     public async Task<ScanResult> RunScanAsync(CancellationToken ct)
     {
-        var (checks, entries) = await Task.Run(() => (probe.Run(), autoruns.Collect()), ct).ConfigureAwait(false);
+        var (checks, entries) = await Task.Run(() => (probe.Run(), Inspect([.. autoruns.Collect(), .. processes.Collect()])), ct).ConfigureAwait(false);
         var assessment = engine.Assess(checks, entries);
 
         var severity = assessment.Findings.Select(f => f.Severity).DefaultIfEmpty("none").Max(s => s switch
@@ -42,8 +45,19 @@ internal sealed class ServiceBackend(
             _ => Severity.Info,
         });
         var summary = string.Create(CultureInfo.InvariantCulture,
-            $"score={assessment.Score}; autoruns={assessment.AutorunCount}; findings={string.Join(",", assessment.Findings.Select(f => f.RuleId))}; {string.Join("; ", checks.Select(r => $"{r.Id}={r.Status}"))}");
+            $"score={assessment.Score}; autoruns={assessment.AutorunCount}; processes={assessment.ProcessCount}; feed={feed.Describe(DateTimeOffset.UtcNow)}; findings={string.Join(",", assessment.Findings.Select(f => f.RuleId))}; {string.Join("; ", checks.Select(r => $"{r.Id}={r.Status}"))}");
         await store.AppendAsync("scan.completed", severity, summary, ct: ct).ConfigureAwait(false);
         return new ScanResult(checks, assessment);
     }
+
+    /// <summary>Adds signature, signer, SHA-256 and the threat-feed verdict to every program outside the Windows folder.</summary>
+    private List<AutorunEntry> Inspect(List<AutorunEntry> entries) =>
+        entries.Select(e =>
+        {
+            if (e.ImagePath is not { } image || !Path.IsPathRooted(image) || !e.ImageExists || FileVerifier.Inspect(image) is not { } facts)
+            {
+                return e;
+            }
+            return e with { Signature = facts.Signature, Signer = facts.Signer, Sha256 = facts.Sha256, KnownBad = feed.IsKnownBad(facts.Sha256) };
+        }).ToList();
 }

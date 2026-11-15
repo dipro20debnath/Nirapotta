@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - name: Install cryptography (feed tool tests)
+        run: python3 -m pip install --quiet cryptography
       - name: Unit tests
         run: python3 -m unittest discover -s tools -v
       - name: Generated files match design-tokens.json and pass WCAG AA
@@ -22,3 +24,8 @@ jobs:
         run: python3 tools/check_mfs_data.py
       - name: Detection rules are well-formed
         run: python3 tools/check_rules.py
+      - name: Feed public key is empty or a P-256 key
+        run: |
+          key=$(tr -d '[:space:]' < data/feed-public-key.txt)
+          [ -z "$key" ] && { echo "feed key not set yet"; exit 0; }
+          python3 -c "import base64,sys; from cryptography.hazmat.primitives.serialization import load_der_public_key as l; from cryptography.hazmat.primitives.asymmetric import ec; k=l(base64.b64decode(sys.argv[1])); assert isinstance(k, ec.EllipticCurvePublicKey) and k.curve.name=='secp256r1'; print('feed key OK')" "$key"

@@ -1,0 +1,79 @@
+name: Threat feed
+
+# Builds the signed threat feed once a day and publishes it as assets of the "feed"
+# release: feed.json + feed.json.sig. See tools/feed.py and docs/DECISIONS.md (017).
+# Needs two repository secrets, set by the maintainer (docs/RUNNING.md):
+#   FEED_SIGNING_KEY  - the private key from `tools/feed.py keygen` (PEM)
+#   ABUSECH_AUTH_KEY  - a free abuse.ch Auth-Key (https://auth.abuse.ch/)
+# Without either, the job explains what is missing and stops without failing.
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # 08:17 in Dhaka
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: threat-feed
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+      ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Secrets present?
+        id: ready
+        run: |
+          missing=""
+          [ -n "$FEED_SIGNING_KEY" ] || missing="$missing FEED_SIGNING_KEY"
+          [ -n "$ABUSECH_AUTH_KEY" ] || missing="$missing ABUSECH_AUTH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::notice::Threat feed not built: secret(s)$missing not set (docs/RUNNING.md)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v7
+        if: steps.ready.outputs.ok == 'true'
+      - name: Install cryptography
+        if: steps.ready.outputs.ok == 'true'
+        run: python3 -m pip install --quiet cryptography
+      - name: Download abuse.ch exports
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          mkdir -p work
+          # The v2 exports carry the Auth-Key in the path (the old keyless URLs return 410 Gone).
+          curl -fsS --retry 3 --max-time 300 -o work/bazaar.csv "https://mb-api.abuse.ch/v2/files/exports/${ABUSECH_AUTH_KEY}/recent.csv"
+          curl -fsS --retry 3 --max-time 300 -o work/urlhaus.csv "https://urlhaus-api.abuse.ch/v2/files/exports/${ABUSECH_AUTH_KEY}/recent.csv"
+          # In case an export comes zipped.
+          for f in work/*.csv; do
+            if [ "$(head -c 2 "$f")" = "PK" ]; then unzip -p "$f" > "$f.tmp" && mv "$f.tmp" "$f"; fi
+          done
+          wc -l work/*.csv
+      - name: Previous feed (only if its signature checks out)
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          mkdir -p prev
+          if gh release download feed --repo "$GITHUB_REPOSITORY" --dir prev --pattern 'feed.json*' 2>/dev/null; then
+            python3 tools/feed.py verify prev/feed.json || { echo "::warning::previous feed failed verification; starting fresh"; rm -f prev/feed.json; }
+          fi
+      - name: Build, sign and verify
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          python3 tools/feed.py build --bazaar work/bazaar.csv --urlhaus work/urlhaus.csv --previous prev/feed.json --out feed.json
+          python3 tools/feed.py sign feed.json
+          python3 tools/feed.py verify feed.json
+      - name: Publish
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          gh release view feed --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create feed --repo "$GITHUB_REPOSITORY" --title "Threat feed" --latest=false \
+              --notes "Signed threat feed for Nirapotta, rebuilt daily from abuse.ch MalwareBazaar and URLhaus. Verify with tools/feed.py verify."
+          gh release upload feed feed.json feed.json.sig --repo "$GITHUB_REPOSITORY" --clobber

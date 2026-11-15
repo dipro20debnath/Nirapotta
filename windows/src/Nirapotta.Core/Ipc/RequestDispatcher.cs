@@ -20,7 +20,7 @@ public sealed class RequestDispatcher(IServiceBackend backend)
         PipeRequest? request;
         try
         {
-            request = JsonSerializer.Deserialize(raw.Span, IpcJson.Default.PipeRequest);
+            request = JsonSerializer.Deserialize(raw.Span, IpcJson.Wire.PipeRequest);
         }
         catch (JsonException)
         {

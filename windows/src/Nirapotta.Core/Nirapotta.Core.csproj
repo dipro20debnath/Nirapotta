@@ -8,6 +8,8 @@
   <ItemGroup>
     <!-- Detection rules are shared data (data/rules); docs/ARCHITECTURE.md explains the format. -->
     <EmbeddedResource Include="..\..\..\data\rules\windows.json" LogicalName="Nirapotta.Rules.windows.json" Link="Rules\windows.json" />
+    <!-- Public key for the signed threat feed; empty until the maintainer generates one (docs/RUNNING.md). -->
+    <EmbeddedResource Include="..\..\..\data\feed-public-key.txt" LogicalName="Nirapotta.Feed.public-key.txt" Link="Feed\public-key.txt" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Nirapotta.Core.Tests" />

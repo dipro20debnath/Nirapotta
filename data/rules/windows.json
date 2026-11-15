@@ -16,6 +16,12 @@
    "id": "WIN-001",
    "severity": "high",
    "match": {
+    "location": [
+     "RunKey",
+     "StartupFolder",
+     "ScheduledTask",
+     "Service"
+    ],
     "imageIn": [
      "temp",
      "downloads"
@@ -63,6 +69,12 @@
    "id": "WIN-003",
    "severity": "high",
    "match": {
+    "location": [
+     "RunKey",
+     "StartupFolder",
+     "ScheduledTask",
+     "Service"
+    ],
     "argsMatch": [
      "(?i)-e(nc|ncodedcommand)?\\s+[A-Za-z0-9+/=]{20,}",
      "(?i)-w(indowstyle)?\\s+hidden",
@@ -91,6 +103,12 @@
    "id": "WIN-004",
    "severity": "high",
    "match": {
+    "location": [
+     "RunKey",
+     "StartupFolder",
+     "ScheduledTask",
+     "Service"
+    ],
     "exe": [
      "mshta.exe",
      "regsvr32.exe",
@@ -126,6 +144,12 @@
    "id": "WIN-005",
    "severity": "medium",
    "match": {
+    "location": [
+     "RunKey",
+     "StartupFolder",
+     "ScheduledTask",
+     "Service"
+    ],
     "exe": [
      "wscript.exe",
      "cscript.exe",
@@ -154,6 +178,12 @@
    "id": "WIN-006",
    "severity": "low",
    "match": {
+    "location": [
+     "RunKey",
+     "StartupFolder",
+     "ScheduledTask",
+     "Service"
+    ],
     "missing": true
    },
    "title": {
@@ -189,6 +219,105 @@
    "fix": {
     "bn": "সফটওয়্যারটি হালনাগাদ করুন বা নির্মাতাকে জানান।",
     "en": "Update the software or tell its maker."
+   }
+  },
+  {
+   "id": "WIN-008",
+   "severity": "high",
+   "match": {
+    "location": [
+     "Process"
+    ],
+    "imageIn": [
+     "temp",
+     "downloads"
+    ],
+    "signature": [
+     "NotSigned",
+     "Invalid",
+     "Untrusted"
+    ]
+   },
+   "title": {
+    "bn": "Temp বা Downloads থেকে সাইনহীন প্রোগ্রাম চলছে",
+    "en": "Unsigned program running from Temp or Downloads"
+   },
+   "why": {
+    "bn": "কোনো নির্মাতার ডিজিটাল সাইন নেই, আর চলছে এমন ফোল্ডার থেকে যেখানে সাধারণত ডাউনলোড বা অস্থায়ী ফাইল থাকে। ম্যালওয়্যারের সাধারণ লক্ষণ।",
+    "en": "It carries no maker's digital signature and runs from a folder meant for downloads or temporary files: a common sign of malware."
+   },
+   "fix": {
+    "bn": "প্রোগ্রামটি না চিনলে Task Manager থেকে বন্ধ করে Defender-এর Full scan চালান।",
+    "en": "If you do not recognise it, end it in Task Manager and run a Defender full scan."
+   }
+  },
+  {
+   "id": "WIN-009",
+   "severity": "medium",
+   "match": {
+    "location": [
+     "Process"
+    ],
+    "imageIn": [
+     "userprofile",
+     "programdata"
+    ],
+    "signature": [
+     "NotSigned",
+     "Untrusted"
+    ]
+   },
+   "title": {
+    "bn": "ইউজার ফোল্ডার থেকে সাইনহীন প্রোগ্রাম চলছে",
+    "en": "Unsigned program running from a user folder"
+   },
+   "why": {
+    "bn": "বেশিরভাগ বৈধ প্রোগ্রাম নির্মাতার ডিজিটাল সাইন বহন করে। এটা করে না।",
+    "en": "Most legitimate programs carry their maker's digital signature. This one does not."
+   },
+   "fix": {
+    "bn": "প্রোগ্রামটি কী, তা নিশ্চিত হন; না চিনলে বন্ধ করে স্ক্যান চালান।",
+    "en": "Make sure you know what it is; if not, end it and run a scan."
+   }
+  },
+  {
+   "id": "WIN-010",
+   "severity": "high",
+   "match": {
+    "signature": [
+     "Invalid"
+    ]
+   },
+   "title": {
+    "bn": "সাইন করার পরে বদলানো প্রোগ্রাম",
+    "en": "Program changed after it was signed"
+   },
+   "why": {
+    "bn": "ডিজিটাল সাইন ফাইলের সাথে মেলে না: কেউ নির্মাতার প্রোগ্রাম বদলে কিছু ঢুকিয়েছে।",
+    "en": "The digital signature does not match the file: someone altered the maker's program."
+   },
+   "fix": {
+    "bn": "প্রোগ্রামটি অফিসিয়াল সাইট থেকে নতুন করে ইনস্টল করুন আর Defender-এর Full scan চালান।",
+    "en": "Reinstall the program from its official site and run a Defender full scan."
+   }
+  },
+  {
+   "id": "WIN-011",
+   "severity": "critical",
+   "match": {
+    "knownBad": true
+   },
+   "title": {
+    "bn": "পরিচিত ম্যালওয়্যার চলছে",
+    "en": "Known malware is running"
+   },
+   "why": {
+    "bn": "এই ফাইলের SHA-256 আন্তর্জাতিক ম্যালওয়্যার তালিকায় (MalwareBazaar) আছে।",
+    "en": "This file's SHA-256 is on an international malware list (MalwareBazaar)."
+   },
+   "fix": {
+    "bn": "ইন্টারনেট বিচ্ছিন্ন করুন, Windows Security → Virus & threat protection → Scan options → Microsoft Defender Offline scan চালান, আর অন্য ডিভাইস থেকে পাসওয়ার্ড বদলান।",
+    "en": "Disconnect from the internet, run Windows Security → Virus & threat protection → Scan options → Microsoft Defender Offline scan, and change passwords from another device."
    }
   },
   {

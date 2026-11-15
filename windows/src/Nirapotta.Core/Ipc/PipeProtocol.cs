@@ -14,8 +14,12 @@ public static class PipeProtocol
 
     public const int ProtocolVersion = 1;
 
-    /// <summary>Largest message either side accepts (threat model D1).</summary>
-    public const int MaxMessageBytes = 64 * 1024;
+    /// <summary>
+    /// Largest message either side accepts (threat model D1). A full scan answer with
+    /// <see cref="Rules.RiskEngine.MaxFindings"/> findings stays well under it; JSON escapes
+    /// Bengali text as \uXXXX, so each finding can take a few KB (PipeProtocolTests).
+    /// </summary>
+    public const int MaxMessageBytes = 256 * 1024;
 
     public static async Task WriteAsync(Stream stream, ReadOnlyMemory<byte> payload, CancellationToken ct)
     {
@@ -45,15 +49,15 @@ public static class PipeProtocol
     }
 
     public static Task WriteRequestAsync(Stream stream, PipeRequest request, CancellationToken ct) =>
-        WriteAsync(stream, JsonSerializer.SerializeToUtf8Bytes(request, IpcJson.Default.PipeRequest), ct);
+        WriteAsync(stream, JsonSerializer.SerializeToUtf8Bytes(request, IpcJson.Wire.PipeRequest), ct);
 
     public static Task WriteResponseAsync(Stream stream, PipeResponse response, CancellationToken ct) =>
-        WriteAsync(stream, JsonSerializer.SerializeToUtf8Bytes(response, IpcJson.Default.PipeResponse), ct);
+        WriteAsync(stream, JsonSerializer.SerializeToUtf8Bytes(response, IpcJson.Wire.PipeResponse), ct);
 
     public static async Task<PipeResponse> ReadResponseAsync(Stream stream, CancellationToken ct)
     {
         var bytes = await ReadAsync(stream, ct).ConfigureAwait(false);
-        return JsonSerializer.Deserialize(bytes, IpcJson.Default.PipeResponse)
+        return JsonSerializer.Deserialize(bytes, IpcJson.Wire.PipeResponse)
             ?? throw new InvalidDataException("Empty response.");
     }
 }

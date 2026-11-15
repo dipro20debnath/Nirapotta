@@ -10,7 +10,9 @@
 [CmdletBinding()]
 param(
     # CI only: require the alerts that the workflow provokes on purpose.
-    [switch]$ExpectAlerts
+    [switch]$ExpectAlerts,
+    # CI only: require the findings for the unsigned and the tampered program the workflow plants.
+    [switch]$ExpectFindings
 )
 
 $ErrorActionPreference = 'Stop'
@@ -70,13 +72,18 @@ try {
     $response = Invoke-Nirapotta 'get-security-checks'
     $checks = @($response.checks)
     $a = $response.assessment
-    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 8 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} findings" -f $checks.Count, $a.score, $a.autorunCount, @($a.findings).Count)
+    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 8 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} running programs, {4} findings" -f $checks.Count, $a.score, $a.autorunCount, $a.processCount, @($a.findings).Count)
     foreach ($c in $checks) {
         $facts = ($c.facts.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
         Write-Host ("         {0,-10} {1,-13} {2}" -f $c.id, $c.status, $facts)
     }
     foreach ($f in @($a.findings)) {
         Write-Host ("         {0} {1,-8} {2} {3}" -f $f.ruleId, $f.severity, $f.checkId, $f.subject)
+    }
+    if ($ExpectFindings) {
+        $ids = @($a.findings | ForEach-Object { $_.ruleId })
+        $missing = @(@('WIN-008', 'WIN-010') | Where-Object { $ids -notcontains $_ })
+        Report 'Program signatures' ($missing.Count -eq 0) ("expected WIN-008 (unsigned, running from Temp) and WIN-010 (changed after signing); missing: {0}" -f ($missing -join ', '))
     }
 } catch {
     Report 'Security checks' $false $_.Exception.Message

@@ -49,4 +49,17 @@ public interface IServiceBackend
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]
 [JsonSerializable(typeof(PipeRequest))]
 [JsonSerializable(typeof(PipeResponse))]
-internal sealed partial class IpcJson : JsonSerializerContext;
+internal sealed partial class IpcJson : JsonSerializerContext
+{
+    /// <summary>
+    /// What goes on the pipe: like <see cref="Default"/>, but Bengali is written as UTF-8
+    /// (3 bytes a letter) instead of \uXXXX escapes (6 bytes), halving a scan answer.
+    /// HTML-sensitive characters are still escaped.
+    /// </summary>
+    public static IpcJson Wire { get; } = new(new System.Text.Json.JsonSerializerOptions
+    {
+        PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase,
+        Converters = { new JsonStringEnumConverter() },
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.Create(System.Text.Unicode.UnicodeRanges.All),
+    });
+}

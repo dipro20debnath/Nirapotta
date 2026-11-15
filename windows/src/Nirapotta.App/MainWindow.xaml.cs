@@ -57,7 +57,7 @@ public partial class MainWindow : FluentWindow
             ShowScore(scan.Assessment, culture);
 
             var startup = scan.Assessment.Findings.Where(f => f.CheckId is null).ToList();
-            AutorunSummary.Text = string.Format(culture, (string)FindResource(startup.Count == 0 ? "Autoruns_Clean" : "Autoruns_Summary"), scan.Assessment.AutorunCount, startup.Count);
+            AutorunSummary.Text = string.Format(culture, (string)FindResource(startup.Count == 0 ? "Autoruns_Clean" : "Autoruns_Summary"), scan.Assessment.AutorunCount, startup.Count, scan.Assessment.ProcessCount);
             AutorunSummary.Visibility = Visibility.Visible;
             Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language)).ToList();
 

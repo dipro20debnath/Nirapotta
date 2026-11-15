@@ -95,4 +95,54 @@ public class RiskEngineTests
         Assert.Equal(10, a.Findings.Count);
         Assert.Equal(91, a.Score); // 100 − 3 × low(3)
     }
+
+    private static AutorunEntry Proc(string path, SignatureStatus sig, bool knownBad = false) =>
+        new(AutorunLocation.Process, Path.GetFileName(path.Replace('\\', '/')), path, path, "", true, false, sig, null, "ab".PadRight(64, 'c'), knownBad);
+
+    [Theory]
+    [InlineData(@"C:\Users\rina\Downloads\invoice.exe", SignatureStatus.NotSigned, "WIN-008")]
+    [InlineData(@"C:\Users\rina\AppData\Local\Temp\x.exe", SignatureStatus.Untrusted, "WIN-008")]
+    [InlineData(@"C:\Users\rina\AppData\Roaming\tool\t.exe", SignatureStatus.NotSigned, "WIN-009")]
+    [InlineData(@"C:\Program Files\Vendor\app.exe", SignatureStatus.Invalid, "WIN-010")]
+    public void RunningProcesses(string path, SignatureStatus sig, string rule) =>
+        Assert.Equal(rule, Assert.Single(_engine.Assess([], [Proc(path, sig)]).Findings).RuleId);
+
+    [Fact]
+    public void SignedProgramsInUserFoldersAreFine() =>
+        Assert.Empty(_engine.Assess([], [Proc(@"C:\Users\rina\AppData\Local\Discord\Discord.exe", SignatureStatus.Valid)]).Findings);
+
+    [Fact]
+    public void KnownMalwareIsCriticalEvenWhenSigned()
+    {
+        var a = _engine.Assess([], [Proc(@"C:\Program Files\Vendor\app.exe", SignatureStatus.Valid, knownBad: true)]);
+        Assert.Equal("WIN-011", Assert.Single(a.Findings).RuleId);
+        Assert.Equal(Rules.Scoring.CapWhenCritical, a.Score);
+    }
+
+    [Fact]
+    public void ProcessesAreCountedSeparately()
+    {
+        var a = _engine.Assess([], [Proc(@"C:\Program Files\A\a.exe", SignatureStatus.Valid), Entry(AutorunLocation.RunKey, @"""C:\Program Files\B\b.exe""")]);
+        Assert.Equal(1, a.ProcessCount);
+        Assert.Equal(1, a.AutorunCount);
+    }
+
+    [Fact]
+    public void AFullScanAnswerFitsThePipeWithRoomToSpare()
+    {
+        // Worst case: every finding uses the longest rule texts and the longest command.
+        var longest = _engine.Assess([], [
+            Proc(@"C:\Users\rina\Downloads\" + new string('x', 2000) + ".exe", SignatureStatus.NotSigned, knownBad: true),
+        ]).Findings.Single();
+        var entries = Enumerable.Range(0, 200).Select(i =>
+            Proc($@"C:\Users\rina\Downloads\{i}" + new string('x', 2000) + ".exe", SignatureStatus.NotSigned, knownBad: true)).ToList();
+        var a = _engine.Assess([], entries);
+        Assert.Equal(RiskEngine.MaxFindings, a.Findings.Count);
+        Assert.True(longest.Detail!.Length < RiskEngine.MaxDetailChars + 100);
+        var checks = Enumerable.Range(0, 8).Select(i => new Checks.CheckResult($"check-{i}", Checks.CheckStatus.Warning,
+            new Dictionary<string, string> { ["a"] = new string('y', 200), ["b"] = new string('z', 200) })).ToList();
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            new Ipc.PipeResponse(true, Checks: checks, Assessment: a), Ipc.IpcJson.Wire.PipeResponse);
+        Assert.True(bytes.Length < Ipc.PipeProtocol.MaxMessageBytes / 2, $"{bytes.Length} bytes");
+    }
 }

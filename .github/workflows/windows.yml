@@ -56,15 +56,38 @@ jobs:
           $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument '-WindowStyle Hidden -EncodedCommand VwByAGkAdABlAC0ASABvAHMAdAAgAGMAaQA='
           Register-ScheduledTask -TaskName 'NirapottaCiTask' -Action $action | Out-Null
           Start-Sleep -Seconds 5
+      # Day 10: an unsigned program running from Temp, and a signed program changed after signing.
+      - name: Plant an unsigned and a tampered program
+        shell: powershell
+        run: |
+          $unsigned = Join-Path $env:TEMP 'nirapotta-ci-unsigned.exe'
+          Add-Type -OutputType ConsoleApplication -OutputAssembly $unsigned -TypeDefinition 'public static class P { public static void Main() { System.Threading.Thread.Sleep(600000); } }'
+          Start-Process -FilePath $unsigned -WindowStyle Hidden
+          $candidates = @("$env:ProgramFiles\Git\cmd\git.exe", "$env:ProgramFiles\PowerShell\7\pwsh.exe", "$env:ProgramFiles\7-Zip\7z.exe")
+          $signed = $candidates | Where-Object { (Test-Path $_) -and (Get-AuthenticodeSignature $_).Status -eq 'Valid' } |
+            ForEach-Object { Get-Item $_ } | Select-Object -First 1
+          if (-not $signed) { throw 'No Authenticode-signed program found to tamper with' }
+          New-Item -ItemType Directory -Force -Path "$env:ProgramData\NirapottaCI" | Out-Null
+          $tampered = "$env:ProgramData\NirapottaCI\tampered.exe"
+          $bytes = [IO.File]::ReadAllBytes($signed.FullName)
+          $bytes[4096] = $bytes[4096] -bxor 0xFF   # inside the code, not the signature
+          [IO.File]::WriteAllBytes($tampered, $bytes)
+          $status = (Get-AuthenticodeSignature $tampered).Status
+          Write-Host "Copied $($signed.FullName); signature now: $status"
+          if ($status -ne 'HashMismatch') { throw "Expected HashMismatch, got $status" }
+          New-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name NirapottaCiTampered -Value "`"$tampered`"" -Force | Out-Null
       - name: Check service, pipe, alerts and data folder
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts
-      - name: Remove test account, service and task
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts -ExpectFindings
+      - name: Remove test account, service, task and planted programs
         if: always()
         shell: powershell
         run: |
           Remove-LocalUser -Name nirapotta-ci -ErrorAction SilentlyContinue
           sc.exe delete NirapottaCiSvc | Out-Null
           Unregister-ScheduledTask -TaskName 'NirapottaCiTask' -Confirm:$false -ErrorAction SilentlyContinue
+          Get-Process nirapotta-ci-unsigned -ErrorAction SilentlyContinue | Stop-Process -Force
+          Remove-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name NirapottaCiTampered -ErrorAction SilentlyContinue
+          Remove-Item -Recurse -Force "$env:ProgramData\NirapottaCI", (Join-Path $env:TEMP 'nirapotta-ci-unsigned.exe') -ErrorAction SilentlyContinue
           exit 0
       - name: App starts without crashing
         run: |

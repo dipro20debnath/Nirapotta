@@ -98,8 +98,8 @@
     <sys:String x:Key="Band_HighRisk">! High risk</sys:String>
     <sys:String x:Key="Band_Critical">✕ Critical risk</sys:String>
     <sys:String x:Key="Score_Spoken">Security score {0}, {1}</sys:String>
-    <sys:String x:Key="Autoruns_Summary">{0} programs start with the computer; {1} look suspicious.</sys:String>
-    <sys:String x:Key="Autoruns_Clean">{0} programs start with the computer; none look suspicious.</sys:String>
+    <sys:String x:Key="Autoruns_Summary">{0} programs start with the computer and {2} programs from outside the Windows folder are running; {1} look suspicious.</sys:String>
+    <sys:String x:Key="Autoruns_Clean">{0} programs start with the computer and {2} programs from outside the Windows folder are running; none look suspicious.</sys:String>
     <sys:String x:Key="Severity_critical">Critical</sys:String>
     <sys:String x:Key="Severity_high">High risk</sys:String>
     <sys:String x:Key="Severity_medium">Medium</sys:String>

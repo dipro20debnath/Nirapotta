@@ -15,6 +15,8 @@ public sealed record RuleMatch(
     IReadOnlyList<string>? ArgsMatch = null,
     bool? Missing = null,
     bool? UnquotedSpace = null,
+    IReadOnlyList<string>? Signature = null,
+    bool? KnownBad = null,
     string? Check = null,
     string? Status = null);
 
@@ -47,7 +49,7 @@ public sealed record RuleSet(int SchemaVersion, string Platform, Scoring Scoring
 /// <param name="Detail">The command line for startup entries.</param>
 public sealed record Finding(string RuleId, string Severity, string? CheckId, string? Subject, string? Detail, LocalizedText? Title, LocalizedText? Why, LocalizedText? Fix);
 
-public sealed record Assessment(int Score, IReadOnlyList<Finding> Findings, int AutorunCount);
+public sealed record Assessment(int Score, IReadOnlyList<Finding> Findings, int AutorunCount, int ProcessCount = 0);
 
 /// <summary>
 /// Same formula as the Android engine (docs/DECISIONS.md 012): one finding per subject,
@@ -56,8 +58,11 @@ public sealed record Assessment(int Score, IReadOnlyList<Finding> Findings, int 
 /// </summary>
 public sealed class RiskEngine(RuleSet rules)
 {
-    /// <summary>The pipe carries at most this many findings, most severe first (threat model D1: 64 KB limit).</summary>
-    public const int MaxFindings = 40;
+    /// <summary>The pipe carries at most this many findings, most severe first (threat model D1: PipeProtocol.MaxMessageBytes); the score counts all of them.</summary>
+    public const int MaxFindings = 25;
+
+    /// <summary>Service command lines can be very long; the finding shows only the start.</summary>
+    public const int MaxDetailChars = 300;
 
     private readonly Dictionary<string, Regex> _regex = [];
 
@@ -79,11 +84,14 @@ public sealed class RiskEngine(RuleSet rules)
             var rule = rules.Rules.Where(r => r.Match.Check is null && Matches(r.Match, e)).MaxBy(r => r.Rank);
             if (rule is not null)
             {
-                findings.Add(new Finding(rule.Id, rule.Severity, null, $"{e.Location}: {e.Name}", e.Command, rule.Title, rule.Why, rule.Fix));
+                var command = e.Command.Length > MaxDetailChars ? e.Command[..MaxDetailChars] + "…" : e.Command;
+                var detail = e.Sha256 is { Length: > 0 } sha ? $"{command} · SHA-256 {sha}" : command;
+                findings.Add(new Finding(rule.Id, rule.Severity, null, $"{e.Location}: {e.Name}", detail, rule.Title, rule.Why, rule.Fix));
             }
         }
         var ordered = findings.OrderByDescending(f => Rank(f.Severity)).ThenBy(f => f.RuleId, StringComparer.Ordinal).ToList();
-        return new Assessment(Score(ordered), ordered.Take(MaxFindings).ToList(), autoruns.Count);
+        var processes = autoruns.Count(e => e.Location == AutorunLocation.Process);
+        return new Assessment(Score(ordered), ordered.Take(MaxFindings).ToList(), autoruns.Count - processes, processes);
     }
 
     public int Score(IReadOnlyList<Finding> findings)
@@ -134,6 +142,14 @@ public sealed class RiskEngine(RuleSet rules)
             return false;
         }
         if (m.UnquotedSpace is { } unquoted && e.UnquotedSpace != unquoted)
+        {
+            return false;
+        }
+        if (m.Signature is { Count: > 0 } && !m.Signature.Contains(e.Signature.ToString()))
+        {
+            return false;
+        }
+        if (m.KnownBad is { } bad && e.KnownBad != bad)
         {
             return false;
         }

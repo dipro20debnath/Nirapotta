@@ -11,10 +11,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 SEVERITIES = {"critical", "high", "medium", "low"}
 ANDROID_KEYS = {"ioc", "iocBy", "mfs", "device", "source", "granted", "requested", "system"}
-WINDOWS_KEYS = {"location", "imageIn", "exe", "argsMatch", "missing", "unquotedSpace", "check", "status"}
+WINDOWS_KEYS = {"location", "imageIn", "exe", "argsMatch", "missing", "unquotedSpace", "signature", "knownBad", "check", "status"}
 SOURCES = {"PlayStore", "OtherStore", "PreInstalled", "Sideloaded", "Unknown"}
 CAPABILITIES = {"Accessibility", "DeviceAdmin", "NotificationListener", "Overlay", "Sms"}
-LOCATIONS = {"RunKey", "StartupFolder", "ScheduledTask", "Service"}
+LOCATIONS = {"RunKey", "StartupFolder", "ScheduledTask", "Service", "Process"}
+SIGNATURES = {"Unknown", "Valid", "NotSigned", "Invalid", "Untrusted"}
 FOLDERS = {"temp", "downloads", "userprofile", "programdata", "programfiles", "windows"}
 CHECKS = {"antivirus", "defender", "firewall", "windows-version", "windows-update", "bitlocker", "uac", "secure-boot"}
 STATUSES = {"Pass", "Warning", "Fail", "NotApplicable", "Unknown"}
@@ -49,6 +50,9 @@ def problems(doc: dict) -> list[str]:
         for l in m.get("location", []):
             if l not in LOCATIONS:
                 out.append(f"{rid}: unknown location {l}")
+        for sig in m.get("signature", []):
+            if sig not in SIGNATURES:
+                out.append(f"{rid}: unknown signature status {sig}")
         for f in m.get("imageIn", []):
             if f not in FOLDERS:
                 out.append(f"{rid}: unknown folder {f}")

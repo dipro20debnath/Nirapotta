@@ -98,8 +98,8 @@
     <sys:String x:Key="Band_HighRisk">! উচ্চ ঝুঁকি</sys:String>
     <sys:String x:Key="Band_Critical">✕ গুরুতর ঝুঁকি</sys:String>
     <sys:String x:Key="Score_Spoken">নিরাপত্তা স্কোর {0}, {1}</sys:String>
-    <sys:String x:Key="Autoruns_Summary">{0}টি প্রোগ্রাম কম্পিউটার চালু হলে নিজে চলে; {1}টি সন্দেহজনক।</sys:String>
-    <sys:String x:Key="Autoruns_Clean">{0}টি প্রোগ্রাম কম্পিউটার চালু হলে নিজে চলে; কোনোটি সন্দেহজনক নয়।</sys:String>
+    <sys:String x:Key="Autoruns_Summary">{0}টি প্রোগ্রাম কম্পিউটার চালু হলে নিজে চলে, আর Windows ফোল্ডারের বাইরের {2}টি প্রোগ্রাম এখন চলছে; {1}টি সন্দেহজনক।</sys:String>
+    <sys:String x:Key="Autoruns_Clean">{0}টি প্রোগ্রাম কম্পিউটার চালু হলে নিজে চলে, আর Windows ফোল্ডারের বাইরের {2}টি প্রোগ্রাম এখন চলছে; কোনোটি সন্দেহজনক নয়।</sys:String>
     <sys:String x:Key="Severity_critical">গুরুতর</sys:String>
     <sys:String x:Key="Severity_high">উচ্চ ঝুঁকি</sys:String>
     <sys:String x:Key="Severity_medium">মাঝারি</sys:String>
