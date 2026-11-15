@@ -6,6 +6,7 @@
 |---|---|---|
 | `android/` | Kotlin + Jetpack Compose অ্যাপ (minSdk 29, targetSdk 36) | `cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug` |
 | `windows/` | .NET 10: `Nirapotta.Core`, `Nirapotta.Service` (Windows সার্ভিস), `Nirapotta.App` (WPF + WPF-UI), টেস্ট | `cd windows && dotnet build -c Release && dotnet test -c Release` |
+| `design/`, `tools/` | ডিজাইন টোকেন ও জেনারেটর | `python3 tools/design_tokens.py --check` |
 | `dashboard/` | ৩০ দিনের কর্মপ্রবাহ ড্যাশবোর্ড | — |
 | `docs/` | প্ল্যান, থ্রেট মডেল, প্রযুক্তিগত সিদ্ধান্ত | — |
 
@@ -14,9 +15,15 @@
 - [৩০ দিনের প্ল্যান ও বাস্তবতা যাচাই](docs/AEGIS_GUARD_MVP_PLAN.md)
 - [থ্রেট মডেল (STRIDE) ও পারমিশন রেজিস্টার](docs/THREAT_MODEL.md)
 - [প্রযুক্তিগত সিদ্ধান্ত](docs/DECISIONS.md)
+- [আর্কিটেকচার: মডিউল ও পাইপ প্রোটোকল](docs/ARCHITECTURE.md)
+- [Wireframe ও স্ক্রিন প্রবাহ](docs/WIREFRAMES.md)
 
 ## কর্মপ্রবাহ ড্যাশবোর্ড
 
 - লাইভ ড্যাশবোর্ড: https://claude.ai/artifact/AgXwRPQcyJyaKUKr2cLxWw (প্রাইভেট, Share মেনু থেকে টিমকে দাও)
 - সোর্স: [dashboard/index.html](dashboard/index.html)
 - ৩০ দিনের কাজের ডেটা: [dashboard/seed/plan.json](dashboard/seed/plan.json)
+
+## লাইসেন্স
+
+GNU General Public License v3.0। পুরো লেখা: [LICENSE](LICENSE)।

@@ -23,9 +23,8 @@
 
                 <Viewbox Width="140" Height="158" Margin="0,24,0,24"
                          AutomationProperties.Name="এখনো স্ক্যান হয়নি">
-                    <Path Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z"
-                          Fill="{StaticResource AegisTealSoftBrush}"
-                          Stroke="{StaticResource AegisTealBrush}" StrokeThickness="2.5"
+                    <Path Fill="Transparent" Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z"
+                          Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5"
                           StrokeLineJoin="Round" />
                 </Viewbox>
 
@@ -40,10 +39,13 @@
                 <!-- Enabled on Day 4, when the Defender / Firewall checks exist. -->
                 <ui:Button Margin="0,20,0,0" HorizontalAlignment="Stretch" Appearance="Primary"
                            Content="এখন স্ক্যান করুন" IsEnabled="False" />
-                <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Opacity="0.7"
+                <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"
                            Text="স্ক্যান আসছে পরের বিল্ডে" />
 
-                <TextBlock Margin="0,24,0,0" TextWrapping="Wrap" Opacity="0.7" FontSize="12"
+                <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}" Text="পর্যবেক্ষণ সার্ভিসের অবস্থা দেখা হচ্ছে…" />
+
+                <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
                            Text="সব যাচাই এই কম্পিউটারেই হয়। Nirapotta অ্যান্টিভাইরাস নয়; এটি Windows Defender-এর পাশে কাজ করে।" />
             </StackPanel>
         </ScrollViewer>

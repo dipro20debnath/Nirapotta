@@ -8,10 +8,9 @@
             <ResourceDictionary.MergedDictionaries>
                 <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
+                <!-- Generated from design/design-tokens.json; App swaps Light/Dark with the system theme. -->
+                <ResourceDictionary Source="Themes/Tokens.Light.xaml" />
             </ResourceDictionary.MergedDictionaries>
-            <!-- Plan design tokens. Day 2 generates these from design-tokens.json. -->
-            <SolidColorBrush x:Key="AegisTealBrush" Color="#0F766E" />
-            <SolidColorBrush x:Key="AegisTealSoftBrush" Color="#1A0F766E" />
             <!-- Nirmala UI ships with Windows and covers Bengali script. -->
             <FontFamily x:Key="AppFont">Segoe UI Variable, Segoe UI, Nirmala UI</FontFamily>
         </ResourceDictionary>

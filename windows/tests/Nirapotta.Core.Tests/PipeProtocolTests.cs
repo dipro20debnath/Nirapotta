@@ -1,0 +1,47 @@
+using System.Buffers.Binary;
+using Nirapotta.Core.Ipc;
+
+namespace Nirapotta.Core.Tests;
+
+public class PipeProtocolTests
+{
+    [Fact]
+    public async Task MessageRoundTripsThroughAStream()
+    {
+        using var stream = new MemoryStream();
+        await PipeProtocol.WriteAsync(stream, "hello"u8.ToArray(), CancellationToken.None);
+        stream.Position = 0;
+        var read = await PipeProtocol.ReadAsync(stream, CancellationToken.None);
+        Assert.Equal("hello"u8.ToArray(), read);
+    }
+
+    [Fact]
+    public async Task RefusesToWriteOversizedMessage()
+    {
+        using var stream = new MemoryStream();
+        var big = new byte[PipeProtocol.MaxMessageBytes + 1];
+        await Assert.ThrowsAsync<InvalidDataException>(() => PipeProtocol.WriteAsync(stream, big, CancellationToken.None));
+        Assert.Equal(0, stream.Length);
+    }
+
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(PipeProtocol.MaxMessageBytes + 1)]
+    [InlineData(int.MaxValue)]
+    public async Task RejectsHostileLengthHeaderWithoutAllocating(int declared)
+    {
+        var header = new byte[4];
+        BinaryPrimitives.WriteInt32LittleEndian(header, declared);
+        using var stream = new MemoryStream(header);
+        await Assert.ThrowsAsync<InvalidDataException>(() => PipeProtocol.ReadAsync(stream, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TruncatedMessageThrowsEndOfStream()
+    {
+        var bytes = new byte[4 + 2];
+        BinaryPrimitives.WriteInt32LittleEndian(bytes, 10);
+        using var stream = new MemoryStream(bytes);
+        await Assert.ThrowsAsync<EndOfStreamException>(() => PipeProtocol.ReadAsync(stream, CancellationToken.None));
+    }
+}

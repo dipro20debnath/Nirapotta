@@ -1,0 +1,20 @@
+name: Design tokens
+
+on:
+  push:
+    paths: ["design/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
+  pull_request:
+    paths: ["design/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Unit tests
+        run: python3 -m unittest discover -s tools -v
+      - name: Generated files match design-tokens.json and pass WCAG AA
+        run: python3 tools/design_tokens.py --check

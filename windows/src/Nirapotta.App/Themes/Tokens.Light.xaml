@@ -1,0 +1,49 @@
+<!-- Generated from design/design-tokens.json by tools/design_tokens.py. Do not edit by hand. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <Color x:Key="PrimaryColor">#0F766E</Color>
+    <SolidColorBrush x:Key="PrimaryBrush" Color="#0F766E" />
+    <Color x:Key="OnPrimaryColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="OnPrimaryBrush" Color="#FFFFFF" />
+    <Color x:Key="SecondaryColor">#1E3A5F</Color>
+    <SolidColorBrush x:Key="SecondaryBrush" Color="#1E3A5F" />
+    <Color x:Key="BackgroundColor">#F8FAFC</Color>
+    <SolidColorBrush x:Key="BackgroundBrush" Color="#F8FAFC" />
+    <Color x:Key="SurfaceColor">#FFFFFF</Color>
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+    <Color x:Key="TextColor">#0F172A</Color>
+    <SolidColorBrush x:Key="TextBrush" Color="#0F172A" />
+    <Color x:Key="TextMutedColor">#475569</Color>
+    <SolidColorBrush x:Key="TextMutedBrush" Color="#475569" />
+    <Color x:Key="OutlineColor">#CBD5E1</Color>
+    <SolidColorBrush x:Key="OutlineBrush" Color="#CBD5E1" />
+    <Color x:Key="BandExcellentColor">#15803D</Color>
+    <SolidColorBrush x:Key="BandExcellentBrush" Color="#15803D" />
+    <Color x:Key="BandGoodColor">#0E7490</Color>
+    <SolidColorBrush x:Key="BandGoodBrush" Color="#0E7490" />
+    <Color x:Key="BandNeedsAttentionColor">#B45309</Color>
+    <SolidColorBrush x:Key="BandNeedsAttentionBrush" Color="#B45309" />
+    <Color x:Key="BandHighRiskColor">#C2410C</Color>
+    <SolidColorBrush x:Key="BandHighRiskBrush" Color="#C2410C" />
+    <Color x:Key="BandCriticalColor">#B91C1C</Color>
+    <SolidColorBrush x:Key="BandCriticalBrush" Color="#B91C1C" />
+    <sys:Double x:Key="SpacingXs">4</sys:Double>
+    <sys:Double x:Key="SpacingS">8</sys:Double>
+    <sys:Double x:Key="SpacingM">12</sys:Double>
+    <sys:Double x:Key="SpacingL">16</sys:Double>
+    <sys:Double x:Key="SpacingXl">24</sys:Double>
+    <sys:Double x:Key="RadiusCard">12</sys:Double>
+    <sys:Double x:Key="RadiusSheet">20</sys:Double>
+    <sys:Double x:Key="TypeDisplay">36</sys:Double>
+    <sys:Double x:Key="TypeTitle">24</sys:Double>
+    <sys:Double x:Key="TypeSubtitle">18</sys:Double>
+    <sys:Double x:Key="TypeBody">16</sys:Double>
+    <sys:Double x:Key="TypeCaption">14</sys:Double>
+    <sys:Double x:Key="TypeBanglaLineHeight">1.5</sys:Double>
+    <sys:Double x:Key="MotionFastMs">150</sys:Double>
+    <sys:Double x:Key="MotionMediumMs">300</sys:Double>
+    <sys:Double x:Key="MotionGaugeMs">800</sys:Double>
+    <sys:Double x:Key="MotionBreathMs">4000</sys:Double>
+    <sys:Double x:Key="MotionBreathScale">1.03</sys:Double>
+</ResourceDictionary>

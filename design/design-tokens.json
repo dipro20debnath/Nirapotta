@@ -1,0 +1,39 @@
+{
+  "$comment": "Single source of truth for Nirapotta's look on Android and Windows. Edit this file, then run: python3 tools/design_tokens.py",
+  "color": {
+    "primary":        { "light": "#0F766E", "dark": "#5EEAD4" },
+    "onPrimary":      { "light": "#FFFFFF", "dark": "#0B1220" },
+    "secondary":      { "light": "#1E3A5F", "dark": "#93C5FD" },
+    "background":     { "light": "#F8FAFC", "dark": "#0B1220" },
+    "surface":        { "light": "#FFFFFF", "dark": "#131C2E" },
+    "text":           { "light": "#0F172A", "dark": "#E2E8F0" },
+    "textMuted":      { "light": "#475569", "dark": "#94A3B8" },
+    "outline":        { "light": "#CBD5E1", "dark": "#334155" },
+    "bandExcellent":  { "light": "#15803D", "dark": "#4ADE80" },
+    "bandGood":       { "light": "#0E7490", "dark": "#67E8F9" },
+    "bandNeedsAttention": { "light": "#B45309", "dark": "#FBBF24" },
+    "bandHighRisk":   { "light": "#C2410C", "dark": "#FB923C" },
+    "bandCritical":   { "light": "#B91C1C", "dark": "#F87171" }
+  },
+  "contrast": {
+    "$comment": "Pairs checked against WCAG AA (4.5:1 for normal text). The generator fails if any pair is below its minimum.",
+    "pairs": [
+      ["text", "background", 4.5], ["text", "surface", 4.5],
+      ["textMuted", "background", 4.5], ["textMuted", "surface", 4.5],
+      ["onPrimary", "primary", 4.5], ["primary", "surface", 4.5],
+      ["bandExcellent", "surface", 4.5], ["bandGood", "surface", 4.5],
+      ["bandNeedsAttention", "surface", 4.5], ["bandHighRisk", "surface", 4.5],
+      ["bandCritical", "surface", 4.5]
+    ]
+  },
+  "spacing": { "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24 },
+  "radius": { "card": 12, "sheet": 20 },
+  "motion": {
+    "fastMs": 150, "mediumMs": 300, "gaugeMs": 800,
+    "breathMs": 4000, "breathScale": 1.03
+  },
+  "type": {
+    "display": 36, "title": 24, "subtitle": 18, "body": 16, "caption": 14,
+    "banglaLineHeight": 1.5
+  }
+}

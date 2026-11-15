@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.dipro20debnath.nirapotta.ui.HomeScreen
-import io.github.dipro20debnath.nirapotta.ui.theme.NirapottaTheme
+import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {

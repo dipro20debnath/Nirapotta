@@ -1,4 +1,4 @@
-package io.github.dipro20debnath.nirapotta.score
+package io.github.dipro20debnath.nirapotta.core.model
 
 /**
  * The five bands of the security score, from the design system in

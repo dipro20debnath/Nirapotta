@@ -1,4 +1,4 @@
-package io.github.dipro20debnath.nirapotta.score
+package io.github.dipro20debnath.nirapotta.core.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
