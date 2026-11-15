@@ -2,27 +2,28 @@
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-                 Title="নিরাপত্তা"
+                 Title="{DynamicResource AppTitle}"
                  Width="520" Height="640" MinWidth="380" MinHeight="480"
                  WindowStartupLocation="CenterScreen"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
-                 FontFamily="{StaticResource AppFont}">
+                 FontFamily="{StaticResource AppFont}"
+                 FontSize="{DynamicResource BaseFontSize}">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="নিরাপত্তা" />
+        <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}" />
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="32,16,32,32" MaxWidth="440">
-                <TextBlock Text="আপনার কম্পিউটারের নিরাপত্তা" FontSize="24" FontWeight="SemiBold"
+                <TextBlock Text="{DynamicResource Home_Title}" FontSize="24" FontWeight="SemiBold"
                            HorizontalAlignment="Center" TextWrapping="Wrap" />
 
                 <Viewbox Width="140" Height="158" Margin="0,24,0,24"
-                         AutomationProperties.Name="এখনো স্ক্যান হয়নি">
+                         AutomationProperties.Name="{DynamicResource Home_NotScanned}">
                     <Path Fill="Transparent" Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z"
                           Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5"
                           StrokeLineJoin="Round" />
@@ -30,23 +31,28 @@
 
                 <ui:Card Padding="20">
                     <StackPanel>
-                        <TextBlock Text="এখনো স্ক্যান হয়নি" FontSize="18" FontWeight="SemiBold" />
-                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="24"
-                                   Text="প্রথম স্ক্যানে দেখা হবে Windows Defender, Firewall আর আপডেট চালু আছে কি না, কোন প্রোগ্রাম স্টার্টআপে চলে, আর কেউ বারবার ভুল পাসওয়ার্ড দিয়ে ঢোকার চেষ্টা করছে কি না।" />
+                        <TextBlock Text="{DynamicResource Home_NotScanned}" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="24" Text="{DynamicResource Home_NotScannedBody}" />
                     </StackPanel>
                 </ui:Card>
 
-                <!-- Enabled on Day 4, when the Defender / Firewall checks exist. -->
+                <!-- Shown when the user chose "No" on the consent step. -->
+                <StackPanel x:Name="NoConsentPanel" Margin="0,16,0,0" Visibility="Collapsed">
+                    <TextBlock Text="{DynamicResource Home_NoConsent}" TextWrapping="Wrap" />
+                    <ui:Button Content="{DynamicResource Home_ReviewConsent}" Appearance="Transparent" Margin="0,4,0,0" Click="OnReviewConsent" />
+                </StackPanel>
+
+                <!-- Enabled on Day 4, when the Defender / Firewall checks exist, and only with consent. -->
                 <ui:Button Margin="0,20,0,0" HorizontalAlignment="Stretch" Appearance="Primary"
-                           Content="এখন স্ক্যান করুন" IsEnabled="False" />
+                           Content="{DynamicResource Home_ScanButton}" IsEnabled="False" />
                 <TextBlock Margin="0,8,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}"
-                           Text="স্ক্যান আসছে পরের বিল্ডে" />
+                           Text="{DynamicResource Home_ScanSoon}" />
 
                 <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
-                           Foreground="{DynamicResource TextMutedBrush}" Text="পর্যবেক্ষণ সার্ভিসের অবস্থা দেখা হচ্ছে…" />
+                           Foreground="{DynamicResource TextMutedBrush}" Text="{DynamicResource Home_ServiceChecking}" />
 
                 <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
-                           Text="সব যাচাই এই কম্পিউটারেই হয়। Nirapotta অ্যান্টিভাইরাস নয়; এটি Windows Defender-এর পাশে কাজ করে।" />
+                           Text="{DynamicResource Home_NotAntivirus}" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

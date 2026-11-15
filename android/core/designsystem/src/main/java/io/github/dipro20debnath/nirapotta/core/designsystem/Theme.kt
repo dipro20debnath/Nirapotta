@@ -2,11 +2,13 @@ package io.github.dipro20debnath.nirapotta.core.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.TextStyle
 
 private val LightScheme = lightColorScheme(
     primary = LightTokens.primary,
@@ -37,9 +39,30 @@ val LocalDarkTheme = staticCompositionLocalOf { false }
 
 // No dynamic color: the shield, gauge and score colors must look the same on
 // every phone and match the Windows app.
+/**
+ * @param simpleMode "সহজ মোড": every text style 15% larger, on top of the system font size.
+ */
 @Composable
-fun NirapottaTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun NirapottaTheme(
+    dark: Boolean = isSystemInDarkTheme(),
+    simpleMode: Boolean = false,
+    content: @Composable () -> Unit,
+) {
+    val base = Typography()
+    val typography = if (simpleMode) base.scaled(SIMPLE_MODE_SCALE) else base
     CompositionLocalProvider(LocalDarkTheme provides dark) {
-        MaterialTheme(colorScheme = if (dark) DarkScheme else LightScheme, content = content)
+        MaterialTheme(colorScheme = if (dark) DarkScheme else LightScheme, typography = typography, content = content)
     }
 }
+
+private const val SIMPLE_MODE_SCALE = 1.15f
+
+private fun TextStyle.scaled(f: Float) = copy(fontSize = fontSize * f, lineHeight = lineHeight * f)
+
+private fun Typography.scaled(f: Float) = Typography(
+    displayLarge = displayLarge.scaled(f), displayMedium = displayMedium.scaled(f), displaySmall = displaySmall.scaled(f),
+    headlineLarge = headlineLarge.scaled(f), headlineMedium = headlineMedium.scaled(f), headlineSmall = headlineSmall.scaled(f),
+    titleLarge = titleLarge.scaled(f), titleMedium = titleMedium.scaled(f), titleSmall = titleSmall.scaled(f),
+    bodyLarge = bodyLarge.scaled(f), bodyMedium = bodyMedium.scaled(f), bodySmall = bodySmall.scaled(f),
+    labelLarge = labelLarge.scaled(f), labelMedium = labelMedium.scaled(f), labelSmall = labelSmall.scaled(f),
+)

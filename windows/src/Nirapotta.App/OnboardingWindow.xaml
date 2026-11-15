@@ -1,0 +1,86 @@
+<ui:FluentWindow x:Class="Nirapotta.App.OnboardingWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 Title="{DynamicResource AppTitle}"
+                 Width="520" Height="640" MinWidth="400" MinHeight="520"
+                 WindowStartupLocation="CenterScreen"
+                 ExtendsContentIntoTitleBar="True"
+                 WindowBackdropType="Mica"
+                 FontFamily="{StaticResource AppFont}"
+                 FontSize="{DynamicResource BaseFontSize}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}" />
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <Grid Margin="32,8,32,16" MaxWidth="440">
+
+                <!-- Step 1: welcome -->
+                <StackPanel x:Name="StepWelcome">
+                    <Viewbox Width="96" Height="108" Margin="0,24,0,24">
+                        <Path Fill="Transparent" Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"
+                              Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z" />
+                    </Viewbox>
+                    <TextBlock Text="{DynamicResource Onb_Welcome_Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Onb_Welcome_Body}" Margin="0,16,0,0" TextWrapping="Wrap" LineHeight="24" TextAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Onb_Welcome_Private}" Margin="0,16,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+
+                <!-- Step 2: language and simple mode -->
+                <StackPanel x:Name="StepLanguage" Visibility="Collapsed">
+                    <TextBlock Text="{DynamicResource Onb_Lang_Title}" FontSize="22" FontWeight="SemiBold" Margin="0,24,0,16" />
+                    <RadioButton x:Name="LangBangla" Content="বাংলা" GroupName="lang" Margin="0,4" Checked="OnLanguageChanged" />
+                    <RadioButton x:Name="LangEnglish" Content="English" GroupName="lang" Margin="0,4" Checked="OnLanguageChanged" />
+                    <CheckBox x:Name="SimpleMode" Margin="0,24,0,0" Checked="OnSimpleModeChanged" Unchecked="OnSimpleModeChanged">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Onb_Simple}" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource Onb_SimpleHint}" Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </CheckBox>
+                </StackPanel>
+
+                <!-- Step 3: what we check / don't, and consent -->
+                <StackPanel x:Name="StepConsent" Visibility="Collapsed">
+                    <TextBlock Text="{DynamicResource Onb_Consent_Title}" FontSize="22" FontWeight="SemiBold" Margin="0,24,0,16" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Onb_WeCheck}" FontWeight="SemiBold" />
+                    <TextBlock Text="{DynamicResource Onb_WeCheck_1}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Onb_WeCheck_2}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Onb_WeCheck_3}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Onb_WeDont}" FontWeight="SemiBold" Margin="0,16,0,0" />
+                    <TextBlock Text="{DynamicResource Onb_WeDont_1}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Onb_WeDont_2}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Text="{DynamicResource Onb_OnDevice}" Margin="0,16,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- Buttons. On the consent step "Agree" and "No" have equal size and weight (Play prominent-disclosure rule; same on Windows). -->
+        <Grid Grid.Row="2" Margin="32,0,32,24" MaxWidth="440">
+            <StackPanel x:Name="NavButtons">
+                <ui:Button x:Name="NextButton" Content="{DynamicResource Onb_Start}" Appearance="Primary" HorizontalAlignment="Stretch" Click="OnNext" />
+                <ui:Button x:Name="BackButton" Content="{DynamicResource Onb_Back}" Appearance="Transparent" HorizontalAlignment="Stretch" Margin="0,8,0,0"
+                           Click="OnBack" Visibility="Collapsed" />
+            </StackPanel>
+            <StackPanel x:Name="ConsentButtons" Visibility="Collapsed">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ui:Button Grid.Column="0" Content="{DynamicResource Onb_Agree}" Appearance="Secondary" HorizontalAlignment="Stretch" Click="OnAgree" />
+                    <ui:Button Grid.Column="2" Content="{DynamicResource Onb_Decline}" Appearance="Secondary" HorizontalAlignment="Stretch" Click="OnDecline" />
+                </Grid>
+                <TextBlock Text="{DynamicResource Onb_DeclineHint}" Margin="0,8,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                <ui:Button Content="{DynamicResource Onb_Back}" Appearance="Transparent" HorizontalAlignment="Stretch" Margin="0,4,0,0" Click="OnBack" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

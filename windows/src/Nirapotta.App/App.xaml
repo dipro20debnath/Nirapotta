@@ -2,17 +2,21 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
-             StartupUri="MainWindow.xaml">
+             xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+             ShutdownMode="OnLastWindowClose">
     <Application.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ui:ThemesDictionary Theme="Light" />
                 <ui:ControlsDictionary />
-                <!-- Generated from design/design-tokens.json; App swaps Light/Dark with the system theme. -->
+                <!-- App swaps these at runtime: tokens follow the system theme, strings follow the chosen language. -->
                 <ResourceDictionary Source="Themes/Tokens.Light.xaml" />
+                <ResourceDictionary Source="Themes/Strings.bn.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Nirmala UI ships with Windows and covers Bengali script. -->
             <FontFamily x:Key="AppFont">Segoe UI Variable, Segoe UI, Nirmala UI</FontFamily>
+            <!-- Simple mode raises this to 17. -->
+            <sys:Double x:Key="BaseFontSize">14</sys:Double>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

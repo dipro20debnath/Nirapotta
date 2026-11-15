@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Nirapotta" parent="android:Theme.Material.Light.NoActionBar">
+    <!-- AppCompat parent so per-app language works on Android 10-12 (AppCompatDelegate). Compose draws everything else. -->
+    <style name="Theme.Nirapotta" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">@color/bg</item>
     </style>
     <color name="bg">#F8FAFC</color>

@@ -16,6 +16,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,8 +28,9 @@ import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.designsystem.Shield
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 
+/** @param mayScan false when the user chose "না" on the consent step. */
 @Composable
-fun HomeScreen() {
+fun HomeScreen(mayScan: Boolean = true, onReviewConsent: () -> Unit = {}) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -48,6 +50,10 @@ fun HomeScreen() {
                     Text(stringResource(R.string.home_not_scanned), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.home_not_scanned_body), style = MaterialTheme.typography.bodyMedium)
                 }
+            }
+            if (!mayScan) {
+                Text(stringResource(R.string.home_no_consent), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onReviewConsent) { Text(stringResource(R.string.home_review_consent)) }
             }
             // Enabled on Day 4, when the app inventory scan exists.
             Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) {

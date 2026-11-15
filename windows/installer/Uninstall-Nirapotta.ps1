@@ -1,0 +1,41 @@
+<#
+.SYNOPSIS
+    Removes Nirapotta: stops and deletes the service, removes the program files
+    and the Start menu shortcut. Recorded events in %ProgramData%\Nirapotta are
+    kept unless -RemoveData is given.
+
+.NOTES
+    Works in Windows PowerShell 5.1 and PowerShell 7. Part of Nirapotta, GPL-3.0.
+#>
+#Requires -RunAsAdministrator
+[CmdletBinding()]
+param(
+    [switch]$RemoveData
+)
+
+$ErrorActionPreference = 'Stop'
+$ServiceName = 'NirapottaService'
+$InstallDir = Join-Path $env:ProgramFiles 'Nirapotta'
+$DataDir = Join-Path $env:ProgramData 'Nirapotta'
+$Shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Nirapotta.lnk'
+
+$service = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
+if ($service) {
+    if ($service.Status -ne 'Stopped') {
+        Stop-Service -Name $ServiceName -Force
+        $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+    }
+    & sc.exe delete $ServiceName | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "sc.exe delete returned $LASTEXITCODE" }
+}
+
+Get-Process -Name 'Nirapotta' -ErrorAction SilentlyContinue | Stop-Process -Force
+if (Test-Path $Shortcut) { Remove-Item -Path $Shortcut -Force }
+if (Test-Path $InstallDir) { Remove-Item -Path $InstallDir -Recurse -Force }
+
+if ($RemoveData -and (Test-Path $DataDir)) {
+    Remove-Item -Path $DataDir -Recurse -Force
+    Write-Host 'Nirapotta removed, including recorded events.'
+} else {
+    Write-Host "Nirapotta removed. Recorded events are kept in $DataDir (run with -RemoveData to delete them)."
+}

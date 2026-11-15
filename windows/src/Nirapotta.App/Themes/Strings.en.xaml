@@ -1,0 +1,38 @@
+<!-- UI text. Keep both files in step: every key must exist in Strings.bn.xaml and Strings.en.xaml. -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+    <sys:String x:Key="AppTitle">Nirapotta</sys:String>
+    <sys:String x:Key="Home_Title">Your computer's security</sys:String>
+    <sys:String x:Key="Home_NotScanned">Not scanned yet</sys:String>
+    <sys:String x:Key="Home_NotScannedBody">The first scan checks whether Windows Defender, the firewall and updates are on, which programs run at startup, and whether someone keeps trying wrong passwords.</sys:String>
+    <sys:String x:Key="Home_ScanButton">Scan now</sys:String>
+    <sys:String x:Key="Home_ScanSoon">Scanning arrives in a later build</sys:String>
+    <sys:String x:Key="Home_NoConsent">Scanning is off because you did not give consent.</sys:String>
+    <sys:String x:Key="Home_ReviewConsent">Review consent</sys:String>
+    <sys:String x:Key="Home_ServiceChecking">Checking the monitoring service…</sys:String>
+    <sys:String x:Key="Home_ServiceDown">The monitoring service is not running. Run Install.cmd again or restart the computer.</sys:String>
+    <sys:String x:Key="Home_ServiceUp">Monitoring service running · version {0} · {1} events recorded</sys:String>
+    <sys:String x:Key="Home_NotAntivirus">Everything is checked on this computer. Nirapotta is not an antivirus; it works alongside Windows Defender.</sys:String>
+    <sys:String x:Key="Onb_Welcome_Title">Welcome to Nirapotta</sys:String>
+    <sys:String x:Key="Onb_Welcome_Body">It checks your computer's security settings, tells you about problems in plain words, and shows how to fix them.</sys:String>
+    <sys:String x:Key="Onb_Welcome_Private">We do not look at your files, photos or passwords.</sys:String>
+    <sys:String x:Key="Onb_Start">Get started</sys:String>
+    <sys:String x:Key="Onb_Lang_Title">Choose a language</sys:String>
+    <sys:String x:Key="Onb_Simple">Simple mode</sys:String>
+    <sys:String x:Key="Onb_SimpleHint">Larger text, fewer words</sys:String>
+    <sys:String x:Key="Onb_Next">Next</sys:String>
+    <sys:String x:Key="Onb_Back">Back</sys:String>
+    <sys:String x:Key="Onb_Consent_Title">What we check and what we don't</sys:String>
+    <sys:String x:Key="Onb_WeCheck">What we check</sys:String>
+    <sys:String x:Key="Onb_WeCheck_1">✓  Whether Defender, the firewall, Windows Update and BitLocker are on</sys:String>
+    <sys:String x:Key="Onb_WeCheck_2">✓  Which programs and services start with the computer</sys:String>
+    <sys:String x:Key="Onb_WeCheck_3">✓  The Windows security log: failed logons, new accounts, new USB devices</sys:String>
+    <sys:String x:Key="Onb_WeDont">What we don't look at</sys:String>
+    <sys:String x:Key="Onb_WeDont_1">✕  Your files, photos, documents or browser history</sys:String>
+    <sys:String x:Key="Onb_WeDont_2">✕  Passwords or what you type</sys:String>
+    <sys:String x:Key="Onb_OnDevice">Everything is checked on this computer. Results are not sent anywhere.</sys:String>
+    <sys:String x:Key="Onb_Agree">I agree</sys:String>
+    <sys:String x:Key="Onb_Decline">No thanks</sys:String>
+    <sys:String x:Key="Onb_DeclineHint">If you choose No, scanning stays off. You can change your mind later.</sys:String>
+</ResourceDictionary>

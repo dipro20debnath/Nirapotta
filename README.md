@@ -5,10 +5,14 @@
 | ফোল্ডার | কী আছে | বিল্ড |
 |---|---|---|
 | `android/` | Kotlin + Jetpack Compose অ্যাপ (minSdk 29, targetSdk 36) | `cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug` |
-| `windows/` | .NET 10: `Nirapotta.Core`, `Nirapotta.Service` (Windows সার্ভিস), `Nirapotta.App` (WPF + WPF-UI), টেস্ট | `cd windows && dotnet build -c Release && dotnet test -c Release` |
+| `windows/` | .NET 10: `Nirapotta.Core`, `Nirapotta.Service` (Windows সার্ভিস), `Nirapotta.App` (WPF + WPF-UI), টেস্ট, `installer/` | `cd windows && dotnet build -c Release && dotnet test -c Release` |
 | `design/`, `tools/` | ডিজাইন টোকেন ও জেনারেটর | `python3 tools/design_tokens.py --check` |
 | `dashboard/` | ৩০ দিনের কর্মপ্রবাহ ড্যাশবোর্ড | — |
 | `docs/` | প্ল্যান, থ্রেট মডেল, প্রযুক্তিগত সিদ্ধান্ত | — |
+
+## নিজে চালিয়ে দেখো
+
+GitHub Actions থেকে Android APK আর Windows ইনস্টলার নামিয়ে ফোন/কম্পিউটারে চালানোর ধাপ: **[docs/RUNNING.md](docs/RUNNING.md)**
 
 ## নথি
 
@@ -17,6 +21,7 @@
 - [প্রযুক্তিগত সিদ্ধান্ত](docs/DECISIONS.md)
 - [আর্কিটেকচার: মডিউল ও পাইপ প্রোটোকল](docs/ARCHITECTURE.md)
 - [Wireframe ও স্ক্রিন প্রবাহ](docs/WIREFRAMES.md)
+- [প্রাইভেসি পলিসি (খসড়া)](docs/PRIVACY_POLICY.md)
 
 ## কর্মপ্রবাহ ড্যাশবোর্ড
 

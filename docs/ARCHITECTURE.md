@@ -9,7 +9,8 @@ flowchart TD
   ds --> model
   app -.দিন ৪.-> scanner[":core:scanner<br/>অ্যাপ ইনভেন্টরি, ইনস্টলার সোর্স, সার্ট হ্যাশ"]
   app -.দিন ৬.-> rules[":core:rules<br/>রিস্ক ইঞ্জিন: রুল → স্কোর"]
-  app -.দিন ১২.-> data[":core:data<br/>Room + SQLCipher, হ্যাশ-চেইনড লগ"]
+  app --> data[":core:data<br/>সেটিং ও সম্মতি (DataStore)<br/>দিন ১২: Room + SQLCipher লগ"]
+  data --> model
   scanner -.-> model
   rules -.-> model
 ```
@@ -18,6 +19,7 @@ flowchart TD
 |---|---|---|
 | `:core:model` | Kotlin JVM | Android ছাড়া চলে, তাই রুল আর স্কোরের টেস্ট মিলিসেকেন্ডে হয় |
 | `:core:designsystem` | Android library | রঙ/মাপ `design-tokens.json` থেকে জেনারেট হয়; সব স্ক্রিন এক চেহারা পায় |
+| `:core:data` | Android library | ফোনের ভেতরে সংরক্ষণ: দিন ৩ থেকে ভাষা, সহজ মোড, সম্মতি; দিন ১২ থেকে ইভেন্ট লগ |
 | `:app` | Android app | শুধু UI জোড়া লাগায়; ব্যবসায়িক যুক্তি এখানে নয় |
 
 ড্যাশ লাইনের মডিউলগুলো যেদিন প্রথম আসল কোড পাবে, সেদিন তৈরি হবে। ফাঁকা মডিউল আগে থেকে রাখা হয় না।

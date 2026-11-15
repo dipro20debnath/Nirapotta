@@ -4,3 +4,4 @@
 *.sln text eol=crlf
 *.jar binary
 *.png binary
+windows/installer/*.txt text eol=crlf
