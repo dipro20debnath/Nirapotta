@@ -1,0 +1,675 @@
+<title>নিরাপত্তা কর্মপ্রবাহ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@500;600;700&family=Hind+Siliguri:wght@400;500;600&display=swap">
+<style>
+/* Layout: control-room page. Summary tiles → 30-day workflow strip → today + release clock → full board → budget + daily loop. */
+:root {
+  --bg: #F3F6F8;
+  --surface: #FFFFFF;
+  --surface-2: #EEF3F5;
+  --line: #D9E2E7;
+  --fg: #0F172A;
+  --muted: #526173;
+  --teal: #0F766E;
+  --teal-soft: #D5EEEB;
+  --navy: #1E3A5F;
+  --ok: #15803D;
+  --ok-soft: #DCF3E3;
+  --warn: #B45309;
+  --warn-soft: #FBEBD3;
+  --risk: #C2410C;
+  --crit: #B91C1C;
+  --todo: #A9B6C2;
+  --ph1: #0F766E; --ph2: #1E3A5F; --ph3: #0E7490; --ph4: #5B4B8A;
+  --font-display: "Anek Bangla", "Noto Sans Bengali", "Hind Siliguri", system-ui, sans-serif;
+  --font-body: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 12px;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0B1220; --surface: #131C2E; --surface-2: #18233A; --line: #26344D;
+  --fg: #E2E8F0; --muted: #9AA9BD; --teal: #5EEAD4; --teal-soft: #12363A; --navy: #93C5FD;
+  --ok: #4ADE80; --ok-soft: #133524; --warn: #FBBF24; --warn-soft: #3A2C10; --risk: #FB923C; --crit: #F87171;
+  --todo: #4A5A72; --ph1: #2DD4BF; --ph2: #93C5FD; --ph3: #67E8F9; --ph4: #C4B5FD;
+  color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0B1220; --surface: #131C2E; --surface-2: #18233A; --line: #26344D;
+  --fg: #E2E8F0; --muted: #9AA9BD; --teal: #5EEAD4; --teal-soft: #12363A; --navy: #93C5FD;
+  --ok: #4ADE80; --ok-soft: #133524; --warn: #FBBF24; --warn-soft: #3A2C10; --risk: #FB923C; --crit: #F87171;
+  --todo: #4A5A72; --ph1: #2DD4BF; --ph2: #93C5FD; --ph3: #67E8F9; --ph4: #C4B5FD;
+  color-scheme: dark; }
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 22px; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; line-height: 1.25; }
+h1 { font-size: 30px; font-weight: 700; }
+h2 { font-size: 20px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+.num { font-variant-numeric: tabular-nums; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+/* header */
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.brand { display: flex; gap: 14px; align-items: center; min-width: 0; }
+.shield { width: 46px; height: 52px; flex: none; }
+.eyebrow { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--teal); font-weight: 600; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.field { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.field input, .field select { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; min-height: 38px; color: var(--fg); }
+.field input[type=number] { width: 90px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; min-width: 0; }
+.panel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+
+/* KPIs */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 4px; align-content: start; min-width: 0; }
+.kpi .label { font-size: 13px; color: var(--muted); }
+.kpi .value { font-family: var(--font-display); font-size: 30px; font-weight: 700; line-height: 1.15; }
+.kpi .sub { font-size: 13px; color: var(--muted); }
+.kpi-ring { display: flex; gap: 14px; align-items: center; }
+.ring { width: 64px; height: 64px; flex: none; }
+.tone-ok { color: var(--ok); } .tone-warn { color: var(--warn); } .tone-risk { color: var(--risk); } .tone-teal { color: var(--teal); }
+
+/* workflow strip */
+.phases { display: grid; grid-template-columns: 7fr 7fr 7fr 9fr; gap: 6px; margin-bottom: 8px; }
+.phase { border-top: 3px solid var(--pc); padding-top: 6px; min-width: 0; }
+.phase b { display: block; font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+.phase span { font-size: 12px; color: var(--muted); }
+.strip-scroll { overflow-x: auto; padding-bottom: 4px; }
+.strip { display: grid; grid-template-columns: repeat(30, minmax(22px, 1fr)); gap: 3px; min-width: 700px; position: relative; }
+.cell { height: 44px; border-radius: 5px; background: var(--surface-2); position: relative; overflow: hidden; border: 1px solid transparent; cursor: pointer; padding: 0; }
+.cell .fill { position: absolute; left: 0; right: 0; bottom: 0; background: var(--pc); opacity: .85; }
+.cell .dn { position: absolute; top: 2px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; z-index: 1; }
+.cell.today { border-color: var(--fg); box-shadow: 0 0 0 1px var(--fg); }
+.cell.buffer { background: repeating-linear-gradient(135deg, var(--surface-2) 0 5px, var(--bg) 5px 10px); }
+.marks { display: grid; grid-template-columns: repeat(30, minmax(22px, 1fr)); gap: 3px; min-width: 700px; margin-top: 4px; }
+.mark { font-size: 11px; text-align: center; color: var(--muted); white-space: nowrap; overflow: visible; }
+.mark i { display: inline-block; width: 8px; height: 8px; transform: rotate(45deg); background: var(--warn); }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; gap: 6px; align-items: center; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* two col */
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; }
+.today-list { display: grid; gap: 10px; }
+.task { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.task.off { opacity: .55; }
+.trk { font-family: var(--font-display); font-weight: 700; font-size: 13px; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--teal-soft); color: var(--teal); }
+.task .t { min-width: 0; }
+.task .t small { display: block; color: var(--muted); font-size: 12px; }
+.st { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; white-space: nowrap; display: inline-flex; gap: 6px; align-items: center; }
+.st[data-s=doing] { background: var(--warn-soft); border-color: transparent; color: var(--warn); }
+.st[data-s=done] { background: var(--ok-soft); border-color: transparent; color: var(--ok); }
+.st:disabled { cursor: default; }
+.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; display: inline-block; }
+.st[data-s=doing] .dot { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.st[data-s=done] .dot { background: currentColor; }
+
+.bars { display: grid; gap: 12px; margin-top: 18px; }
+.bar-row { display: grid; grid-template-columns: 120px 1fr 64px; gap: 10px; align-items: center; font-size: 14px; }
+.bar { height: 10px; background: var(--surface-2); border-radius: 99px; overflow: hidden; position: relative; }
+.bar > div { height: 100%; background: var(--teal); border-radius: 99px; }
+.bar .plan { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--fg); opacity: .5; }
+
+.clock { display: grid; gap: 14px; }
+.clock-row { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; border-bottom: 1px dashed var(--line); padding-bottom: 8px; flex-wrap: wrap; }
+.clock-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.clock-row b { font-family: var(--font-display); font-size: 17px; }
+.pill { font-size: 12px; padding: 2px 10px; border-radius: 99px; background: var(--surface-2); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+.days14 { display: grid; grid-template-columns: repeat(14, 1fr); gap: 3px; }
+.days14 i { height: 14px; border-radius: 3px; background: var(--surface-2); }
+.days14 i.on { background: var(--teal); }
+
+.deadlines { display: grid; gap: 10px; margin-top: 4px; }
+.dl { display: grid; grid-template-columns: 96px 1fr; gap: 10px; font-size: 14px; }
+.dl .when { font-family: var(--font-display); font-weight: 600; }
+
+/* board */
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed=true] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.week { display: grid; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.week + .week { margin-top: 14px; }
+.week-h { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; background: var(--surface-2); border-left: 4px solid var(--pc); flex-wrap: wrap; }
+.week-h b { font-family: var(--font-display); }
+.row { display: grid; grid-template-columns: 116px repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+.row.today { background: var(--teal-soft); }
+.row > div { padding: 8px 10px; min-width: 0; }
+.row .d { font-size: 13px; color: var(--muted); }
+.row .d b { display: block; color: var(--fg); font-family: var(--font-display); font-size: 15px; }
+.row .ms { display: inline-block; margin-top: 2px; font-size: 11px; color: var(--warn); }
+.bt { width: 100%; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 8px; padding: 4px 6px; cursor: pointer; display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; font-size: 14px; color: var(--fg); }
+.bt:hover:not(:disabled) { border-color: var(--line); background: var(--surface); }
+.bt:disabled { cursor: default; }
+.bt .dot { margin-top: 6px; color: var(--todo); }
+.bt[data-s=doing] .dot { color: var(--warn); }
+.bt[data-s=done] .dot { color: var(--ok); }
+.bt[data-s=done] span { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--muted); }
+.bt.off { opacity: .45; }
+.colhead { display: grid; grid-template-columns: 116px repeat(3, minmax(0, 1fr)); font-size: 12px; color: var(--muted); padding: 0 0 6px; }
+.colhead > div { padding: 0 10px; }
+.tl { display: none; }
+
+/* bottom */
+.budget { width: 100%; border-collapse: collapse; font-size: 14px; }
+.budget th, .budget td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.budget th { font-size: 12px; color: var(--muted); font-weight: 500; }
+.budget td.r, .budget th.r { text-align: right; }
+.budget tfoot td { font-weight: 600; border-bottom: 0; }
+.chk { width: 18px; height: 18px; accent-color: var(--teal); }
+.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; counter-reset: s; }
+.steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; counter-increment: s; }
+.steps li::before { content: counter(s, bengali); width: 26px; height: 26px; border-radius: 50%; background: var(--teal-soft); color: var(--teal); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; font-size: 14px; }
+code { font-family: var(--font-mono); font-size: 12.5px; background: var(--surface-2); padding: 1px 6px; border-radius: 5px; overflow-wrap: anywhere; }
+
+.notice { border: 1px solid var(--line); border-radius: var(--r); padding: 18px; background: var(--surface); }
+.foot { font-size: 12px; color: var(--muted); }
+
+@media (max-width: 900px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two { grid-template-columns: 1fr; }
+}
+@media (max-width: 620px) {
+  h1 { font-size: 24px; }
+  .kpi .value { font-size: 24px; }
+  .colhead { display: none; }
+  .row { grid-template-columns: 1fr; }
+  .row > div { padding: 4px 10px; }
+  .row .d { padding-top: 10px; }
+  .tl { display: inline; color: var(--muted); font-size: 12px; margin-right: 4px; }
+  .bar-row { grid-template-columns: 90px 1fr 52px; }
+  .dl { grid-template-columns: 1fr; gap: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bar > div, .cell .fill { transition: width .6s ease, height .6s ease; }
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="shield" viewBox="0 0 46 52" aria-hidden="true">
+        <path d="M23 2 L43 9 V25 C43 38 34 46 23 50 C12 46 3 38 3 25 V9 Z" fill="var(--teal-soft)" stroke="var(--teal)" stroke-width="2.5"/>
+        <path d="M14 26 l6 6 l12 -13" fill="none" stroke="var(--teal)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div>
+        <div class="eyebrow">AEGIS GUARD Lite · নিরাপত্তা</div>
+        <h1>৩০ দিনের কর্মপ্রবাহ</h1>
+      </div>
+    </div>
+    <div class="controls">
+      <label class="field" for="startDate">শুরুর তারিখ
+        <input type="date" id="startDate">
+      </label>
+      <label class="field" for="team">দলের আকার
+        <select id="team">
+          <option value="1">একা (Android আগে)</option>
+          <option value="2">২ জন</option>
+          <option value="3">৩ জন (A · W · D)</option>
+        </select>
+      </label>
+    </div>
+  </header>
+
+  <div id="status" class="notice" hidden></div>
+
+  <section class="kpis" aria-label="সারসংক্ষেপ">
+    <div class="kpi">
+      <div class="kpi-ring">
+        <svg class="ring" viewBox="0 0 64 64" role="img" id="ringSvg" aria-label="অগ্রগতি">
+          <circle cx="32" cy="32" r="26" fill="none" stroke="var(--surface-2)" stroke-width="8"/>
+          <circle id="ringArc" cx="32" cy="32" r="26" fill="none" stroke="var(--teal)" stroke-width="8" stroke-linecap="round" stroke-dasharray="0 164" transform="rotate(-90 32 32)"/>
+        </svg>
+        <div>
+          <div class="label">মোট অগ্রগতি</div>
+          <div class="value num" id="kPct">–</div>
+          <div class="sub num" id="kPctSub">–</div>
+        </div>
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="label">আজ</div>
+      <div class="value num" id="kDay">–</div>
+      <div class="sub" id="kDaySub">–</div>
+    </div>
+    <div class="kpi">
+      <div class="label">সময়সূচি বনাম পরিকল্পনা</div>
+      <div class="value num" id="kVar">–</div>
+      <div class="sub" id="kVarSub">–</div>
+    </div>
+    <div class="kpi">
+      <div class="label">পূর্বাভাস: সব কাজ শেষ</div>
+      <div class="value num" id="kEta">–</div>
+      <div class="sub" id="kEtaSub">–</div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="flowH">
+    <div class="panel-head">
+      <h2 id="flowH">কর্মপ্রবাহ: ৪টি ধাপ, ৩০ দিন</h2>
+      <span class="muted small">প্রতিটি ঘরের রঙ যত উঁচু, সেদিনের কাজ তত শেষ। ঘরে চাপ দিলে নিচের বোর্ডে সেই দিনে যাবে।</span>
+    </div>
+    <div class="strip-scroll">
+      <div class="phases" style="min-width:700px">
+        <div class="phase" style="--pc:var(--ph1)"><b>ভিত্তি</b><span>দিন ১–৭ · কাঠামো, অডিট, রিস্ক ইঞ্জিন</span></div>
+        <div class="phase" style="--pc:var(--ph2)"><b>শনাক্তকরণ</b><span>দিন ৮–১৪ · ভুয়া MFS, ইভেন্ট লগ, Play সেটআপ</span></div>
+        <div class="phase" style="--pc:var(--ph3)"><b>ফিচার ও বিটা</b><span>দিন ১৫–২১ · ক্লোজড টেস্ট, লিংক/QR চেকার</span></div>
+        <div class="phase" style="--pc:var(--ph4)"><b>পোলিশ ও রিলিজ</b><span>দিন ২২–৩০ · a11y, টেস্ট, স্টোর, লঞ্চ</span></div>
+      </div>
+      <div class="strip" id="strip"></div>
+      <div class="marks" id="marks"></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:var(--ph1)"></i>সম্পন্ন অংশ</span>
+      <span><i class="sw" style="background:repeating-linear-gradient(135deg,var(--surface-2) 0 3px,var(--bg) 3px 6px);border:1px solid var(--line)"></i>বাফার দিন</span>
+      <span><i class="sw" style="border:2px solid var(--fg)"></i>আজ</span>
+      <span><i class="sw" style="background:var(--warn);transform:rotate(45deg) scale(.7)"></i>মাইলফলক</span>
+    </div>
+  </section>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="todayH">
+      <div class="panel-head">
+        <h2 id="todayH">আজকের কাজ</h2>
+        <span class="muted small" id="todayDate"></span>
+      </div>
+      <div class="today-list" id="todayList"></div>
+      <div class="bars" id="bars"></div>
+      <p class="muted small" style="margin:10px 0 0">কালো দাগ = আজ পর্যন্ত পরিকল্পিত অগ্রগতি।</p>
+    </section>
+
+    <section class="panel" aria-labelledby="clockH">
+      <div class="panel-head">
+        <h2 id="clockH">Play রিলিজ ঘড়ি</h2>
+        <label class="field" for="testers" style="grid-auto-flow:column;align-items:center;gap:8px">টেস্টার
+          <input type="number" id="testers" min="0" max="200" step="1">
+        </label>
+      </div>
+      <div class="clock" id="clock"></div>
+      <h3 style="margin:20px 0 8px">বাইরের সময়সীমা</h3>
+      <div class="deadlines" id="deadlines"></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="boardH" id="board">
+    <div class="panel-head">
+      <h2 id="boardH">দিনভিত্তিক বোর্ড</h2>
+      <div class="filters" role="group" aria-label="ফিল্টার">
+        <button class="chip" data-f="all" aria-pressed="true">সব</button>
+        <button class="chip" data-f="open" aria-pressed="false">বাকি আছে</button>
+        <button class="chip" data-f="doing" aria-pressed="false">চলছে</button>
+        <button class="chip" data-f="done" aria-pressed="false">শেষ</button>
+      </div>
+    </div>
+    <p class="muted small" style="margin:-6px 0 12px">কাজে চাপ দিলে অবস্থা বদলায়: বাকি → চলছে → শেষ → বাকি। সবার জন্য সেভ হয়।</p>
+    <div class="colhead"><div>দিন</div><div>A · Android</div><div>W · Windows</div><div>D · ডিজাইন/QA/রিলিজ</div></div>
+    <div id="weeks"></div>
+  </section>
+
+  <div class="two">
+    <section class="panel" aria-labelledby="budgetH">
+      <div class="panel-head">
+        <h2 id="budgetH">৩০ দিনের বাজেট</h2>
+        <span class="muted small">≈১২২ ৳/$ (প্ল্যানের হার)</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="budget">
+          <thead><tr><th>পরিশোধ</th><th>খাত</th><th class="r">USD</th><th class="r">টাকা</th></tr></thead>
+          <tbody id="budgetBody"></tbody>
+          <tfoot><tr><td></td><td id="budgetFootL">মোট</td><td class="r num" id="budgetUsd">–</td><td class="r num" id="budgetBdt">–</td></tr></tfoot>
+        </table>
+      </div>
+      <p class="muted small" style="margin:10px 0 0">বিকল্প: যোগ্য ওপেন-সোর্স প্রজেক্ট হলে SignPath Foundation-এ কোড সাইনিং ফ্রি। Azure Artifact Signing বাংলাদেশি ব্যক্তির জন্য প্রযোজ্য নয়।</p>
+    </section>
+
+    <section class="panel" aria-labelledby="loopH">
+      <div class="panel-head"><h2 id="loopH">প্রতিদিনের কাজের ধারা</h2></div>
+      <ol class="steps">
+        <li><div><b>সকালে</b> এই পাতায় আজকের ৩টি কাজ দেখো, যেটা ধরছ সেটা “চলছে” করো।</div></li>
+        <li><div><b>ব্রাঞ্চ খোলো</b> দিনের নামে: <code>git checkout -b day-05-capability-audit</code></div></li>
+        <li><div><b>কোড + টেস্ট</b>: ফিচারের সাথে অন্তত একটি ইউনিট টেস্ট। ডামি APK/EICAR দিয়ে যাচাই।</div></li>
+        <li><div><b>Commit</b> শুধু তোমার নামে (<code>dipro20debnath</code>): <code>git commit -m "Day 5: dangerous capability audit"</code>, তারপর push।</div></li>
+        <li><div><b>দিনশেষে</b> কাজ “শেষ” টিক দাও। না হলে বাকি রাখো; সপ্তাহের বাফার দিনে (৭, ১৪, ২১, ২৯) ধরো।</div></li>
+        <li><div><b>সপ্তাহশেষে</b> সময়সূচির টাইল দেখো। ৩টির বেশি কাজ পিছিয়ে থাকলে স্কোপ কমাও, তারিখ নয়।</div></li>
+      </ol>
+    </section>
+  </div>
+
+  <p class="foot">উৎস: docs/AEGIS_GUARD_MVP_PLAN.md। পূর্বাভাস হিসাব হয় তোমার আসল গতি থেকে (এ পর্যন্ত শেষ হওয়া কাজ ÷ পেরোনো দিন)। Play নীতি ও দাম বদলায়; রিলিজের আগে আবার যাচাই করো।</p>
+</div>
+
+<script>
+(() => {
+  const BN = "০১২৩৪৫৬৭৮৯";
+  const bn = v => String(v).replace(/\d/g, d => BN[d]);
+  const MONTHS = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+  const WD = ["রবি","সোম","মঙ্গল","বুধ","বৃহঃ","শুক্র","শনি"];
+  const DAY = 86400000;
+  const TR = { a: "Android", w: "Windows", d: "ডিজাইন/QA" };
+  const ST_LABEL = { todo: "বাকি", doing: "চলছে", done: "শেষ" };
+  const NEXT = { todo: "doing", doing: "done", done: "todo" };
+  const PHASE = [null, "ভিত্তি", "শনাক্তকরণ", "ফিচার ও বিটা", "পোলিশ ও রিলিজ"];
+  const PHC = [null, "var(--ph1)", "var(--ph2)", "var(--ph3)", "var(--ph4)"];
+
+  const $ = id => document.getElementById(id);
+  const parseISO = s => { const [y, m, d] = (s || "").split("-").map(Number); return y ? new Date(y, m - 1, d) : null; };
+  const toISO = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const midnight = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const fmt = (d, year) => `${bn(d.getDate())} ${MONTHS[d.getMonth()]}${year ? " " + bn(d.getFullYear()) : ""}`;
+  const fmtW = d => `${WD[d.getDay()]}, ${fmt(d)}`;
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  let db = null, canWrite = true, filter = "all";
+  let meta = null, costs = null;
+  const days = new Map();
+  const busy = new Set();
+
+  function activeTracks() {
+    const team = Number(meta?.team || 3);
+    return team === 1 ? ["a", "d"] : ["a", "w", "d"];
+  }
+  function startDate() { return parseISO(meta?.startDate) || midnight(new Date()); }
+  function todayIdx() { return Math.floor((midnight(new Date()) - startDate()) / DAY) + 1; }
+
+  function stats() {
+    const tr = activeTracks(), idx = todayIdx();
+    let total = 0, done = 0, doing = 0, planned = 0;
+    const per = { a: [0, 0], w: [0, 0], d: [0, 0] };
+    for (const [, d] of days) for (const t of ["a", "w", "d"]) {
+      if (!d[t]) continue;
+      per[t][0]++; if (d[t].s === "done") per[t][1]++;
+      if (!tr.includes(t)) continue;
+      total++;
+      if (d[t].s === "done") done++;
+      if (d[t].s === "doing") doing++;
+      if (d.day < idx) planned++;
+    }
+    return { total, done, doing, planned: Math.min(planned, total), per, idx };
+  }
+
+  function render() {
+    if (!meta && days.size === 0) return;
+    const st = stats(), start = startDate(), idx = st.idx, tr = activeTracks();
+    $("startDate").value = toISO(start);
+    $("team").value = String(meta?.team || 3);
+    if (document.activeElement !== $("testers")) $("testers").value = Number(meta?.testers || 0);
+
+    // KPI: progress
+    const pct = st.total ? Math.round(st.done / st.total * 100) : 0;
+    $("kPct").textContent = bn(pct) + "%";
+    $("kPctSub").textContent = `${bn(st.done)}/${bn(st.total)} কাজ শেষ · ${bn(st.doing)}টি চলছে`;
+    $("ringArc").setAttribute("stroke-dasharray", `${(pct / 100 * 163.4).toFixed(1)} 164`);
+    $("ringSvg").setAttribute("aria-label", `অগ্রগতি ${bn(pct)} শতাংশ`);
+
+    // KPI: day
+    if (idx < 1) {
+      $("kDay").textContent = "শুরুর আগে";
+      $("kDaySub").textContent = `${bn(1 - idx)} দিন পরে শুরু · ${fmtW(start)}`;
+    } else if (idx > 30) {
+      $("kDay").textContent = "দিন ৩০ পার";
+      $("kDaySub").textContent = `পরিকল্পনা শেষ হয়েছে ${fmt(addDays(start, 29), true)}`;
+    } else {
+      $("kDay").textContent = `দিন ${bn(idx)}/৩০`;
+      const ph = idx <= 7 ? 1 : idx <= 14 ? 2 : idx <= 21 ? 3 : 4;
+      $("kDaySub").textContent = `${PHASE[ph]} ধাপ · ${bn(30 - idx)} দিন বাকি`;
+    }
+
+    // KPI: variance (planned = tasks of days before today)
+    const diff = st.done - st.planned;
+    if (idx < 1) { $("kVar").textContent = "–"; $("kVar").className = "value num"; $("kVarSub").textContent = "শুরুর পর হিসাব হবে"; }
+    else {
+      $("kVar").textContent = diff === 0 ? "ঠিক সময়ে" : diff > 0 ? `${bn(diff)} কাজ এগিয়ে` : `${bn(-diff)} কাজ পিছিয়ে`;
+      $("kVar").className = "value num " + (diff >= 0 ? "tone-ok" : diff >= -3 ? "tone-warn" : "tone-risk");
+      $("kVarSub").textContent = `আজ পর্যন্ত পরিকল্পনা ${bn(st.planned)}টি, শেষ ${bn(st.done)}টি`;
+    }
+
+    // KPI: ETA from real velocity
+    const elapsed = Math.max(0, Math.min(idx, 400)) ;
+    const remaining = st.total - st.done;
+    if (remaining === 0 && st.total) {
+      $("kEta").textContent = "সব শেষ"; $("kEta").className = "value tone-ok";
+      $("kEtaSub").textContent = "লঞ্চের জন্য প্রস্তুত";
+    } else if (idx < 3 || st.done === 0) {
+      $("kEta").textContent = fmt(addDays(start, 29)); $("kEta").className = "value num";
+      $("kEtaSub").textContent = "পরিকল্পিত তারিখ। দিন ৩ থেকে তোমার আসল গতি দেখে পূর্বাভাস বদলাবে।";
+    } else {
+      const v = st.done / elapsed; // tasks per day
+      const need = Math.ceil(remaining / v);
+      const eta = addDays(midnight(new Date()), need);
+      const planEnd = addDays(start, 29);
+      const late = Math.round((eta - planEnd) / DAY);
+      $("kEta").textContent = fmt(eta, eta.getFullYear() !== start.getFullYear());
+      $("kEta").className = "value num " + (late <= 0 ? "tone-ok" : late <= 5 ? "tone-warn" : "tone-risk");
+      $("kEtaSub").textContent = `গতি ${bn(v.toFixed(1))} কাজ/দিন · ` + (late <= 0 ? `পরিকল্পনার ${bn(-late)} দিন আগে` : `পরিকল্পনার ${bn(late)} দিন পরে`);
+    }
+
+    renderStrip(idx, tr);
+    renderToday(idx, start, tr);
+    renderBars(st, idx);
+    renderClock(start, idx);
+    renderBoard(idx, start, tr);
+    renderBudget();
+  }
+
+  function frac(d, tr) {
+    let n = 0, f = 0;
+    for (const t of tr) if (d[t]) { n++; f += d[t].s === "done" ? 1 : d[t].s === "doing" ? .4 : 0; }
+    return n ? f / n : 0;
+  }
+
+  function renderStrip(idx, tr) {
+    const strip = $("strip"), marks = $("marks");
+    let s = "", m = "";
+    for (let i = 1; i <= 30; i++) {
+      const d = days.get(i) || { day: i, phase: i <= 7 ? 1 : i <= 14 ? 2 : i <= 21 ? 3 : 4 };
+      const f = Math.round(frac(d, tr) * 100);
+      s += `<button class="cell${d.buffer ? " buffer" : ""}${i === idx ? " today" : ""}" style="--pc:${PHC[d.phase]}" data-jump="${i}" aria-label="দিন ${bn(i)}, ${bn(f)}% শেষ${d.milestone ? ", " + esc(d.milestone) : ""}"><span class="dn">${bn(i)}</span><span class="fill" style="height:${f}%"></span></button>`;
+      m += `<div class="mark" title="${esc(d.milestone || "")}">${d.milestone ? "<i></i>" : ""}</div>`;
+    }
+    strip.innerHTML = s; marks.innerHTML = m;
+  }
+
+  function statusBtn(dayN, t, task, cls) {
+    const s = task.s || "todo";
+    return `<button class="${cls}" data-day="${dayN}" data-t="${t}" data-s="${s}" ${canWrite ? "" : "disabled"} aria-label="${esc(task.t)}: ${ST_LABEL[s]}। চাপ দিলে ${ST_LABEL[NEXT[s]]}">`;
+  }
+
+  function renderToday(idx, start, tr) {
+    const list = $("todayList");
+    const n = Math.min(Math.max(idx, 1), 30);
+    const d = days.get(n);
+    $("todayDate").textContent = `দিন ${bn(n)} · ${fmtW(addDays(start, n - 1))}`;
+    if (!d) { list.innerHTML = `<p class="muted">এই দিনের কাজ এখনো লোড হয়নি।</p>`; return; }
+    let h = "";
+    // overdue first
+    const overdue = [];
+    for (let i = 1; i < n; i++) { const x = days.get(i); if (x) for (const t of tr) if (x[t] && x[t].s !== "done") overdue.push([i, t, x[t]]); }
+    for (const t of ["a", "w", "d"]) {
+      if (!d[t]) continue;
+      const off = !tr.includes(t);
+      h += `<div class="task${off ? " off" : ""}"><span class="trk">${t.toUpperCase()}</span><div class="t">${esc(d[t].t)}<small>${TR[t]}${off ? " · একা মোডে মাস ২-এ" : ""}</small></div>${statusBtn(n, t, d[t], "st")}<i class="dot"></i>${ST_LABEL[d[t].s || "todo"]}</button></div>`;
+    }
+    if (overdue.length) {
+      h += `<h3 style="margin-top:8px">আগের দিনের বাকি (${bn(overdue.length)})</h3>`;
+      for (const [i, t, task] of overdue.slice(0, 4))
+        h += `<div class="task"><span class="trk">${t.toUpperCase()}</span><div class="t">${esc(task.t)}<small>দিন ${bn(i)} · ${TR[t]}</small></div>${statusBtn(i, t, task, "st")}<i class="dot"></i>${ST_LABEL[task.s || "todo"]}</button></div>`;
+      if (overdue.length > 4) h += `<p class="muted small" style="margin:0">আরও ${bn(overdue.length - 4)}টি বোর্ডে “বাকি আছে” ফিল্টারে।</p>`;
+    }
+    list.innerHTML = h;
+  }
+
+  function renderBars(st, idx) {
+    const planFrac = Math.max(0, Math.min(1, (idx - 1) / 30));
+    const tr = activeTracks();
+    let h = "";
+    for (const t of ["a", "w", "d"]) {
+      const [n, dn] = st.per[t];
+      const p = n ? dn / n : 0;
+      const off = !tr.includes(t);
+      h += `<div class="bar-row"${off ? ' style="opacity:.5"' : ""}><span>${t.toUpperCase()} · ${TR[t]}</span><div class="bar" role="img" aria-label="${TR[t]} ${bn(Math.round(p * 100))}%"><div style="width:${(p * 100).toFixed(1)}%"></div><span class="plan" style="left:${(planFrac * 100).toFixed(1)}%"></span></div><span class="num small">${bn(dn)}/${bn(n)}</span></div>`;
+    }
+    $("bars").innerHTML = h;
+  }
+
+  function renderClock(start, idx) {
+    const planned = addDays(start, 15); // Day 16
+    const actual = parseISO(meta?.closedTestStart);
+    const cts = actual || planned;
+    const cte = addDays(cts, 14);
+    const today = midnight(new Date());
+    const running = actual && today >= actual;
+    const elapsed = running ? Math.min(14, Math.floor((today - actual) / DAY)) : 0;
+    const testers = Number(meta?.testers || 0);
+    const pubFrom = addDays(cte, 1), pubTo = addDays(cte, 7);
+    let cells = ""; for (let i = 0; i < 14; i++) cells += `<i class="${i < elapsed ? "on" : ""}"></i>`;
+    const tPill = testers >= 16 ? `<span class="pill ok">নিরাপদ মার্জিন</span>` : testers >= 12 ? `<span class="pill warn">ন্যূনতম পূরণ, ১৬–২০ রাখো</span>` : `<span class="pill warn">আরও ${bn(12 - testers)} জন লাগবে</span>`;
+    $("clock").innerHTML = `
+      <div class="clock-row"><span>ক্লোজড টেস্ট শুরু ${actual ? "" : "(পরিকল্পিত, দিন ১৬)"}</span><b class="num">${fmtW(cts)}</b></div>
+      <div><div class="clock-row" style="border:0;padding-bottom:6px"><span>টানা ১৪ দিন</span><span class="pill${running ? " ok" : ""}">${running ? (elapsed >= 14 ? "১৪ দিন পূর্ণ" : `${bn(elapsed)}/১৪ দিন`) : "শুরু হয়নি"}</span></div><div class="days14" aria-hidden="true">${cells}</div></div>
+      <div class="clock-row"><span>অপ্ট-ইন টেস্টার (ন্যূনতম ১২)</span><span><b class="num">${bn(testers)} জন</b> ${tPill}</span></div>
+      <div class="clock-row"><span>প্রোডাকশন অ্যাক্সেসের আবেদন</span><b class="num">${fmtW(cte)} থেকে</b></div>
+      <div class="clock-row"><span>Play-তে পাবলিক (পূর্বাভাস)</span><b class="num">${fmt(pubFrom)} – ${fmt(pubTo, true)}</b></div>
+      <p class="muted small" style="margin:0">নিয়ম: ১৩ নভেম্বর ২০২৩-এর পরে খোলা পার্সোনাল অ্যাকাউন্টে ১২+ টেস্টার টানা ১৪ দিন। আবেদনের পর Google-এর রিভিউ সাধারণত ৭ দিন বা কম ধরে পূর্বাভাস।${actual ? "" : " দিন ১৬-এর Android কাজ “শেষ” করলে আসল শুরুর তারিখ বসবে।"}</p>`;
+
+    const items = [
+      { when: parseISO("2026-08-31"), what: "targetSdk 36 বাধ্যতামূলক (নতুন অ্যাপ ও আপডেট)" },
+      { when: parseISO("2026-09-30"), what: "ডেভেলপার ভেরিফিকেশন চালু: ব্রাজিল, ইন্দোনেশিয়া, সিঙ্গাপুর, থাইল্যান্ড" },
+      { when: null, label: "২০২৭", what: "ডেভেলপার ভেরিফিকেশন বিশ্বব্যাপী। এখনই প্যাকেজ নাম রেজিস্টার করো।" },
+      { when: parseISO("2027-05-06"), approx: true, what: "ব্যক্তিগত উপাত্ত সুরক্ষা অধ্যাদেশের কিছু ধারা কার্যকর (১৮ মাসের সময়)" },
+    ];
+    $("deadlines").innerHTML = items.map(x => {
+      let state = "";
+      if (x.when) { const dd = Math.round((x.when - today) / DAY); state = dd < 0 ? `<span class="pill">এখন প্রযোজ্য</span>` : `<span class="pill warn">${bn(dd)} দিন বাকি</span>`; }
+      const w = x.when ? (x.approx ? "≈" : "") + fmt(x.when, true) : x.label;
+      return `<div class="dl"><span class="when num">${w}</span><span>${esc(x.what)} ${state}</span></div>`;
+    }).join("");
+  }
+
+  function renderBoard(idx, start, tr) {
+    let h = "";
+    const weeks = [[1, 7], [8, 14], [15, 21], [22, 30]];
+    weeks.forEach(([a, b], wi) => {
+      let rows = "", shown = 0, wDone = 0, wTot = 0;
+      for (let i = a; i <= b; i++) {
+        const d = days.get(i); if (!d) continue;
+        for (const t of tr) if (d[t]) { wTot++; if (d[t].s === "done") wDone++; }
+        const match = t => {
+          const s = d[t]?.s || "todo";
+          return filter === "all" || (filter === "open" ? s !== "done" : s === filter);
+        };
+        if (!["a", "w", "d"].some(t => d[t] && tr.includes(t) && match(t)) && filter !== "all") continue;
+        shown++;
+        const cols = ["a", "w", "d"].map(t => {
+          if (!d[t]) return "<div></div>";
+          const off = !tr.includes(t);
+          const hide = filter !== "all" && !match(t);
+          if (hide) return "<div></div>";
+          return `<div>${statusBtn(i, t, d[t], "bt" + (off ? " off" : ""))}<i class="dot"></i><span><span class="tl">${t.toUpperCase()}</span>${esc(d[t].t)}</span></button></div>`;
+        }).join("");
+        rows += `<div class="row${i === idx ? " today" : ""}" id="day-${i}"><div class="d"><b>দিন ${bn(i)}</b>${fmtW(addDays(start, i - 1))}${d.milestone ? `<br><span class="ms">◆ ${esc(d.milestone)}</span>` : ""}${d.buffer ? `<br><span class="ms" style="color:var(--muted)">বাফার</span>` : ""}</div>${cols}</div>`;
+      }
+      if (!shown && filter !== "all") return;
+      h += `<div class="week" style="--pc:${PHC[wi + 1]}"><div class="week-h"><b>সপ্তাহ ${bn(wi + 1)} · ${PHASE[wi + 1]}</b><span class="muted small num">${bn(wDone)}/${bn(wTot)} শেষ</span></div>${rows}</div>`;
+    });
+    $("weeks").innerHTML = h || `<p class="muted">এই ফিল্টারে কোনো কাজ নেই।</p>`;
+  }
+
+  function renderBudget() {
+    const items = costs?.items || [];
+    let usd = 0, bdt = 0, paid = 0;
+    $("budgetBody").innerHTML = items.map((x, i) => {
+      usd += x.usd; bdt += x.bdt; if (x.paid) paid += x.usd;
+      return `<tr><td><input type="checkbox" class="chk" id="cost-${esc(x.id)}" data-cost="${i}" ${x.paid ? "checked" : ""} ${canWrite ? "" : "disabled"} aria-label="${esc(x.name)} পরিশোধিত"></td><td>${esc(x.name)}${x.note ? `<br><span class="muted small">${esc(x.note)}</span>` : ""}</td><td class="r num">$${bn(x.usd)}${x.est ? "*" : ""}</td><td class="r num">৳${bn(x.bdt.toLocaleString("en-IN"))}</td></tr>`;
+    }).join("");
+    $("budgetUsd").textContent = `$${bn(usd)}`;
+    $("budgetBdt").textContent = `৳${bn(bdt.toLocaleString("en-IN"))}`;
+    $("budgetFootL").innerHTML = `মোট <span class="muted small">· পরিশোধ $${bn(paid)} · *অনুমান</span>`;
+  }
+
+  // ---- writes ----
+  async function cycle(dayN, t) {
+    const key = dayN + t;
+    if (!db || !canWrite || busy.has(key)) return;
+    const d = days.get(dayN); if (!d || !d[t]) return;
+    const next = NEXT[d[t].s || "todo"];
+    busy.add(key);
+    try {
+      await db.doc("days/d" + String(dayN).padStart(2, "0")).update({ [t]: { s: next } });
+      if (dayN === 16 && t === "a" && next === "done" && !meta?.closedTestStart)
+        await db.doc("project/meta").update({ closedTestStart: toISO(midnight(new Date())) });
+    } catch (e) { onWriteError(e); }
+    finally { busy.delete(key); }
+  }
+  let metaTimer = null, metaPending = {};
+  function writeMeta(patch) {
+    if (!db || !canWrite) return;
+    Object.assign(metaPending, patch);
+    clearTimeout(metaTimer);
+    metaTimer = setTimeout(async () => {
+      const p = metaPending; metaPending = {};
+      try { await db.doc("project/meta").update(p); } catch (e) { onWriteError(e); }
+    }, 500);
+  }
+  function onWriteError(e) {
+    if (e?.code === "invalid_argument") { canWrite = false; render(); showStatus("এই পাতায় তোমার শুধু দেখার অনুমতি আছে, পরিবর্তন সেভ হবে না।"); }
+    else showStatus("সেভ হয়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করো।");
+  }
+  function showStatus(msg) { const s = $("status"); s.textContent = msg; s.hidden = false; }
+
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-day][data-t]");
+    if (b) { cycle(Number(b.dataset.day), b.dataset.t); return; }
+    const j = e.target.closest("[data-jump]");
+    if (j) {
+      if (filter !== "all") { filter = "all"; syncChips(); render(); }
+      const row = document.getElementById("day-" + j.dataset.jump);
+      if (row) row.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+      return;
+    }
+    const c = e.target.closest(".chip[data-f]");
+    if (c) { filter = c.dataset.f; syncChips(); try { localStorage.setItem("np-filter", filter); } catch (_) {} render(); }
+  });
+  function syncChips() { document.querySelectorAll(".chip[data-f]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.f === filter))); }
+  try { const f = localStorage.getItem("np-filter"); if (f) { filter = f; syncChips(); } } catch (_) {}
+
+  document.addEventListener("change", async e => {
+    if (e.target.id === "startDate" && parseISO(e.target.value)) { meta = { ...meta, startDate: e.target.value }; render(); writeMeta({ startDate: e.target.value }); }
+    if (e.target.id === "team") { meta = { ...meta, team: Number(e.target.value) }; render(); writeMeta({ team: Number(e.target.value) }); }
+    if (e.target.id === "testers") { const n = Math.max(0, Math.min(200, Math.round(Number(e.target.value) || 0))); meta = { ...meta, testers: n }; render(); writeMeta({ testers: n }); }
+    if (e.target.dataset.cost != null && costs && db && canWrite) {
+      const items = costs.items.map((x, i) => i === Number(e.target.dataset.cost) ? { ...x, paid: e.target.checked } : { ...x });
+      try { await db.doc("project/costs").update({ items }); } catch (err) { onWriteError(err); }
+    }
+  });
+
+  // ---- load ----
+  showStatus("ডেটা লোড হচ্ছে…");
+  (async () => {
+    db = window.claude?.use ? await window.claude.use("db") : null;
+    if (!db) { showStatus("এই ভিউতে সেভ করা ডেটা পাওয়া যাচ্ছে না। claude.ai-তে সাইন ইন করে পাতাটি খোলো।"); return; }
+    try { const u = await window.claude.use("user"); const w = u ? await u.can("data.write") : null; if (w === false) canWrite = false; } catch (_) {}
+    const ready = () => { if (meta || days.size) { $("status").hidden = true; render(); } };
+    db.collection("days").onSnapshot(snap => {
+      days.clear();
+      for (const doc of snap.docs) { const x = doc.data(); if (x && x.day) days.set(x.day, x); }
+      if (!snap.size && !snap.metadata.fromCache) showStatus("এখনো কোনো কাজ যোগ হয়নি। Claude-কে ৩০ দিনের পরিকল্পনা লোড করতে বলো।");
+      ready();
+    }, () => showStatus("ডেটার সংযোগ বন্ধ হয়ে গেছে। পাতাটি রিফ্রেশ করো।"));
+    db.doc("project/meta").onSnapshot(s => { if (s.exists) { meta = s.data(); ready(); } });
+    db.doc("project/costs").onSnapshot(s => { if (s.exists) { costs = s.data(); ready(); } });
+  })();
+  setInterval(() => { if (meta) render(); }, 10 * 60 * 1000);
+})();
+</script>

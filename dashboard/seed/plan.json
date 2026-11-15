@@ -1,0 +1,580 @@
+{
+ "meta": {
+  "startDate": "2026-11-15",
+  "team": 3,
+  "testers": 0
+ },
+ "costs": {
+  "items": [
+   {
+    "id": "play",
+    "name": "Google Play ডেভেলপার অ্যাকাউন্ট",
+    "note": "একবার",
+    "usd": 25,
+    "bdt": 3050,
+    "paid": false,
+    "est": false
+   },
+   {
+    "id": "certum",
+    "name": "Certum Open Source Code Signing (Cloud)",
+    "note": "€৪৯ / $৫৮, কেনার আগে যোগ্যতা যাচাই",
+    "usd": 58,
+    "bdt": 7100,
+    "paid": false,
+    "est": false
+   },
+   {
+    "id": "domain",
+    "name": "ডোমেইন (প্রাইভেসি পলিসি পাতা)",
+    "note": "$১০–১৫",
+    "usd": 12,
+    "bdt": 1500,
+    "paid": false,
+    "est": true
+   }
+  ]
+ },
+ "days": [
+  {
+   "day": 1,
+   "phase": 1,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "প্রজেক্ট সেটআপ, targetSdk 36",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Worker Service + UI সলিউশন",
+    "s": "todo"
+   },
+   "d": {
+    "t": "রিপো, CI, STRIDE থ্রেট মডেল",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 2,
+   "phase": 1,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "মডিউল কাঠামো",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Named Pipe + SQLite",
+    "s": "todo"
+   },
+   "d": {
+    "t": "ডিজাইন টোকেন, wireframe",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 3,
+   "phase": 1,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "অনবোর্ডিং + সম্মতি",
+    "s": "todo"
+   },
+   "w": {
+    "t": "অনবোর্ডিং, সার্ভিস ইনস্টলার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "বাংলা কপি, প্রাইভেসি পলিসি খসড়া",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 4,
+   "phase": 1,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "অ্যাপ ইনভেন্টরি, ইনস্টলার সোর্স, সার্ট হ্যাশ",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Defender / SecurityCenter2 / Firewall চেক",
+    "s": "todo"
+   },
+   "d": {
+    "t": "অফিসিয়াল MFS অ্যাপের সার্ট হ্যাশ সংগ্রহ",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 5,
+   "phase": 1,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "বিপজ্জনক ক্ষমতা অডিট",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Update, BitLocker, UAC, Secure Boot",
+    "s": "todo"
+   },
+   "d": {
+    "t": "Echap IOC ইমপোর্ট",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 6,
+   "phase": 1,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "রিস্ক ইঞ্জিন (রুল → স্কোর)",
+    "s": "todo"
+   },
+   "w": {
+    "t": "স্টার্টআপ/টাস্ক/সার্ভিস অডিট",
+    "s": "todo"
+   },
+   "d": {
+    "t": "প্রথম ৩০টি রুল",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 7,
+   "phase": 1,
+   "buffer": true,
+   "milestone": "",
+   "a": {
+    "t": "বাফার + টেস্ট",
+    "s": "todo"
+   },
+   "w": {
+    "t": "বাফার + টেস্ট",
+    "s": "todo"
+   },
+   "d": {
+    "t": "সপ্তাহ ১ রিভিউ",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 8,
+   "phase": 2,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "ভুয়া MFS ডিটেক্টর",
+    "s": "todo"
+   },
+   "w": {
+    "t": "4625/4720/4732/4740 সতর্কতা",
+    "s": "todo"
+   },
+   "d": {
+    "t": "নিরীহ ডামি \"bKash\" অ্যাপ",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 9,
+   "phase": 2,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "নতুন ইনস্টল ডিটেকশন",
+    "s": "todo"
+   },
+   "w": {
+    "t": "7045/4698/Defender 1116",
+    "s": "todo"
+   },
+   "d": {
+    "t": "বাংলা অ্যালার্ট টেক্সট",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 10,
+   "phase": 2,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "কনফিগ চেক + রুট হিউরিস্টিক",
+    "s": "todo"
+   },
+   "w": {
+    "t": "প্রসেস + SHA-256 + সাইনার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "URLhaus/MalwareBazaar সাইন করা ফিড",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 11,
+   "phase": 2,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "নোটিফিকেশন চ্যানেল",
+    "s": "todo"
+   },
+   "w": {
+    "t": "টোস্ট + ট্রে",
+    "s": "todo"
+   },
+   "d": {
+    "t": "প্রায়োরিটি ম্যাট্রিক্স",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 12,
+   "phase": 2,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "হ্যাশ-চেইনড লোকাল লগ",
+    "s": "todo"
+   },
+   "w": {
+    "t": "একই লগ + JSON এক্সপোর্ট",
+    "s": "todo"
+   },
+   "d": {
+    "t": "ইভেন্ট স্কিমা",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 13,
+   "phase": 2,
+   "buffer": false,
+   "milestone": "Play অ্যাকাউন্ট + সাইনিং অর্ডার",
+   "a": {
+    "t": "Play অ্যাকাউন্ট/প্যাকেজ রেজিস্ট্রেশন",
+    "s": "todo"
+   },
+   "w": {
+    "t": "কোড সাইনিং অর্ডার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "Data safety, ডিক্লারেশন টেক্সট",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 14,
+   "phase": 2,
+   "buffer": true,
+   "milestone": "",
+   "a": {
+    "t": "বাফার",
+    "s": "todo"
+   },
+   "w": {
+    "t": "বাফার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "টেস্টার তালিকা (১৬–২০ জন)",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 15,
+   "phase": 3,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "শিল্ড + গেজ",
+    "s": "todo"
+   },
+   "w": {
+    "t": "শিল্ড + গেজ",
+    "s": "todo"
+   },
+   "d": {
+    "t": "মোশন স্পেক",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 16,
+   "phase": 3,
+   "buffer": false,
+   "milestone": "ক্লোজড টেস্ট শুরু",
+   "a": {
+    "t": "ক্লোজড টেস্টে AAB আপলোড",
+    "s": "todo"
+   },
+   "w": {
+    "t": "বিটা ইনস্টলার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "১৪ দিনের ঘড়ি শুরু",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 17,
+   "phase": 3,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "স্ক্যাম লিংক চেকার",
+    "s": "todo"
+   },
+   "w": {
+    "t": "লিংক চেকার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "৫০+ টেস্ট লিংক",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 18,
+   "phase": 3,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "QR স্ক্যানার",
+    "s": "todo"
+   },
+   "w": {
+    "t": "USB/HID সতর্কতা",
+    "s": "todo"
+   },
+   "d": {
+    "t": "QR টেস্ট কার্ড",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 19,
+   "phase": 3,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "বাংলা মেসেজ চেকার",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Ransomware canary",
+    "s": "todo"
+   },
+   "d": {
+    "t": "স্ক্যাম কিওয়ার্ড তালিকা",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 20,
+   "phase": 3,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "Fix all",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Fix all (CFA, Firewall)",
+    "s": "todo"
+   },
+   "d": {
+    "t": "১০টি মাইক্রো-লেসন",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 21,
+   "phase": 3,
+   "buffer": true,
+   "milestone": "",
+   "a": {
+    "t": "বাফার",
+    "s": "todo"
+   },
+   "w": {
+    "t": "বাফার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "বিটা ফিডব্যাক",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 22,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "HIBP চেক",
+    "s": "todo"
+   },
+   "w": {
+    "t": "HIBP চেক",
+    "s": "todo"
+   },
+   "d": {
+    "t": "সহজ মোড",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 23,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "TalkBack, font 200%, reduce motion",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Narrator, হাই কনট্রাস্ট",
+    "s": "todo"
+   },
+   "d": {
+    "t": "a11y রিপোর্ট",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 24,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "ডামি ঝুঁকিপূর্ণ APK টেস্ট",
+    "s": "todo"
+   },
+   "w": {
+    "t": "EICAR, AMTSO পেজ, 4625 সিমুলেশন",
+    "s": "todo"
+   },
+   "d": {
+    "t": "টেস্ট রিপোর্ট",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 25,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "ব্যাটারি প্রোফাইল, ৫টি ফোন (Android 10–16)",
+    "s": "todo"
+   },
+   "w": {
+    "t": "idle CPU <১%",
+    "s": "todo"
+   },
+   "d": {
+    "t": "পারফরম্যান্স নোট",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 26,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "প্রাইভেসি/নেটওয়ার্ক রিভিউ",
+    "s": "todo"
+   },
+   "w": {
+    "t": "সার্ভিস হার্ডেনিং",
+    "s": "todo"
+   },
+   "d": {
+    "t": "প্রাইভেসি পলিসি লাইভ",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 27,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "স্টোর লিস্টিং, QUERY_ALL_PACKAGES ডিক্লারেশন",
+    "s": "todo"
+   },
+   "w": {
+    "t": "সাইন + টাইমস্ট্যাম্প",
+    "s": "todo"
+   },
+   "d": {
+    "t": "ডেমো ভিডিও",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 28,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "",
+   "a": {
+    "t": "বাগ ফিক্স",
+    "s": "todo"
+   },
+   "w": {
+    "t": "GitHub Release + SHA-256",
+    "s": "todo"
+   },
+   "d": {
+    "t": "বাংলা ইউজার গাইড",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 29,
+   "phase": 4,
+   "buffer": true,
+   "milestone": "",
+   "a": {
+    "t": "বাফার",
+    "s": "todo"
+   },
+   "w": {
+    "t": "বাফার",
+    "s": "todo"
+   },
+   "d": {
+    "t": "ব্যাকলগ",
+    "s": "todo"
+   }
+  },
+  {
+   "day": 30,
+   "phase": 4,
+   "buffer": false,
+   "milestone": "প্রোডাকশন আবেদন + Windows v1.0",
+   "a": {
+    "t": "প্রোডাকশন অ্যাক্সেসের আবেদন",
+    "s": "todo"
+   },
+   "w": {
+    "t": "Windows v1.0 রিলিজ",
+    "s": "todo"
+   },
+   "d": {
+    "t": "লঞ্চ",
+    "s": "todo"
+   }
+  }
+ ]
+}
