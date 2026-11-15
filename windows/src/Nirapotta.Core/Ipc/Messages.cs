@@ -17,14 +17,19 @@ public static class Commands
     /// <summary>Read-only: the eight system checks, the startup audit and the score. Takes no arguments.</summary>
     public const string GetSecurityChecks = "get-security-checks";
 
-    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks };
+    /// <summary>Read-only: security-log alerts from the last seven days. Takes no arguments.</summary>
+    public const string GetAlerts = "get-alerts";
+
+    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks, GetAlerts };
 }
 
 public sealed record PipeRequest(int Version, string Command);
 
 public sealed record ServiceStatus(string ServiceVersion, DateTimeOffset StartedAt, long EventCount);
 
-public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null)
+public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time, IReadOnlyDictionary<string, string> Facts);
+
+public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null)
 {
     public static PipeResponse Fail(string error) => new(false, error);
 }
@@ -37,6 +42,8 @@ public interface IServiceBackend
     Task<ServiceStatus> GetStatusAsync(CancellationToken ct);
 
     Task<ScanResult> RunScanAsync(CancellationToken ct);
+
+    Task<IReadOnlyList<AlertDto>> GetAlertsAsync(CancellationToken ct);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

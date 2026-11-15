@@ -45,6 +45,7 @@ public sealed class RequestDispatcher(IServiceBackend backend)
             Commands.Ping => new PipeResponse(true),
             Commands.GetStatus => new PipeResponse(true, Status: await backend.GetStatusAsync(ct).ConfigureAwait(false)),
             Commands.GetSecurityChecks => await ScanAsync(ct).ConfigureAwait(false),
+            Commands.GetAlerts => new PipeResponse(true, Alerts: await backend.GetAlertsAsync(ct).ConfigureAwait(false)),
             _ => PipeResponse.Fail("unknown-command"),
         };
     }

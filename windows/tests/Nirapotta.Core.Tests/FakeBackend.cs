@@ -11,4 +11,7 @@ internal sealed class FakeBackend(ServiceStatus status, IReadOnlyList<CheckResul
         Task.FromResult(new ScanResult(
             checks ?? [CheckResult.Of(SecurityChecks.Firewall, CheckStatus.Pass)],
             new Rules.Assessment(100, [], 0)));
+
+    public Task<IReadOnlyList<AlertDto>> GetAlertsAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<AlertDto>>([new AlertDto("admin-added", "High", DateTimeOffset.UnixEpoch, new Dictionary<string, string> { ["member"] = "x" })]);
 }

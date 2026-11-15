@@ -36,8 +36,24 @@ jobs:
       # Smoke test on a real Windows machine: install, check service + pipe + ACL, start the UI, uninstall.
       - name: Install (Windows PowerShell 5.1, as users will)
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../dist/Nirapotta/Install-Nirapotta.ps1
-      - name: Check service, pipe and data folder
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1"
+      # Provoke the four Security-log events the service watches, on this throw-away runner only.
+      - name: Generate security events (test account, admin group, failed logons)
+        shell: powershell
+        run: |
+          auditpol /set /subcategory:"User Account Management" /success:enable | Out-Null
+          auditpol /set /subcategory:"Security Group Management" /success:enable | Out-Null
+          auditpol /set /subcategory:"Logon" /failure:enable | Out-Null
+          net user nirapotta-ci "Ci-$([guid]::NewGuid().ToString('N').Substring(0,12))!" /add | Out-Null
+          net localgroup Administrators nirapotta-ci /add | Out-Null
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class L { [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool LogonUser(string u, string d, string p, int t, int pr, out IntPtr h); }'
+          1..6 | ForEach-Object { $h = [IntPtr]::Zero; [void][L]::LogonUser('nirapotta-ci', '.', 'wrong-password', 2, 0, [ref]$h) }
+          Start-Sleep -Seconds 5
+      - name: Check service, pipe, alerts and data folder
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts
+      - name: Remove test account
+        if: always()
+        shell: powershell
+        run: net user nirapotta-ci /delete 2>$null; exit 0
       - name: App starts without crashing
         run: |
           $p = Start-Process -FilePath "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe" -PassThru

@@ -33,7 +33,19 @@ public sealed class EventStore : IDisposable
         );
         CREATE INDEX events_ts ON events (ts_utc);
         """,
+        // 2: small key/value table (e.g. the last Security-log record already processed)
+        """
+        CREATE TABLE kv (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        CREATE INDEX events_kind ON events (kind);
+        """,
     ];
+
+    // One SQLite connection is shared by the pipe (several clients at once) and the
+    // event-log watcher, so every operation takes this gate.
+    private readonly SemaphoreSlim _gate = new(1, 1);
 
     private readonly SqliteConnection _db;
 
@@ -86,6 +98,19 @@ public sealed class EventStore : IDisposable
     public async Task<long> AppendAsync(string kind, Severity severity, string message, DateTimeOffset? timeUtc = null, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await AppendLockedAsync(kind, severity, message, timeUtc, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<long> AppendLockedAsync(string kind, Severity severity, string message, DateTimeOffset? timeUtc, CancellationToken ct)
+    {
         await using var cmd = _db.CreateCommand();
         cmd.CommandText = "INSERT INTO events (ts_utc, kind, severity, message) VALUES ($ts, $kind, $sev, $msg) RETURNING id;";
         cmd.Parameters.AddWithValue("$ts", (timeUtc ?? DateTimeOffset.UtcNow).ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
@@ -95,19 +120,69 @@ public sealed class EventStore : IDisposable
         return (long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
     }
 
-    public async Task<long> CountAsync(CancellationToken ct = default)
+    public Task<long> CountAsync(CancellationToken ct = default) => Locked(async () =>
     {
         await using var cmd = _db.CreateCommand();
         cmd.CommandText = "SELECT COUNT(*) FROM events;";
         return (long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+    }, ct);
+
+    public Task<string?> GetValueAsync(string key, CancellationToken ct = default) => Locked(async () =>
+    {
+        await using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT value FROM kv WHERE key = $k;";
+        cmd.Parameters.AddWithValue("$k", key);
+        return (string?)await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false);
+    }, ct);
+
+    public Task SetValueAsync(string key, string value, CancellationToken ct = default) => Locked(async () =>
+    {
+        await using var cmd = _db.CreateCommand();
+        cmd.CommandText = "INSERT INTO kv (key, value) VALUES ($k, $v) ON CONFLICT(key) DO UPDATE SET value = excluded.value;";
+        cmd.Parameters.AddWithValue("$k", key);
+        cmd.Parameters.AddWithValue("$v", value);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        return 0;
+    }, ct);
+
+    /// <summary>Newest events whose kind starts with <paramref name="kindPrefix"/>, at or after <paramref name="sinceUtc"/>.</summary>
+    public Task<IReadOnlyList<SecurityEvent>> ByKindAsync(string kindPrefix, DateTimeOffset sinceUtc, int limit, CancellationToken ct = default) => Locked(async () =>
+    {
+        await using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT id, ts_utc, kind, severity, message FROM events WHERE kind LIKE $p ESCAPE '\\' AND ts_utc >= $since ORDER BY id DESC LIMIT $n;";
+        cmd.Parameters.AddWithValue("$p", kindPrefix.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%");
+        cmd.Parameters.AddWithValue("$since", sinceUtc.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+        cmd.Parameters.AddWithValue("$n", limit);
+        return await ReadEventsAsync(cmd, ct).ConfigureAwait(false);
+    }, ct);
+
+    private async Task<T> Locked<T>(Func<Task<T>> body, CancellationToken ct)
+    {
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            return await body().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
-    public async Task<IReadOnlyList<SecurityEvent>> LatestAsync(int limit, CancellationToken ct = default)
+    public Task<IReadOnlyList<SecurityEvent>> LatestAsync(int limit, CancellationToken ct = default)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-        await using var cmd = _db.CreateCommand();
-        cmd.CommandText = "SELECT id, ts_utc, kind, severity, message FROM events ORDER BY id DESC LIMIT $n;";
-        cmd.Parameters.AddWithValue("$n", limit);
+        return Locked(async () =>
+        {
+            await using var cmd = _db.CreateCommand();
+            cmd.CommandText = "SELECT id, ts_utc, kind, severity, message FROM events ORDER BY id DESC LIMIT $n;";
+            cmd.Parameters.AddWithValue("$n", limit);
+            return await ReadEventsAsync(cmd, ct).ConfigureAwait(false);
+        }, ct);
+    }
+
+    private static async Task<IReadOnlyList<SecurityEvent>> ReadEventsAsync(SqliteCommand cmd, CancellationToken ct)
+    {
         var result = new List<SecurityEvent>();
         await using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
         while (await reader.ReadAsync(ct).ConfigureAwait(false))
@@ -129,5 +204,9 @@ public sealed class EventStore : IDisposable
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 
-    public void Dispose() => _db.Dispose();
+    public void Dispose()
+    {
+        _db.Dispose();
+        _gate.Dispose();
+    }
 }

@@ -19,7 +19,11 @@ public partial class MainWindow : FluentWindow
         var mayScan = App.Current.Settings.MayScan;
         NoConsentPanel.Visibility = mayScan ? Visibility.Collapsed : Visibility.Visible;
         ScanButton.IsEnabled = mayScan;
-        Loaded += async (_, _) => await RefreshServiceStatusAsync();
+        Loaded += async (_, _) =>
+        {
+            await RefreshServiceStatusAsync();
+            await RefreshAlertsAsync();
+        };
     }
 
     private async Task RefreshServiceStatusAsync()
@@ -65,11 +69,25 @@ public partial class MainWindow : FluentWindow
             ScanMessage.Visibility = Visibility.Collapsed;
             ScanButton.SetResourceReference(ContentProperty, "Scan_Again");
             await RefreshServiceStatusAsync();
+            await RefreshAlertsAsync();
         }
         finally
         {
             ScanButton.IsEnabled = true;
         }
+    }
+
+    private async Task RefreshAlertsAsync()
+    {
+        var alerts = await _service.TryGetAlertsAsync(CancellationToken.None);
+        if (alerts is null)
+        {
+            return; // service down; the status line already says so
+        }
+        var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+        AlertsHeader.Visibility = Visibility.Visible;
+        AlertsNone.Visibility = alerts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, culture)).ToList();
     }
 
     private void ShowScore(Core.Rules.Assessment a, CultureInfo culture)

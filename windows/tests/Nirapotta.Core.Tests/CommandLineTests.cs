@@ -35,3 +35,19 @@ public class CommandLineTests
     public void ClassifiesFolders(string path, string expected) =>
         Assert.Equal(expected.Split(',').Order(), Folders.Classify(path).Order());
 }
+
+public class UserEnvironmentTests
+{
+    [Fact]
+    public void ExpandsAgainstTheUsersProfileNotTheServices()
+    {
+        var expanded = UserEnvironment.Expand(@"""%LOCALAPPDATA%\Discord\Update.exe"" --start", @"C:\Users\rina", s => s.Replace("%SystemRoot%", @"C:\Windows", StringComparison.Ordinal));
+        Assert.Equal(@"""C:\Users\rina\AppData\Local\Discord\Update.exe"" --start", expanded);
+    }
+
+    [Fact]
+    public void LeavesMachineVariablesToTheFallback()
+    {
+        Assert.Equal(@"C:\Windows\x.exe", UserEnvironment.Expand(@"%SystemRoot%\x.exe", @"C:\Users\a", s => s.Replace("%SystemRoot%", @"C:\Windows", StringComparison.Ordinal)));
+    }
+}

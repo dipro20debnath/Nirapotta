@@ -8,7 +8,10 @@
     Works in Windows PowerShell 5.1 and PowerShell 7. Part of Nirapotta, GPL-3.0.
 #>
 [CmdletBinding()]
-param()
+param(
+    # CI only: require the alerts that the workflow provokes on purpose.
+    [switch]$ExpectAlerts
+)
 
 $ErrorActionPreference = 'Stop'
 $failed = 0
@@ -79,7 +82,27 @@ try {
     Report 'Security checks' $false $_.Exception.Message
 }
 
-# 4. Data folder must not be readable by ordinary users (threat model T2)
+# 4. Security-log alerts from the last 7 days
+try {
+    $response = Invoke-Nirapotta 'get-alerts'
+    $alerts = @($response.alerts)
+    $kinds = @($alerts | ForEach-Object { $_.kind })
+    $ok = [bool]$response.ok
+    if ($ExpectAlerts) {
+        foreach ($k in @('account-created', 'admin-added', 'logon-failures')) {
+            if ($kinds -notcontains $k) { $ok = $false; Write-Host "         missing expected alert: $k" }
+        }
+    }
+    Report 'Alerts' $ok ("{0} in the last 7 days" -f $alerts.Count)
+    foreach ($al in $alerts) {
+        $facts = ($al.facts.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
+        Write-Host ("         {0,-16} {1,-7} {2}" -f $al.kind, $al.severity, $facts)
+    }
+} catch {
+    Report 'Alerts' $false $_.Exception.Message
+}
+
+# 5. Data folder must not be readable by ordinary users (threat model T2)
 $dataDir = Join-Path $env:ProgramData 'Nirapotta'
 if (Test-Path $dataDir) {
     $acl = Get-Acl -Path $dataDir

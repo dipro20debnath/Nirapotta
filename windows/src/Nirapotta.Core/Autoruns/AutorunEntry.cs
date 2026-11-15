@@ -114,3 +114,29 @@ public static class Folders
         return result;
     }
 }
+
+/// <summary>
+/// Expands per-user variables against a given profile folder. The service runs as
+/// SYSTEM, so the process environment would turn %LOCALAPPDATA% in a user's Run key
+/// into SYSTEM's own profile and every such entry would look missing.
+/// </summary>
+public static class UserEnvironment
+{
+    public static string Expand(string text, string profilePath, Func<string, string> machineExpand)
+    {
+        var profile = profilePath.TrimEnd('\\');
+        (string Var, string Value)[] user =
+        [
+            ("%USERPROFILE%", profile),
+            ("%APPDATA%", profile + @"\AppData\Roaming"),
+            ("%LOCALAPPDATA%", profile + @"\AppData\Local"),
+            ("%TEMP%", profile + @"\AppData\Local\Temp"),
+            ("%TMP%", profile + @"\AppData\Local\Temp"),
+        ];
+        foreach (var (v, value) in user)
+        {
+            text = text.Replace(v, value, StringComparison.OrdinalIgnoreCase);
+        }
+        return machineExpand(text);
+    }
+}

@@ -105,4 +105,17 @@
     <sys:String x:Key="Severity_medium">Medium</sys:String>
     <sys:String x:Key="Severity_low">Low</sys:String>
     <sys:String x:Key="Finding_Command">Command: {0}</sys:String>
+    <sys:String x:Key="Alerts_Header">Security alerts from the last 7 days</sys:String>
+    <sys:String x:Key="Alerts_None">No suspicious logons or account changes in the last 7 days.</sys:String>
+    <sys:String x:Key="Alert_logon-failures_Title">Repeated wrong passwords</sys:String>
+    <sys:String x:Key="Alert_logon-failures">Someone tried a wrong password on ‘{2}’ {1} times within {0} minutes (from {3}). If it was not you, change the password and keep Remote Desktop off.</sys:String>
+    <sys:String x:Key="Alert_account-created_Title">New account created</sys:String>
+    <sys:String x:Key="Alert_account-created">A new account ‘{0}’ was created (by {1}). If you did not create it, remove it in Settings → Accounts → Other users.</sys:String>
+    <sys:String x:Key="Alert_admin-added_Title">Someone became an administrator</sys:String>
+    <sys:String x:Key="Alert_admin-added">‘{0}’ was added to Administrators (by {1}) and now controls the whole computer. If you did not do this, remove it now.</sys:String>
+    <sys:String x:Key="Alert_rdp-added_Title">Remote access granted</sys:String>
+    <sys:String x:Key="Alert_rdp-added">‘{0}’ was added to Remote Desktop Users (by {1}) and can now sign in to this computer remotely.</sys:String>
+    <sys:String x:Key="Alert_account-locked_Title">Account locked</sys:String>
+    <sys:String x:Key="Alert_account-locked">‘{0}’ was locked after too many wrong passwords. If it was not you, someone is trying to get in.</sys:String>
+    <sys:String x:Key="Alert_Unknown">unknown</sys:String>
 </ResourceDictionary>

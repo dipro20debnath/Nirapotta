@@ -74,6 +74,27 @@ internal static class CheckPresenter
         return new CheckView(icon, L(f.Title), S($"Severity_{f.Severity}"), string.Join("\n", lines.Where(l => l.Length > 0)), resource(brushKey) as Brush ?? Brushes.Gray);
     }
 
+    /// <summary>A Security-log alert: what happened, to which account, when, and what to do.</summary>
+    public static CheckView PresentAlert(Nirapotta.Core.Ipc.AlertDto a, Func<string, object> resource, System.Globalization.CultureInfo culture)
+    {
+        string S(string key) => resource(key) as string ?? key;
+        string F(string key) => a.Facts.TryGetValue(key, out var v) && v.Length > 0 ? v : S("Alert_Unknown");
+        object[] args = a.Kind switch
+        {
+            "logon-failures" => [F("minutes"), F("count"), F("user"), F("source")],
+            "account-created" => [F("user"), F("by")],
+            "admin-added" or "rdp-added" => [F("member"), F("by")],
+            _ => [F("user")],
+        };
+        var high = a.Severity is "High" or "Critical";
+        return new CheckView(
+            high ? "✕" : "!",
+            S($"Alert_{a.Kind}_Title"),
+            a.Time.ToLocalTime().ToString("d MMM, HH:mm", culture),
+            string.Format(culture, S($"Alert_{a.Kind}"), args),
+            resource(high ? "BandHighRiskBrush" : "BandNeedsAttentionBrush") as Brush ?? Brushes.Gray);
+    }
+
     private static string FormatDate(string iso, System.Globalization.CultureInfo culture) =>
         DateOnly.TryParseExact(iso, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d)
             ? d.ToString("d MMMM yyyy", culture)

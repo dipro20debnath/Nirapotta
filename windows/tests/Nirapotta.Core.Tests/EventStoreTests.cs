@@ -49,6 +49,41 @@ public sealed class EventStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task KeyValuesPersist()
+    {
+        using (var store = await EventStore.OpenAsync(_path))
+        {
+            Assert.Null(await store.GetValueAsync("last"));
+            await store.SetValueAsync("last", "41");
+            await store.SetValueAsync("last", "42");
+        }
+        using var reopened = await EventStore.OpenAsync(_path);
+        Assert.Equal("42", await reopened.GetValueAsync("last"));
+    }
+
+    [Fact]
+    public async Task ByKindFiltersPrefixAndTime()
+    {
+        using var store = await EventStore.OpenAsync(_path);
+        var now = DateTimeOffset.UtcNow;
+        await store.AppendAsync("alert.admin-added", Severity.High, "{}", now.AddDays(-1));
+        await store.AppendAsync("alert.logon-failures", Severity.High, "{}", now.AddDays(-10));
+        await store.AppendAsync("scan.completed", Severity.Info, "x", now);
+        var recent = await store.ByKindAsync("alert.", now.AddDays(-7), 50);
+        Assert.Equal("alert.admin-added", Assert.Single(recent).Kind);
+    }
+
+    [Fact]
+    public async Task ConcurrentCallsAreSafe()
+    {
+        using var store = await EventStore.OpenAsync(_path);
+        await Task.WhenAll(Enumerable.Range(0, 50).Select(i => i % 2 == 0
+            ? store.AppendAsync("test", Severity.Info, i.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            : store.CountAsync()));
+        Assert.Equal(25, await store.CountAsync());
+    }
+
+    [Fact]
     public async Task RefusesDatabaseFromNewerBuild()
     {
         using (var store = await EventStore.OpenAsync(_path)) { }

@@ -105,4 +105,17 @@
     <sys:String x:Key="Severity_medium">মাঝারি</sys:String>
     <sys:String x:Key="Severity_low">কম</sys:String>
     <sys:String x:Key="Finding_Command">কমান্ড: {0}</sys:String>
+    <sys:String x:Key="Alerts_Header">গত ৭ দিনের নিরাপত্তা সতর্কতা</sys:String>
+    <sys:String x:Key="Alerts_None">গত ৭ দিনে কোনো সন্দেহজনক লগইন বা অ্যাকাউন্ট পরিবর্তন হয়নি।</sys:String>
+    <sys:String x:Key="Alert_logon-failures_Title">বারবার ভুল পাসওয়ার্ড</sys:String>
+    <sys:String x:Key="Alert_logon-failures">{0} মিনিটের মধ্যে {1} বার ‘{2}’ অ্যাকাউন্টে ভুল পাসওয়ার্ড দিয়ে ঢোকার চেষ্টা হয়েছে (উৎস: {3})। আপনি না হলে পাসওয়ার্ড বদলান আর Remote Desktop বন্ধ রাখুন।</sys:String>
+    <sys:String x:Key="Alert_account-created_Title">নতুন অ্যাকাউন্ট তৈরি</sys:String>
+    <sys:String x:Key="Alert_account-created">‘{0}’ নামে নতুন অ্যাকাউন্ট তৈরি হয়েছে ({1} দিয়ে)। আপনি না বানালে Settings → Accounts → Other users থেকে মুছুন।</sys:String>
+    <sys:String x:Key="Alert_admin-added_Title">কেউ Administrator হয়েছে</sys:String>
+    <sys:String x:Key="Alert_admin-added">‘{0}’ কে Administrators দলে যোগ করা হয়েছে ({1} দিয়ে)। এতে সে পুরো কম্পিউটারের নিয়ন্ত্রণ পায়। আপনি না করে থাকলে এখনই সরিয়ে দিন।</sys:String>
+    <sys:String x:Key="Alert_rdp-added_Title">দূর থেকে ঢোকার অনুমতি</sys:String>
+    <sys:String x:Key="Alert_rdp-added">‘{0}’ কে Remote Desktop Users দলে যোগ করা হয়েছে ({1} দিয়ে)। এতে সে দূর থেকে এই কম্পিউটারে ঢুকতে পারে।</sys:String>
+    <sys:String x:Key="Alert_account-locked_Title">অ্যাকাউন্ট লক হয়েছে</sys:String>
+    <sys:String x:Key="Alert_account-locked">অনেকবার ভুল পাসওয়ার্ডের কারণে ‘{0}’ অ্যাকাউন্ট লক হয়েছে। আপনি না হলে কেউ ঢোকার চেষ্টা করছে।</sys:String>
+    <sys:String x:Key="Alert_Unknown">অজানা</sys:String>
 </ResourceDictionary>

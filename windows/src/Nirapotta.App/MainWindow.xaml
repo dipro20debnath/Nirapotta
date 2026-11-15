@@ -76,6 +76,11 @@
                     <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
 
+                <!-- Security-log alerts (failed logons, new admins). Shown even before a scan. -->
+                <TextBlock x:Name="AlertsHeader" Text="{DynamicResource Alerts_Header}" Margin="0,16,0,8" FontWeight="SemiBold" Visibility="Collapsed" />
+                <TextBlock x:Name="AlertsNone" Text="{DynamicResource Alerts_None}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
+                <ItemsControl x:Name="Alerts" ItemTemplate="{StaticResource CardTemplate}" />
+
                 <!-- Startup audit findings first (what to remove), then the eight system checks. -->
                 <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed" />
                 <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" />

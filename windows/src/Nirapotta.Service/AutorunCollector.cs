@@ -37,19 +37,29 @@ internal sealed partial class AutorunCollector(ILogger<AutorunCollector> logger)
     {
         foreach (var path in RunKeys)
         {
-            ReadRunKey(Registry.LocalMachine, path, into);
+            ReadRunKey(Registry.LocalMachine, path, Environment.ExpandEnvironmentVariables, into);
         }
         // Every signed-in user's hive is loaded under HKEY_USERS as S-1-5-21-…
         foreach (var sid in Registry.Users.GetSubKeyNames().Where(s => s.StartsWith("S-1-5-21-", StringComparison.Ordinal) && !s.EndsWith("_Classes", StringComparison.Ordinal)))
         {
+            var profile = ProfilePath(sid);
+            Func<string, string> expand = profile is null
+                ? Environment.ExpandEnvironmentVariables
+                : text => UserEnvironment.Expand(text, profile, Environment.ExpandEnvironmentVariables);
             foreach (var path in RunKeys.Take(2))
             {
-                ReadRunKey(Registry.Users, $@"{sid}\{path}", into);
+                ReadRunKey(Registry.Users, $@"{sid}\{path}", expand, into);
             }
         }
     }
 
-    private static void ReadRunKey(RegistryKey root, string path, List<AutorunEntry> into)
+    private static string? ProfilePath(string sid)
+    {
+        using var key = Registry.LocalMachine.OpenSubKey($@"SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\{sid}");
+        return key?.GetValue("ProfileImagePath") as string;
+    }
+
+    private static void ReadRunKey(RegistryKey root, string path, Func<string, string> expand, List<AutorunEntry> into)
     {
         using var key = root.OpenSubKey(path);
         if (key is null)
@@ -58,9 +68,10 @@ internal sealed partial class AutorunCollector(ILogger<AutorunCollector> logger)
         }
         foreach (var name in key.GetValueNames())
         {
-            if (key.GetValue(name) is string command && command.Length > 0)
+            // Read unexpanded: GetValue would expand %LOCALAPPDATA% with SYSTEM's environment.
+            if (key.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) is string command && command.Length > 0)
             {
-                into.Add(Make(AutorunLocation.RunKey, name, command));
+                into.Add(Make(AutorunLocation.RunKey, name, command, expand));
             }
         }
     }
@@ -141,9 +152,9 @@ internal sealed partial class AutorunCollector(ILogger<AutorunCollector> logger)
         }
     }
 
-    private static AutorunEntry Make(AutorunLocation location, string name, string command)
+    private static AutorunEntry Make(AutorunLocation location, string name, string command, Func<string, string>? expand = null)
     {
-        var parts = CommandLine.Parse(command, Environment.ExpandEnvironmentVariables);
+        var parts = CommandLine.Parse(command, expand ?? Environment.ExpandEnvironmentVariables);
         return new AutorunEntry(location, name, command, parts.Image, parts.Arguments, ImageExists(parts.Image), parts.UnquotedSpace);
     }
 

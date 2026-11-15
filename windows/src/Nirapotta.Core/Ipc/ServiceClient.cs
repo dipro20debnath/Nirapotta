@@ -25,6 +25,13 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         return response is { Ok: true, Checks: { } checks, Assessment: { } assessment } ? new ScanResult(checks, assessment) : null;
     }
 
+    /// <returns>Recent alerts, or null when the service is not running or failed verification.</returns>
+    public async Task<IReadOnlyList<AlertDto>?> TryGetAlertsAsync(CancellationToken ct)
+    {
+        var response = await SendAsync(Commands.GetAlerts, ct).ConfigureAwait(false);
+        return response is { Ok: true } ? response.Alerts ?? [] : null;
+    }
+
     public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

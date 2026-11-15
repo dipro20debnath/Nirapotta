@@ -1,5 +1,6 @@
 using System.Globalization;
 using Nirapotta.Core.Checks;
+using Nirapotta.Core.Events;
 using Nirapotta.Core.Ipc;
 using Nirapotta.Core.Rules;
 using Nirapotta.Core.Storage;
@@ -17,6 +18,15 @@ internal sealed class ServiceBackend(
 {
     public async Task<ServiceStatus> GetStatusAsync(CancellationToken ct) =>
         new(version, startedAt, await store.CountAsync(ct).ConfigureAwait(false));
+
+    /// <summary>How far back the app's alert list reaches.</summary>
+    public static readonly TimeSpan AlertWindow = TimeSpan.FromDays(7);
+
+    public async Task<IReadOnlyList<AlertDto>> GetAlertsAsync(CancellationToken ct)
+    {
+        var events = await store.ByKindAsync(AlertCodec.KindPrefix, DateTimeOffset.UtcNow - AlertWindow, 50, ct).ConfigureAwait(false);
+        return events.Select(e => new AlertDto(e.Kind[AlertCodec.KindPrefix.Length..], e.Severity.ToString(), e.TimeUtc, AlertCodec.Decode(e.Message))).ToList();
+    }
 
     public async Task<ScanResult> RunScanAsync(CancellationToken ct)
     {

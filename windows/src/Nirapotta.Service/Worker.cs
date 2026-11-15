@@ -27,6 +27,17 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         var autoruns = new AutorunCollector(loggers.CreateLogger<AutorunCollector>());
         var engine = new RiskEngine(RuleSet.LoadEmbedded());
         var dispatcher = new RequestDispatcher(new ServiceBackend(store, probe, autoruns, engine, version, startedAt));
+        using var watcher = new SecurityLogWatcher(store, loggers.CreateLogger<SecurityLogWatcher>());
+        try
+        {
+            await watcher.StartAsync(stoppingToken);
+        }
+        catch (Exception ex) when (ex is System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException)
+        {
+            // Without the Security log the checks and startup audit still work.
+            LogWatcherFailed(logger, ex.Message);
+        }
+
         var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex));
 
         try
@@ -55,6 +66,9 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Could not claim the pipe name; another process holds it: {Error}")]
     private static partial void LogPipeTaken(ILogger logger, string error);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Cannot watch the Security log: {Error}")]
+    private static partial void LogWatcherFailed(ILogger logger, string error);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Nirapotta service stopped")]
     private static partial void LogStopped(ILogger logger);
