@@ -12,10 +12,12 @@
 #Requires -RunAsAdministrator
 [CmdletBinding()]
 param(
-    [string]$Source = $PSScriptRoot
+    [string]$Source
 )
 
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty inside param() defaults, so resolve it here.
+if (-not $Source) { $Source = Split-Path -Parent $MyInvocation.MyCommand.Path }
 $ServiceName = 'NirapottaService'
 $InstallDir = Join-Path $env:ProgramFiles 'Nirapotta'
 $AppDir = Join-Path $InstallDir 'App'
