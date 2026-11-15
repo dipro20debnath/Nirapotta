@@ -89,4 +89,21 @@
         <item quantity="one">%1$dটি অ্যাপ পরিচিত নজরদারি অ্যাপের তালিকার সাথে মেলে।</item>
         <item quantity="other">%1$dটি অ্যাপ পরিচিত নজরদারি অ্যাপের তালিকার সাথে মেলে।</item>
     </plurals>
+    <string name="band_excellent">চমৎকার</string>
+    <string name="band_good">ভালো</string>
+    <string name="band_needs_attention">নজর দিন</string>
+    <string name="band_high_risk">উচ্চ ঝুঁকি</string>
+    <string name="band_critical">গুরুতর ঝুঁকি</string>
+    <string name="score_out_of">১০০-এর মধ্যে নিরাপত্তা স্কোর</string>
+    <string name="score_spoken">নিরাপত্তা স্কোর %1$d, %2$s</string>
+    <string name="score_no_findings">আপনার অ্যাপগুলোতে কোনো সমস্যা পাওয়া যায়নি।</string>
+    <string name="score_details">বিস্তারিত</string>
+    <plurals name="score_findings">
+        <item quantity="one">%1$dটি বিষয় দেখে নিন</item>
+        <item quantity="other">%1$dটি বিষয় দেখে নিন</item>
+    </plurals>
+    <plurals name="score_open_list">
+        <item quantity="one">সব %1$dটি অ্যাপ দেখুন</item>
+        <item quantity="other">সব %1$dটি অ্যাপ দেখুন</item>
+    </plurals>
 </resources>

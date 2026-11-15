@@ -1,0 +1,100 @@
+package io.github.dipro20debnath.nirapotta.core.rules
+
+import io.github.dipro20debnath.nirapotta.core.model.Capability
+import io.github.dipro20debnath.nirapotta.core.model.CapabilityGrant
+import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
+import io.github.dipro20debnath.nirapotta.core.model.IocEntry
+import io.github.dipro20debnath.nirapotta.core.model.IocMatch
+import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class RiskEngineTest {
+    private val rules = RuleSet.parse(File(System.getProperty("rules.android")).readText())
+    private val engine = RiskEngine(rules)
+
+    private fun app(
+        pkg: String,
+        installer: String? = "com.android.vending",
+        system: Boolean = false,
+        vararg caps: Pair<Capability, Boolean>,
+    ) = InstalledApp(
+        packageName = pkg, label = pkg, versionName = null, versionCode = 1, isSystem = system,
+        installer = installer, initiator = null, firstInstallMillis = 0, lastUpdateMillis = 0, signerSha256 = emptyList(),
+        capabilities = caps.map { CapabilityGrant(it.first, it.second) }.toSet(),
+    )
+
+    private val sideloader = "com.google.android.packageinstaller"
+
+    @Test
+    fun realRuleFileLoads() {
+        assertEquals("android", rules.platform)
+        assertTrue(rules.rules.size >= 15)
+    }
+
+    @Test
+    fun cleanPhoneScores100() {
+        val a = engine.assess(listOf(app("com.whatsapp"), app("com.android.settings", installer = null, system = true)), emptyMap())
+        assertEquals(100, a.score)
+        assertEquals(ScoreBand.Excellent, a.band)
+        assertTrue(a.findings.isEmpty())
+    }
+
+    @Test
+    fun sikkahBotPatternIsCritical() {
+        // A sideloaded "scholarship" app holding Accessibility: the exact SikkahBot setup.
+        val a = engine.assess(listOf(app("bd.edu.scholarship", sideloader, false, Capability.Accessibility to true)), emptyMap())
+        assertEquals("AND-004", a.findings.single().rule.id)
+        assertEquals(ScoreBand.Critical, a.band)
+        assertTrue(a.score <= rules.scoring.capWhenCritical)
+    }
+
+    @Test
+    fun oneAppGivesOneFindingTheMostSevere() {
+        // Sideloaded (low) + SMS granted (high) + Accessibility (critical) → only AND-004 is reported.
+        val a = engine.assess(
+            listOf(app("x.y", sideloader, false, Capability.Accessibility to true, Capability.Sms to true)),
+            emptyMap(),
+        )
+        assertEquals(listOf("AND-004"), a.findings.map { it.rule.id })
+    }
+
+    @Test
+    fun stalkerwareCertificateIsCriticalPackageOnlyIsHigh() {
+        val entry = IocEntry("TheTruthSpy", "stalkerware", setOf("com.systemservice"), emptySet())
+        val spy = app("com.systemservice")
+        assertEquals("AND-001", engine.assess(listOf(spy), mapOf(spy.packageName to IocMatch(entry, true))).findings.single().rule.id)
+        assertEquals("AND-002", engine.assess(listOf(spy), mapOf(spy.packageName to IocMatch(entry, false))).findings.single().rule.id)
+    }
+
+    @Test
+    fun playStorePasswordManagerWithAccessibilityIsOnlyLow() {
+        val a = engine.assess(listOf(app("com.bitwarden", caps = arrayOf(Capability.Accessibility to true))), emptyMap())
+        assertEquals("AND-011", a.findings.single().rule.id)
+        assertEquals(97, a.score) // 100 - low(3)
+    }
+
+    @Test
+    fun repeatedFindingsAreCappedPerRule() {
+        // Ten sideloaded apps count as three for scoring: 100 - 3 x low(3) = 91.
+        val apps = (1..10).map { app("side.app$it", sideloader) }
+        val a = engine.assess(apps, emptyMap())
+        assertEquals(10, a.findings.size)
+        assertEquals(91, a.score)
+    }
+
+    @Test
+    fun highFindingCapsAtHighRisk() {
+        val a = engine.assess(listOf(app("x.sms", sideloader, false, Capability.Sms to true)), emptyMap())
+        assertEquals(ScoreBand.HighRisk, a.band)
+        assertEquals(rules.scoring.capWhenHigh, a.score)
+    }
+
+    @Test
+    fun systemAppsAreNotFlaggedByStoreRules() {
+        val a = engine.assess(listOf(app("com.google.android.marvin.talkback", system = true, caps = arrayOf(Capability.Accessibility to true))), emptyMap())
+        assertTrue(a.findings.isEmpty())
+    }
+}

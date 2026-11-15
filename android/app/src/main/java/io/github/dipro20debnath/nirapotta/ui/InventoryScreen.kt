@@ -85,8 +85,8 @@ private fun concern(app: InstalledApp, match: IocMatch?): Int {
 }
 
 @Composable
-fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Unit) {
-    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Unit, initialSelection: String? = null) {
+    var selected by rememberSaveable { mutableStateOf(initialSelection) }
     LaunchedEffect(Unit) { if (state == InventoryState.Idle) onScan() }
 
     val done = state as? InventoryState.Done

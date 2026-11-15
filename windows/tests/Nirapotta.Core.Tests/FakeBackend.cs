@@ -7,6 +7,8 @@ internal sealed class FakeBackend(ServiceStatus status, IReadOnlyList<CheckResul
 {
     public Task<ServiceStatus> GetStatusAsync(CancellationToken ct) => Task.FromResult(status);
 
-    public Task<IReadOnlyList<CheckResult>> RunSecurityChecksAsync(CancellationToken ct) =>
-        Task.FromResult(checks ?? (IReadOnlyList<CheckResult>)[CheckResult.Of(SecurityChecks.Firewall, CheckStatus.Pass)]);
+    public Task<ScanResult> RunScanAsync(CancellationToken ct) =>
+        Task.FromResult(new ScanResult(
+            checks ?? [CheckResult.Of(SecurityChecks.Firewall, CheckStatus.Pass)],
+            new Rules.Assessment(100, [], 0)));
 }

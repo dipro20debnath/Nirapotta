@@ -39,6 +39,7 @@ class MainActivity : AppCompatActivity() {
             val scope = rememberCoroutineScope()
             var reviewingConsent by rememberSaveable { mutableStateOf(false) }
             var showInventory by rememberSaveable { mutableStateOf(false) }
+            var focusApp by rememberSaveable { mutableStateOf<String?>(null) }
             val inventory: InventoryViewModel = viewModel()
             val inventoryState by inventory.state.collectAsState()
             val current = settings
@@ -68,13 +69,17 @@ class MainActivity : AppCompatActivity() {
                     showInventory && current.mayScan -> InventoryScreen(
                         state = inventoryState,
                         onScan = inventory::scan,
-                        onBack = { showInventory = false },
+                        onBack = { showInventory = false; focusApp = null },
+                        initialSelection = focusApp,
                     )
 
                     else -> HomeScreen(
                         mayScan = current.mayScan,
+                        scan = inventoryState,
                         onReviewConsent = { reviewingConsent = true },
-                        onScan = { showInventory = true },
+                        onScan = inventory::scan,
+                        onOpenList = { focusApp = null; showInventory = true },
+                        onOpenApp = { pkg -> focusApp = pkg; showInventory = true },
                     )
                 }
             }

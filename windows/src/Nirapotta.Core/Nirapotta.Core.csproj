@@ -6,6 +6,10 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.15" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Detection rules are shared data (data/rules); docs/ARCHITECTURE.md explains the format. -->
+    <EmbeddedResource Include="..\..\..\data\rules\windows.json" LogicalName="Nirapotta.Rules.windows.json" Link="Rules\windows.json" />
+  </ItemGroup>
+  <ItemGroup>
     <InternalsVisibleTo Include="Nirapotta.Core.Tests" />
   </ItemGroup>
 </Project>

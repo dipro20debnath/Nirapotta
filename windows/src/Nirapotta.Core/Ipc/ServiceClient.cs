@@ -18,11 +18,11 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         return response is { Ok: true } ? response.Status : null;
     }
 
-    /// <returns>The check results, or null when the service is not running or failed verification.</returns>
-    public async Task<IReadOnlyList<Checks.CheckResult>?> TryGetSecurityChecksAsync(CancellationToken ct)
+    /// <returns>Checks and score, or null when the service is not running or failed verification.</returns>
+    public async Task<ScanResult?> TryScanAsync(CancellationToken ct)
     {
         var response = await SendAsync(Commands.GetSecurityChecks, ct).ConfigureAwait(false);
-        return response is { Ok: true } ? response.Checks : null;
+        return response is { Ok: true, Checks: { } checks, Assessment: { } assessment } ? new ScanResult(checks, assessment) : null;
     }
 
     public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct)
@@ -46,5 +46,6 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         }
     }
 
-    private static TimeSpan PipeHostTimeout => PipeHost.ClientTimeout;
+    // A full scan reads WMI, the registry and every scheduled task, which takes a few seconds.
+    private static TimeSpan PipeHostTimeout => TimeSpan.FromSeconds(30);
 }

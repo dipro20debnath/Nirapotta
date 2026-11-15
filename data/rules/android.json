@@ -1,0 +1,369 @@
+{
+ "$comment": "Detection rules as data (plan: \"logic in rules, not code\"). Validate with python3 tools/check_rules.py. Text is shown to users: what happened (title), why it matters (why), what to do (fix).",
+ "schemaVersion": 1,
+ "platform": "android",
+ "scoring": {
+  "critical": 40,
+  "high": 20,
+  "medium": 8,
+  "low": 3,
+  "perRuleMaxCount": 3,
+  "capWhenCritical": 24,
+  "capWhenHigh": 49
+ },
+ "rules": [
+  {
+   "id": "AND-001",
+   "severity": "critical",
+   "match": {
+    "ioc": "stalkerware",
+    "iocBy": "certificate"
+   },
+   "title": {
+    "bn": "নজরদারি অ্যাপ পাওয়া গেছে",
+    "en": "Monitoring app found"
+   },
+   "why": {
+    "bn": "অ্যাপটির সাইনিং সার্টিফিকেট পরিচিত একটি স্টকারওয়্যারের সাথে মেলে। এটা গোপনে মেসেজ, অবস্থান বা কল অন্য কাউকে পাঠাতে পারে।",
+    "en": "Its signing certificate matches known stalkerware, which can secretly send messages, location or calls to someone else."
+   },
+   "fix": {
+    "bn": "আগে নিরাপদ কোনো ডিভাইস থেকে বিশ্বস্ত কারো সাথে কথা বলুন। মুছলে যে বসিয়েছে সে টের পেতে পারে।",
+    "en": "First talk to someone you trust from a safe device: removing it may alert the person who installed it."
+   }
+  },
+  {
+   "id": "AND-002",
+   "severity": "high",
+   "match": {
+    "ioc": "stalkerware",
+    "iocBy": "package"
+   },
+   "title": {
+    "bn": "সম্ভাব্য নজরদারি অ্যাপ",
+    "en": "Possible monitoring app"
+   },
+   "why": {
+    "bn": "প্যাকেজ নাম পরিচিত একটি স্টকারওয়্যারের সাথে মেলে (সার্টিফিকেট মেলেনি, তাই সংকেত দুর্বল)।",
+    "en": "Its package name matches known stalkerware (the certificate did not match, so the signal is weaker)."
+   },
+   "fix": {
+    "bn": "অ্যাপটি আপনি চেনেন কি না দেখুন। না চিনলে বিশ্বস্ত কারো সাথে কথা বলুন।",
+    "en": "Check whether you recognise it. If not, talk to someone you trust."
+   }
+  },
+  {
+   "id": "AND-003",
+   "severity": "medium",
+   "match": {
+    "ioc": "watchware"
+   },
+   "title": {
+    "bn": "প্রকাশ্য নজরদারি অ্যাপ",
+    "en": "Monitoring app (disclosed)"
+   },
+   "why": {
+    "bn": "প্যারেন্টাল কন্ট্রোল বা কর্মী-নজরদারির মতো অ্যাপ। জেনে বসানো থাকলে ঠিক আছে।",
+    "en": "A parental-control or employee-monitoring app. Fine if you know why it is there."
+   },
+   "fix": {
+    "bn": "আপনি না জেনে থাকলে কে বসিয়েছে খোঁজ নিন।",
+    "en": "If you did not know about it, find out who installed it."
+   }
+  },
+  {
+   "id": "AND-004",
+   "severity": "critical",
+   "match": {
+    "source": [
+     "Sideloaded",
+     "Unknown"
+    ],
+    "granted": [
+     "Accessibility"
+    ]
+   },
+   "title": {
+    "bn": "Play-এর বাইরের অ্যাপের হাতে পর্দার নিয়ন্ত্রণ",
+    "en": "App from outside Play controls your screen"
+   },
+   "why": {
+    "bn": "Play Store-এর বাইরে থেকে আসা অ্যাপটি Accessibility পেয়েছে। SikkahBot ঠিক এভাবে bKash/Nagad-এ PIN বসিয়ে টাকা তুলে নেয়।",
+    "en": "An app installed from outside the Play Store has Accessibility. SikkahBot uses exactly this to type PINs into bKash/Nagad and take money."
+   },
+   "fix": {
+    "bn": "এখনই Settings → Accessibility থেকে বন্ধ করুন, তারপর অ্যাপটি মুছুন। আপনার MFS PIN বদলান।",
+    "en": "Turn it off now in Settings → Accessibility, then uninstall the app. Change your MFS PIN."
+   }
+  },
+  {
+   "id": "AND-005",
+   "severity": "high",
+   "match": {
+    "source": [
+     "Sideloaded",
+     "Unknown"
+    ],
+    "granted": [
+     "Sms"
+    ]
+   },
+   "title": {
+    "bn": "Play-এর বাইরের অ্যাপ SMS পড়তে পারে",
+    "en": "App from outside Play can read SMS"
+   },
+   "why": {
+    "bn": "এই অ্যাপ আপনার OTP আর bKash/Nagad-এর লেনদেনের SMS পড়তে পারে।",
+    "en": "This app can read your OTPs and bKash/Nagad transaction messages."
+   },
+   "fix": {
+    "bn": "অ্যাপের সেটিং থেকে SMS অনুমতি বন্ধ করুন, না চিনলে মুছে ফেলুন।",
+    "en": "Remove its SMS permission in the app's settings, and uninstall it if you do not recognise it."
+   }
+  },
+  {
+   "id": "AND-006",
+   "severity": "high",
+   "match": {
+    "source": [
+     "Sideloaded",
+     "Unknown"
+    ],
+    "granted": [
+     "NotificationListener"
+    ]
+   },
+   "title": {
+    "bn": "Play-এর বাইরের অ্যাপ নোটিফিকেশন পড়ে",
+    "en": "App from outside Play reads notifications"
+   },
+   "why": {
+    "bn": "সব নোটিফিকেশন পড়তে পারে, OTP কোডসহ।",
+    "en": "It can read every notification, including one-time codes."
+   },
+   "fix": {
+    "bn": "Settings → Notification access থেকে বন্ধ করুন।",
+    "en": "Turn it off in Settings → Notification access."
+   }
+  },
+  {
+   "id": "AND-007",
+   "severity": "high",
+   "match": {
+    "source": [
+     "Sideloaded",
+     "Unknown"
+    ],
+    "granted": [
+     "DeviceAdmin"
+    ]
+   },
+   "title": {
+    "bn": "Play-এর বাইরের অ্যাপ ডিভাইস অ্যাডমিন",
+    "en": "App from outside Play is a device admin"
+   },
+   "why": {
+    "bn": "ফোন লক বা মুছে দিতে পারে, আর সহজে আনইনস্টল হতে দেয় না।",
+    "en": "It can lock or wipe the phone and resists being uninstalled."
+   },
+   "fix": {
+    "bn": "Settings → Security → Device admin apps থেকে বন্ধ করে তারপর মুছুন।",
+    "en": "Turn it off in Settings → Security → Device admin apps, then uninstall it."
+   }
+  },
+  {
+   "id": "AND-008",
+   "severity": "high",
+   "match": {
+    "source": [
+     "Sideloaded",
+     "Unknown"
+    ],
+    "granted": [
+     "Overlay"
+    ]
+   },
+   "title": {
+    "bn": "Play-এর বাইরের অ্যাপ অন্য অ্যাপের ওপর আঁকে",
+    "en": "App from outside Play draws over other apps"
+   },
+   "why": {
+    "bn": "bKash বা ব্যাংক অ্যাপের ওপর ভুয়া লগইন পর্দা দেখাতে পারে।",
+    "en": "It can show a fake login screen on top of bKash or your bank app."
+   },
+   "fix": {
+    "bn": "Settings → Display over other apps থেকে বন্ধ করুন।",
+    "en": "Turn it off in Settings → Display over other apps."
+   }
+  },
+  {
+   "id": "AND-009",
+   "severity": "medium",
+   "match": {
+    "source": [
+     "Sideloaded",
+     "Unknown"
+    ],
+    "requested": [
+     "Overlay"
+    ]
+   },
+   "title": {
+    "bn": "Play-এর বাইরের অ্যাপ অন্য অ্যাপের ওপর আঁকতে চায়",
+    "en": "App from outside Play asks to draw over other apps"
+   },
+   "why": {
+    "bn": "অনুমতি দেওয়া আছে কি না Android জানায় না, কিন্তু চাওয়াটাই সন্দেহজনক।",
+    "en": "Android does not say whether it is allowed, but asking for it is suspicious."
+   },
+   "fix": {
+    "bn": "Settings → Display over other apps-এ দেখুন; চালু থাকলে বন্ধ করুন।",
+    "en": "Check Settings → Display over other apps and turn it off if it is on."
+   }
+  },
+  {
+   "id": "AND-010",
+   "severity": "high",
+   "match": {
+    "source": [
+     "OtherStore"
+    ],
+    "granted": [
+     "Accessibility"
+    ]
+   },
+   "title": {
+    "bn": "অন্য স্টোরের অ্যাপের হাতে পর্দার নিয়ন্ত্রণ",
+    "en": "App from another store controls your screen"
+   },
+   "why": {
+    "bn": "Play Store ছাড়া অন্য স্টোর থেকে আসা অ্যাপটি Accessibility পেয়েছে।",
+    "en": "An app from a store other than Play has Accessibility."
+   },
+   "fix": {
+    "bn": "অ্যাপটি আপনার দরকার কি না ভাবুন; না হলে Accessibility বন্ধ করুন।",
+    "en": "Decide whether you need it; if not, turn off its Accessibility."
+   }
+  },
+  {
+   "id": "AND-011",
+   "severity": "low",
+   "match": {
+    "source": [
+     "PlayStore"
+    ],
+    "granted": [
+     "Accessibility"
+    ],
+    "system": false
+   },
+   "title": {
+    "bn": "Accessibility চালু আছে",
+    "en": "Accessibility is on"
+   },
+   "why": {
+    "bn": "Play Store-এর অ্যাপ, তবুও এটি পর্দা পড়তে আর চাপ দিতে পারে। পাসওয়ার্ড ম্যানেজার বা স্ক্রিন রিডারের এটা লাগে।",
+    "en": "A Play Store app, but it can still read the screen and tap for you. Password managers and screen readers need this."
+   },
+   "fix": {
+    "bn": "অ্যাপটির এটা কেন লাগে বুঝে না থাকলে বন্ধ করুন।",
+    "en": "Turn it off unless you know why the app needs it."
+   }
+  },
+  {
+   "id": "AND-012",
+   "severity": "low",
+   "match": {
+    "source": [
+     "PlayStore",
+     "OtherStore"
+    ],
+    "granted": [
+     "DeviceAdmin"
+    ],
+    "system": false
+   },
+   "title": {
+    "bn": "ডিভাইস অ্যাডমিন অ্যাপ",
+    "en": "Device admin app"
+   },
+   "why": {
+    "bn": "অ্যাপটি ফোন লক বা মুছতে পারে। অফিসের ফোন-ব্যবস্থাপনা অ্যাপে এটা স্বাভাবিক।",
+    "en": "It can lock or wipe the phone. Normal for work device-management apps."
+   },
+   "fix": {
+    "bn": "চেনা না হলে Settings → Device admin apps থেকে বন্ধ করুন।",
+    "en": "If you do not recognise it, turn it off in Settings → Device admin apps."
+   }
+  },
+  {
+   "id": "AND-013",
+   "severity": "low",
+   "match": {
+    "source": [
+     "Sideloaded"
+    ]
+   },
+   "title": {
+    "bn": "Play-এর বাইরে থেকে ইনস্টল করা",
+    "en": "Installed from outside Play"
+   },
+   "why": {
+    "bn": "Play Protect-এর যাচাই ছাড়া এসেছে। ভুয়া স্কলারশিপ বা 'bKash আপডেট' APK এভাবেই আসে।",
+    "en": "It skipped Play Protect's review. Fake scholarship or 'bKash update' APKs arrive this way."
+   },
+   "fix": {
+    "bn": "অ্যাপটি চেনেন আর বিশ্বাস করেন কি না দেখুন।",
+    "en": "Make sure you know and trust it."
+   }
+  },
+  {
+   "id": "AND-014",
+   "severity": "medium",
+   "match": {
+    "source": [
+     "Unknown"
+    ],
+    "system": false
+   },
+   "title": {
+    "bn": "উৎস অজানা অ্যাপ",
+    "en": "App with unknown source"
+   },
+   "why": {
+    "bn": "কোথা থেকে ইনস্টল হয়েছে Android জানাতে পারেনি; সাধারণত কম্পিউটার থেকে USB দিয়ে বসানো।",
+    "en": "Android could not say where it came from; usually installed from a computer over USB."
+   },
+   "fix": {
+    "bn": "আপনি নিজে না বসিয়ে থাকলে মুছে ফেলুন।",
+    "en": "If you did not install it yourself, uninstall it."
+   }
+  },
+  {
+   "id": "AND-015",
+   "severity": "medium",
+   "match": {
+    "source": [
+     "PlayStore",
+     "OtherStore"
+    ],
+    "granted": [
+     "Sms"
+    ],
+    "system": false
+   },
+   "title": {
+    "bn": "SMS পড়ার অনুমতি",
+    "en": "Can read SMS"
+   },
+   "why": {
+    "bn": "অ্যাপটি আপনার OTP আর লেনদেনের SMS পড়তে পারে। ডিফল্ট মেসেজ অ্যাপ ছাড়া খুব কম অ্যাপের এটা দরকার।",
+    "en": "It can read your OTPs and transaction messages. Few apps other than your messaging app need this."
+   },
+   "fix": {
+    "bn": "অ্যাপের সেটিং → Permissions থেকে SMS বন্ধ করুন।",
+    "en": "Remove SMS in the app's Settings → Permissions."
+   }
+  }
+ ]
+}

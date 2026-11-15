@@ -33,6 +33,7 @@ public class RequestDispatcherTests
         var response = await Send("""{"version":1,"command":"get-security-checks"}""");
         Assert.True(response.Ok);
         Assert.Single(response.Checks!);
+        Assert.Equal(100, response.Assessment!.Score);
     }
 
     [Theory]

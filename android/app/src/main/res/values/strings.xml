@@ -89,4 +89,21 @@
         <item quantity="one">%1$d app matches a known monitoring-app list.</item>
         <item quantity="other">%1$d apps match a known monitoring-app list.</item>
     </plurals>
+    <string name="band_excellent">Excellent</string>
+    <string name="band_good">Good</string>
+    <string name="band_needs_attention">Needs attention</string>
+    <string name="band_high_risk">High risk</string>
+    <string name="band_critical">Critical risk</string>
+    <string name="score_out_of">Security score out of 100</string>
+    <string name="score_spoken">Security score %1$d, %2$s</string>
+    <string name="score_no_findings">No problems found among your apps.</string>
+    <string name="score_details">Details</string>
+    <plurals name="score_findings">
+        <item quantity="one">%1$d thing to check</item>
+        <item quantity="other">%1$d things to check</item>
+    </plurals>
+    <plurals name="score_open_list">
+        <item quantity="one">See all %1$d app</item>
+        <item quantity="other">See all %1$d apps</item>
+    </plurals>
 </resources>

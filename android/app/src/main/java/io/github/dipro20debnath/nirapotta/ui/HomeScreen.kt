@@ -2,35 +2,60 @@ package io.github.dipro20debnath.nirapotta.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.designsystem.Shield
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
+import io.github.dipro20debnath.nirapotta.core.designsystem.color
+import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
+import io.github.dipro20debnath.nirapotta.core.rules.Finding
+import io.github.dipro20debnath.nirapotta.core.rules.Severity
 
-/** @param mayScan false when the user chose "না" on the consent step. */
+/** How many findings the home screen shows; the rest are one tap away in the app list. */
+private const val HOME_FINDINGS = 3
+
+/**
+ * @param mayScan false when the user chose "না" on the consent step.
+ * @param scan the last scan, or [InventoryState.Idle] before the first one.
+ */
 @Composable
-fun HomeScreen(mayScan: Boolean = true, onReviewConsent: () -> Unit = {}, onScan: () -> Unit = {}) {
+fun HomeScreen(
+    mayScan: Boolean = true,
+    scan: InventoryState = InventoryState.Idle,
+    onReviewConsent: () -> Unit = {},
+    onScan: () -> Unit = {},
+    onOpenList: () -> Unit = {},
+    onOpenApp: (String) -> Unit = {},
+) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier
@@ -38,27 +63,37 @@ fun HomeScreen(mayScan: Boolean = true, onReviewConsent: () -> Unit = {}, onScan
                 .verticalScroll(rememberScrollState())
                 .padding(Spacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Spacing.xl),
+            verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall)
-            Shield(
-                description = stringResource(R.string.home_not_scanned),
-                modifier = Modifier.size(140.dp),
-            )
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-                    Text(stringResource(R.string.home_not_scanned), style = MaterialTheme.typography.titleMedium)
-                    Text(stringResource(R.string.home_not_scanned_body), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+
+            when (scan) {
+                is InventoryState.Done -> Result(scan, onOpenList, onOpenApp)
+                InventoryState.Scanning -> {
+                    Shield(description = stringResource(R.string.inv_scanning), modifier = Modifier.size(120.dp))
+                    CircularProgressIndicator()
+                    Text(stringResource(R.string.inv_scanning))
+                }
+                InventoryState.Idle -> {
+                    Shield(description = stringResource(R.string.home_not_scanned), modifier = Modifier.size(140.dp))
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                            Text(stringResource(R.string.home_not_scanned), style = MaterialTheme.typography.titleMedium)
+                            Text(stringResource(R.string.home_not_scanned_body), style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
                 }
             }
+
             if (!mayScan) {
                 Text(stringResource(R.string.home_no_consent), style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = onReviewConsent) { Text(stringResource(R.string.home_review_consent)) }
             }
-            Button(onClick = onScan, enabled = mayScan, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.home_scan_button))
+            if (scan != InventoryState.Scanning) {
+                Button(onClick = onScan, enabled = mayScan, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(if (scan is InventoryState.Done) R.string.inv_rescan else R.string.home_scan_button))
+                }
             }
-            Spacer(Modifier.height(Spacing.s))
             Text(
                 stringResource(R.string.home_privacy),
                 style = MaterialTheme.typography.bodySmall,
@@ -66,6 +101,73 @@ fun HomeScreen(mayScan: Boolean = true, onReviewConsent: () -> Unit = {}, onScan
             )
         }
     }
+}
+
+@Composable
+private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp: (String) -> Unit) {
+    val a = done.assessment
+    val band = a.band
+    val label = stringResource(bandLabel(band))
+    val spoken = stringResource(R.string.score_spoken, a.score, label)
+
+    Shield(description = spoken, modifier = Modifier.size(120.dp), tint = band.color())
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
+        Text("${a.score}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = band.color())
+        Text("${bandIcon(band)}  $label", style = MaterialTheme.typography.titleMedium, color = band.color())
+        Text(stringResource(R.string.score_out_of), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+    if (a.findings.isEmpty()) {
+        Text(stringResource(R.string.score_no_findings), style = MaterialTheme.typography.bodyLarge)
+    } else {
+        Text(
+            pluralStringResource(R.plurals.score_findings, a.findings.size, a.findings.size),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.fillMaxWidth().semantics { heading() },
+        )
+        for (f in a.findings.take(HOME_FINDINGS)) FindingCard(f) { onOpenApp(f.app.packageName) }
+    }
+    OutlinedButton(onClick = onOpenList, modifier = Modifier.fillMaxWidth()) {
+        Text(pluralStringResource(R.plurals.score_open_list, done.apps.size, done.apps.size))
+    }
+}
+
+/** What happened → why it matters → what to do (docs/WIREFRAMES.md). */
+@Composable
+private fun FindingCard(f: Finding, onOpen: () -> Unit) {
+    val lang = LocalConfiguration.current.locales[0].language
+    val band = when (f.rule.level) {
+        Severity.Critical -> ScoreBand.Critical
+        Severity.High -> ScoreBand.HighRisk
+        Severity.Medium -> ScoreBand.NeedsAttention
+        Severity.Low -> ScoreBand.Good
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(Spacing.l)) {
+            Text(bandIcon(band), color = band.color(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(Spacing.xl))
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Text(f.rule.title.get(lang), style = MaterialTheme.typography.titleMedium, color = band.color())
+                Text(f.app.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(f.rule.why.get(lang), style = MaterialTheme.typography.bodyMedium)
+                Text(f.rule.fix.get(lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = onOpen) { Text(stringResource(R.string.score_details)) }
+            }
+        }
+    }
+}
+
+private fun bandIcon(band: ScoreBand): String = when (band) {
+    ScoreBand.Excellent, ScoreBand.Good -> "✓"
+    ScoreBand.NeedsAttention, ScoreBand.HighRisk -> "!"
+    ScoreBand.Critical -> "✕"
+}
+
+private fun bandLabel(band: ScoreBand): Int = when (band) {
+    ScoreBand.Excellent -> R.string.band_excellent
+    ScoreBand.Good -> R.string.band_good
+    ScoreBand.NeedsAttention -> R.string.band_needs_attention
+    ScoreBand.HighRisk -> R.string.band_high_risk
+    ScoreBand.Critical -> R.string.band_critical
 }
 
 @Preview(showBackground = true)

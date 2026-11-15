@@ -1,5 +1,6 @@
 using System.Reflection;
 using Nirapotta.Core.Ipc;
+using Nirapotta.Core.Rules;
 using Nirapotta.Core.Storage;
 
 namespace Nirapotta.Service;
@@ -23,7 +24,9 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         LogStarted(logger, version, dataDir);
 
         var probe = new WindowsSecurityProbe(loggers.CreateLogger<WindowsSecurityProbe>());
-        var dispatcher = new RequestDispatcher(new ServiceBackend(store, probe, version, startedAt));
+        var autoruns = new AutorunCollector(loggers.CreateLogger<AutorunCollector>());
+        var engine = new RiskEngine(RuleSet.LoadEmbedded());
+        var dispatcher = new RequestDispatcher(new ServiceBackend(store, probe, autoruns, engine, version, startedAt));
         var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex));
 
         try

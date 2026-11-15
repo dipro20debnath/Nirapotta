@@ -9,6 +9,27 @@
                  WindowBackdropType="Mica"
                  FontFamily="{StaticResource AppFont}"
                  FontSize="{DynamicResource BaseFontSize}">
+    <ui:FluentWindow.Resources>
+        <DataTemplate x:Key="CardTemplate">
+        <ui:Card Margin="0,0,0,8" Padding="16">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="32" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Icon}" Foreground="{Binding Accent}" FontSize="20" FontWeight="Bold" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
+                        <Run Text="{Binding Title, Mode=OneWay}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{Binding Accent}" />
+                    </TextBlock>
+                    <TextBlock Margin="0,4,0,0" Text="{Binding Message}" TextWrapping="Wrap" LineHeight="22" />
+                </StackPanel>
+            </Grid>
+        </ui:Card>
+                        </DataTemplate>
+    </ui:FluentWindow.Resources>
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -47,30 +68,20 @@
                 <TextBlock x:Name="ScanMessage" Margin="0,8,0,0" HorizontalAlignment="Center" TextWrapping="Wrap"
                            Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
 
+                <!-- Score: number, band word and icon, never colour alone. -->
+                <StackPanel x:Name="ScorePanel" Margin="0,8,0,0" Visibility="Collapsed" HorizontalAlignment="Center"
+                            AutomationProperties.LiveSetting="Polite">
+                    <TextBlock x:Name="ScoreText" FontSize="56" FontWeight="Bold" HorizontalAlignment="Center" />
+                    <TextBlock x:Name="BandText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+
+                <!-- Startup audit findings first (what to remove), then the eight system checks. -->
+                <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed" />
+                <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" />
+
                 <!-- Results: icon + status word + colour, then what happened and what to do. -->
-                <ItemsControl x:Name="Results" Margin="0,16,0,0">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <ui:Card Margin="0,0,0,8" Padding="16">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="32" />
-                                        <ColumnDefinition Width="*" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding Icon}" Foreground="{Binding Accent}" FontSize="20" FontWeight="Bold" />
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock FontWeight="SemiBold">
-                                            <Run Text="{Binding Title, Mode=OneWay}" />
-                                            <Run Text=" · " />
-                                            <Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{Binding Accent}" />
-                                        </TextBlock>
-                                        <TextBlock Margin="0,4,0,0" Text="{Binding Message}" TextWrapping="Wrap" LineHeight="22" />
-                                    </StackPanel>
-                                </Grid>
-                            </ui:Card>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <ItemsControl x:Name="Results" Margin="0,16,0,0" ItemTemplate="{StaticResource CardTemplate}" />
 
                 <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Text="{DynamicResource Home_ServiceChecking}" />

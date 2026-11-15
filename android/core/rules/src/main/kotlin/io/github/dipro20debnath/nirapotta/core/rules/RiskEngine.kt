@@ -1,0 +1,60 @@
+package io.github.dipro20debnath.nirapotta.core.rules
+
+import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
+import io.github.dipro20debnath.nirapotta.core.model.IocMatch
+import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
+
+data class Finding(val rule: RuleSpec, val app: InstalledApp)
+
+data class Assessment(val score: Int, val findings: List<Finding>) {
+    val band: ScoreBand get() = ScoreBand.of(score)
+}
+
+/**
+ * Applies the rules to every app and scores the result. The same formula runs on
+ * Windows (Nirapotta.Core.Rules.RiskEngine), documented in docs/DECISIONS.md:
+ *
+ *  - each app yields at most one finding, its most severe matching rule;
+ *  - score = 100 - sum over rules of weight(severity) x min(findings, perRuleMaxCount);
+ *  - any critical finding caps the score at capWhenCritical, any high at capWhenHigh;
+ *  - the score never goes below 0.
+ */
+class RiskEngine(private val rules: RuleSet) {
+
+    fun assess(apps: List<InstalledApp>, iocMatches: Map<String, IocMatch>): Assessment {
+        val findings = apps.mapNotNull { app ->
+            rules.rules
+                .filter { matches(it.match, app, iocMatches[app.packageName]) }
+                .maxByOrNull { it.level.rank }
+                ?.let { Finding(it, app) }
+        }.sortedWith(compareByDescending<Finding> { it.rule.level.rank }.thenBy { it.app.label.lowercase() })
+        return Assessment(score(findings), findings)
+    }
+
+    fun score(findings: List<Finding>): Int {
+        val s = rules.scoring
+        var score = 100 - findings.groupBy { it.rule.id }.values.sumOf { group ->
+            s.weight(group.first().rule.level) * minOf(group.size, s.perRuleMaxCount)
+        }
+        if (findings.any { it.rule.level == Severity.Critical }) score = minOf(score, s.capWhenCritical)
+        else if (findings.any { it.rule.level == Severity.High }) score = minOf(score, s.capWhenHigh)
+        return score.coerceIn(0, 100)
+    }
+
+    companion object {
+        fun matches(m: AndroidMatch, app: InstalledApp, ioc: IocMatch?): Boolean {
+            if (m.ioc != null) {
+                if (ioc == null || ioc.entry.type != m.ioc) return false
+                if (m.iocBy == "certificate" && !ioc.byCertificate) return false
+                if (m.iocBy == "package" && ioc.byCertificate) return false
+            }
+            if (m.source.isNotEmpty() && app.source.name !in m.source) return false
+            val granted = app.capabilities.filter { it.granted }.map { it.capability.name }.toSet()
+            if (!granted.containsAll(m.granted)) return false
+            val requested = app.capabilities.map { it.capability.name }.toSet()
+            if (!requested.containsAll(m.requested)) return false
+            if (m.system != null && app.isSystem != m.system) return false
+            return true
+        }
+    }
+}

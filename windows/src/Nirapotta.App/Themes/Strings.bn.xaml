@@ -91,4 +91,18 @@
     <sys:String x:Key="Check_secure-boot_Warning_legacy-bios">কম্পিউটার পুরনো BIOS মোডে চলছে, তাই Secure Boot নেই।</sys:String>
     <sys:String x:Key="Check_secure-boot_Warning_ca2023-pending">Secure Boot চালু, কিন্তু Microsoft-এর নতুন (2023) সার্টিফিকেট এখনো বসেনি; পুরনো ২০১১-এর সার্টিফিকেটের মেয়াদ ২০২৬-এ শেষ। Windows Update চালু রাখুন, দরকারে কম্পিউটার নির্মাতার BIOS আপডেট দিন।</sys:String>
     <sys:String x:Key="Check_secure-boot_Unknown">Secure Boot-এর অবস্থা জানা যায়নি।</sys:String>
+    <sys:String x:Key="Score_OutOf">১০০-এর মধ্যে নিরাপত্তা স্কোর</sys:String>
+    <sys:String x:Key="Band_Excellent">✓ চমৎকার</sys:String>
+    <sys:String x:Key="Band_Good">✓ ভালো</sys:String>
+    <sys:String x:Key="Band_NeedsAttention">! নজর দিন</sys:String>
+    <sys:String x:Key="Band_HighRisk">! উচ্চ ঝুঁকি</sys:String>
+    <sys:String x:Key="Band_Critical">✕ গুরুতর ঝুঁকি</sys:String>
+    <sys:String x:Key="Score_Spoken">নিরাপত্তা স্কোর {0}, {1}</sys:String>
+    <sys:String x:Key="Autoruns_Summary">{0}টি প্রোগ্রাম কম্পিউটার চালু হলে নিজে চলে; {1}টি সন্দেহজনক।</sys:String>
+    <sys:String x:Key="Autoruns_Clean">{0}টি প্রোগ্রাম কম্পিউটার চালু হলে নিজে চলে; কোনোটি সন্দেহজনক নয়।</sys:String>
+    <sys:String x:Key="Severity_critical">গুরুতর</sys:String>
+    <sys:String x:Key="Severity_high">উচ্চ ঝুঁকি</sys:String>
+    <sys:String x:Key="Severity_medium">মাঝারি</sys:String>
+    <sys:String x:Key="Severity_low">কম</sys:String>
+    <sys:String x:Key="Finding_Command">কমান্ড: {0}</sys:String>
 </ResourceDictionary>

@@ -9,6 +9,12 @@ namespace Nirapotta.Core.Ipc;
 /// </summary>
 public sealed class RequestDispatcher(IServiceBackend backend)
 {
+    private async Task<PipeResponse> ScanAsync(CancellationToken ct)
+    {
+        var scan = await backend.RunScanAsync(ct).ConfigureAwait(false);
+        return new PipeResponse(true, Checks: scan.Checks, Assessment: scan.Assessment);
+    }
+
     public async Task<PipeResponse> DispatchAsync(ReadOnlyMemory<byte> raw, CancellationToken ct)
     {
         PipeRequest? request;
@@ -38,7 +44,7 @@ public sealed class RequestDispatcher(IServiceBackend backend)
         {
             Commands.Ping => new PipeResponse(true),
             Commands.GetStatus => new PipeResponse(true, Status: await backend.GetStatusAsync(ct).ConfigureAwait(false)),
-            Commands.GetSecurityChecks => new PipeResponse(true, Checks: await backend.RunSecurityChecksAsync(ct).ConfigureAwait(false)),
+            Commands.GetSecurityChecks => await ScanAsync(ct).ConfigureAwait(false),
             _ => PipeResponse.Fail("unknown-command"),
         };
     }

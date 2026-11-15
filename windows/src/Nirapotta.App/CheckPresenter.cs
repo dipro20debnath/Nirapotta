@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Media;
 using Nirapotta.Core.Checks;
+using Rules = Nirapotta.Core.Rules;
 
 namespace Nirapotta.App;
 
@@ -55,6 +56,22 @@ internal static class CheckPresenter
             S($"Status_{r.Status}"),
             string.Format(culture, S(messageKey), args),
             resource(brushKey) as Brush ?? Brushes.Gray);
+    }
+
+    /// <summary>A startup-audit finding: the rule's own text in the chosen language, plus what it is about.</summary>
+    public static CheckView PresentFinding(Rules.Finding f, Func<string, object> resource, string language)
+    {
+        string S(string key) => resource(key) as string ?? key;
+        string L(Rules.LocalizedText? t) => t is null ? "" : language == "en" ? t.En : t.Bn;
+        var (icon, brushKey) = f.Severity switch
+        {
+            "critical" => ("✕", "BandCriticalBrush"),
+            "high" => ("✕", "BandHighRiskBrush"),
+            "medium" => ("!", "BandNeedsAttentionBrush"),
+            _ => ("!", "TextMutedBrush"),
+        };
+        var lines = new[] { f.Subject ?? "", L(f.Why), L(f.Fix), f.Detail is { Length: > 0 } d ? string.Format(System.Globalization.CultureInfo.InvariantCulture, S("Finding_Command"), d) : "" };
+        return new CheckView(icon, L(f.Title), S($"Severity_{f.Severity}"), string.Join("\n", lines.Where(l => l.Length > 0)), resource(brushKey) as Brush ?? Brushes.Gray);
     }
 
     private static string FormatDate(string iso, System.Globalization.CultureInfo culture) =>

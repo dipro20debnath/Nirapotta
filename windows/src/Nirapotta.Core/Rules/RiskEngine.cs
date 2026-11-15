@@ -1,0 +1,159 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+using Nirapotta.Core.Autoruns;
+using Nirapotta.Core.Checks;
+
+namespace Nirapotta.Core.Rules;
+
+public sealed record LocalizedText(string Bn = "", string En = "");
+
+public sealed record RuleMatch(
+    IReadOnlyList<string>? Location = null,
+    IReadOnlyList<string>? ImageIn = null,
+    IReadOnlyList<string>? Exe = null,
+    IReadOnlyList<string>? ArgsMatch = null,
+    bool? Missing = null,
+    bool? UnquotedSpace = null,
+    string? Check = null,
+    string? Status = null);
+
+public sealed record RuleSpec(string Id, string Severity, RuleMatch Match, LocalizedText? Title = null, LocalizedText? Why = null, LocalizedText? Fix = null)
+{
+    [JsonIgnore]
+    public int Rank => Severity switch { "critical" => 3, "high" => 2, "medium" => 1, _ => 0 };
+}
+
+public sealed record Scoring(int Critical, int High, int Medium, int Low, int PerRuleMaxCount, int CapWhenCritical, int CapWhenHigh)
+{
+    public int Weight(string severity) => severity switch { "critical" => Critical, "high" => High, "medium" => Medium, _ => Low };
+}
+
+public sealed record RuleSet(int SchemaVersion, string Platform, Scoring Scoring, IReadOnlyList<RuleSpec> Rules)
+{
+    /// <summary>data/rules/windows.json, embedded in this assembly at build time.</summary>
+    public static RuleSet LoadEmbedded()
+    {
+        using var stream = typeof(RuleSet).Assembly.GetManifestResourceStream("Nirapotta.Rules.windows.json")
+            ?? throw new InvalidOperationException("Embedded windows.json rules are missing.");
+        return Parse(stream);
+    }
+
+    public static RuleSet Parse(Stream json) =>
+        JsonSerializer.Deserialize(json, RulesJson.Default.RuleSet) ?? throw new InvalidDataException("Empty rule file.");
+}
+
+/// <param name="Subject">What the finding is about: a startup entry's name, or null for a check.</param>
+/// <param name="Detail">The command line for startup entries.</param>
+public sealed record Finding(string RuleId, string Severity, string? CheckId, string? Subject, string? Detail, LocalizedText? Title, LocalizedText? Why, LocalizedText? Fix);
+
+public sealed record Assessment(int Score, IReadOnlyList<Finding> Findings, int AutorunCount);
+
+/// <summary>
+/// Same formula as the Android engine (docs/DECISIONS.md 012): one finding per subject,
+/// its most severe rule; score = 100 − Σ weight × min(count, perRuleMaxCount);
+/// critical caps the score at capWhenCritical, high at capWhenHigh.
+/// </summary>
+public sealed class RiskEngine(RuleSet rules)
+{
+    /// <summary>The pipe carries at most this many findings, most severe first (threat model D1: 64 KB limit).</summary>
+    public const int MaxFindings = 40;
+
+    private readonly Dictionary<string, Regex> _regex = [];
+
+    public Assessment Assess(IReadOnlyList<CheckResult> checks, IReadOnlyList<AutorunEntry> autoruns)
+    {
+        var findings = new List<Finding>();
+        foreach (var c in checks)
+        {
+            var rule = rules.Rules
+                .Where(r => r.Match.Check == c.Id && r.Match.Status == c.Status.ToString())
+                .MaxBy(r => r.Rank);
+            if (rule is not null)
+            {
+                findings.Add(new Finding(rule.Id, rule.Severity, c.Id, null, null, null, null, null));
+            }
+        }
+        foreach (var e in autoruns)
+        {
+            var rule = rules.Rules.Where(r => r.Match.Check is null && Matches(r.Match, e)).MaxBy(r => r.Rank);
+            if (rule is not null)
+            {
+                findings.Add(new Finding(rule.Id, rule.Severity, null, $"{e.Location}: {e.Name}", e.Command, rule.Title, rule.Why, rule.Fix));
+            }
+        }
+        var ordered = findings.OrderByDescending(f => Rank(f.Severity)).ThenBy(f => f.RuleId, StringComparer.Ordinal).ToList();
+        return new Assessment(Score(ordered), ordered.Take(MaxFindings).ToList(), autoruns.Count);
+    }
+
+    public int Score(IReadOnlyList<Finding> findings)
+    {
+        var s = rules.Scoring;
+        var score = 100 - findings.GroupBy(f => f.RuleId).Sum(g => s.Weight(g.First().Severity) * Math.Min(g.Count(), s.PerRuleMaxCount));
+        if (findings.Any(f => f.Severity == "critical"))
+        {
+            score = Math.Min(score, s.CapWhenCritical);
+        }
+        else if (findings.Any(f => f.Severity == "high"))
+        {
+            score = Math.Min(score, s.CapWhenHigh);
+        }
+        return Math.Clamp(score, 0, 100);
+    }
+
+    private static int Rank(string severity) => severity switch { "critical" => 3, "high" => 2, "medium" => 1, _ => 0 };
+
+    private bool Matches(RuleMatch m, AutorunEntry e)
+    {
+        if (m.Location is { Count: > 0 } && !m.Location.Contains(e.Location.ToString()))
+        {
+            return false;
+        }
+        if (m.ImageIn is { Count: > 0 })
+        {
+            var folders = Folders.Classify(e.ImagePath);
+            if (!m.ImageIn.Any(folders.Contains))
+            {
+                return false;
+            }
+        }
+        if (m.Exe is { Count: > 0 })
+        {
+            var exe = Path.GetFileName(e.ImagePath?.Replace('\\', '/') ?? "").ToLowerInvariant();
+            if (!m.Exe.Contains(exe))
+            {
+                return false;
+            }
+        }
+        if (m.ArgsMatch is { Count: > 0 } && !m.ArgsMatch.Any(rx => Pattern(rx).IsMatch(e.Arguments)))
+        {
+            return false;
+        }
+        if (m.Missing is { } missing && e.ImageExists == missing)
+        {
+            return false;
+        }
+        if (m.UnquotedSpace is { } unquoted && e.UnquotedSpace != unquoted)
+        {
+            return false;
+        }
+        return true;
+    }
+
+    private Regex Pattern(string rx)
+    {
+        lock (_regex)
+        {
+            if (!_regex.TryGetValue(rx, out var r))
+            {
+                r = new Regex(rx, RegexOptions.CultureInvariant, TimeSpan.FromMilliseconds(200));
+                _regex[rx] = r;
+            }
+            return r;
+        }
+    }
+}
+
+[JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
+[JsonSerializable(typeof(RuleSet))]
+internal sealed partial class RulesJson : JsonSerializerContext;

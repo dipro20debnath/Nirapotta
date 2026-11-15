@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Windows;
+using Nirapotta.Core.Checks;
 using Nirapotta.Core.Ipc;
 using Nirapotta.Core.Settings;
 using Wpf.Ui.Appearance;
@@ -41,14 +42,25 @@ public partial class MainWindow : FluentWindow
         ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Running");
         try
         {
-            var checks = await _service.TryGetSecurityChecksAsync(CancellationToken.None);
-            if (checks is null)
+            var scan = await _service.TryScanAsync(CancellationToken.None);
+            if (scan is null)
             {
                 ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Failed");
                 return;
             }
-            var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
-            Results.ItemsSource = checks.Select(c => CheckPresenter.Present(c, FindResource, culture)).ToList();
+            var settings = App.Current.Settings;
+            var culture = settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+            ShowScore(scan.Assessment, culture);
+
+            var startup = scan.Assessment.Findings.Where(f => f.CheckId is null).ToList();
+            AutorunSummary.Text = string.Format(culture, (string)FindResource(startup.Count == 0 ? "Autoruns_Clean" : "Autoruns_Summary"), scan.Assessment.AutorunCount, startup.Count);
+            AutorunSummary.Visibility = Visibility.Visible;
+            Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language)).ToList();
+
+            // Most worrying checks first.
+            Results.ItemsSource = scan.Checks
+                .OrderBy(c => c.Status switch { CheckStatus.Fail => 0, CheckStatus.Warning => 1, CheckStatus.Unknown => 2, CheckStatus.NotApplicable => 3, _ => 4 })
+                .Select(c => CheckPresenter.Present(c, FindResource, culture)).ToList();
             NotScannedCard.Visibility = Visibility.Collapsed;
             ScanMessage.Visibility = Visibility.Collapsed;
             ScanButton.SetResourceReference(ContentProperty, "Scan_Again");
@@ -58,6 +70,18 @@ public partial class MainWindow : FluentWindow
         {
             ScanButton.IsEnabled = true;
         }
+    }
+
+    private void ShowScore(Core.Rules.Assessment a, CultureInfo culture)
+    {
+        var band = Core.SecurityScore.BandOf(a.Score);
+        var brush = (System.Windows.Media.Brush)FindResource($"Band{band}Brush");
+        ScoreText.Text = a.Score.ToString(culture);
+        ScoreText.Foreground = brush;
+        BandText.Text = (string)FindResource($"Band_{band}");
+        BandText.Foreground = brush;
+        System.Windows.Automation.AutomationProperties.SetName(ScorePanel, string.Format(culture, (string)FindResource("Score_Spoken"), a.Score, BandText.Text));
+        ScorePanel.Visibility = Visibility.Visible;
     }
 
     private void OnReviewConsent(object sender, RoutedEventArgs e) =>

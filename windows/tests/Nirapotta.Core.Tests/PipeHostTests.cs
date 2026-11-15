@@ -39,9 +39,10 @@ public sealed class PipeHostTests : IAsyncLifetime, IDisposable
     [Fact]
     public async Task SecurityChecksSurviveTheWire()
     {
-        var checks = await new ServiceClient(pipeName: _pipeName).TryGetSecurityChecksAsync(CancellationToken.None);
-        Assert.NotNull(checks);
-        Assert.Equal(Checks.CheckStatus.Pass, checks[0].Status);
+        var scan = await new ServiceClient(pipeName: _pipeName).TryScanAsync(CancellationToken.None);
+        Assert.NotNull(scan);
+        Assert.Equal(Checks.CheckStatus.Pass, scan.Checks[0].Status);
+        Assert.Equal(100, scan.Assessment.Score);
     }
 
     [Fact]

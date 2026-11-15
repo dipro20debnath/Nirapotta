@@ -1,0 +1,307 @@
+{
+ "$comment": "Detection rules as data (plan: \"logic in rules, not code\"). Validate with python3 tools/check_rules.py. Text is shown to users: what happened (title), why it matters (why), what to do (fix). Check rules reuse the app's text for that check.",
+ "schemaVersion": 1,
+ "platform": "windows",
+ "scoring": {
+  "critical": 40,
+  "high": 20,
+  "medium": 8,
+  "low": 3,
+  "perRuleMaxCount": 3,
+  "capWhenCritical": 24,
+  "capWhenHigh": 49
+ },
+ "rules": [
+  {
+   "id": "WIN-001",
+   "severity": "high",
+   "match": {
+    "imageIn": [
+     "temp",
+     "downloads"
+    ]
+   },
+   "title": {
+    "bn": "Temp বা Downloads থেকে নিজে চালু হয় এমন প্রোগ্রাম",
+    "en": "Program starts itself from Temp or Downloads"
+   },
+   "why": {
+    "bn": "বৈধ সফটওয়্যার সাধারণত Program Files-এ থাকে। Temp বা Downloads থেকে স্বয়ংক্রিয়ভাবে চলা প্রোগ্রাম ম্যালওয়্যারের সাধারণ লক্ষণ।",
+    "en": "Real software normally lives in Program Files. A program that starts itself from Temp or Downloads is a common sign of malware."
+   },
+   "fix": {
+    "bn": "প্রোগ্রামটি চেনেন না হলে Task Manager → Startup থেকে বন্ধ করে Defender দিয়ে স্ক্যান করুন।",
+    "en": "If you do not recognise it, disable it in Task Manager → Startup and scan with Defender."
+   }
+  },
+  {
+   "id": "WIN-002",
+   "severity": "high",
+   "match": {
+    "location": [
+     "ScheduledTask",
+     "Service"
+    ],
+    "imageIn": [
+     "userprofile"
+    ]
+   },
+   "title": {
+    "bn": "ইউজার ফোল্ডার থেকে চলা সার্ভিস বা নির্ধারিত কাজ",
+    "en": "Service or scheduled task runs from a user folder"
+   },
+   "why": {
+    "bn": "উচ্চ ক্ষমতায় চলা কাজের প্রোগ্রাম এমন ফোল্ডারে, যেখানে সাধারণ ইউজারও লিখতে পারে। এভাবে ম্যালওয়্যার টিকে থাকে।",
+    "en": "A high-privilege job runs a program from a folder that ordinary users can write to. Malware uses this to persist."
+   },
+   "fix": {
+    "bn": "কাজটি চেনেন না হলে Task Scheduler বা services.msc থেকে বন্ধ করুন।",
+    "en": "If you do not recognise it, disable it in Task Scheduler or services.msc."
+   }
+  },
+  {
+   "id": "WIN-003",
+   "severity": "high",
+   "match": {
+    "argsMatch": [
+     "(?i)-e(nc|ncodedcommand)?\\s+[A-Za-z0-9+/=]{20,}",
+     "(?i)-w(indowstyle)?\\s+hidden",
+     "(?i)(iex|invoke-expression)\\b",
+     "(?i)downloadstring|downloadfile|invoke-webrequest|\\biwr\\b"
+    ],
+    "exe": [
+     "powershell.exe",
+     "pwsh.exe"
+    ]
+   },
+   "title": {
+    "bn": "লুকানো বা এনকোড করা PowerShell নিজে চালু হয়",
+    "en": "Hidden or encoded PowerShell starts itself"
+   },
+   "why": {
+    "bn": "লুকানো জানালা, এনকোড করা কমান্ড বা ইন্টারনেট থেকে কোড নামানো: আক্রমণকারীর প্রিয় কৌশল।",
+    "en": "A hidden window, an encoded command or code downloaded from the internet: classic attacker techniques."
+   },
+   "fix": {
+    "bn": "এটা আপনার IT বিভাগ না বসিয়ে থাকলে বন্ধ করুন আর Defender-এর Full scan চালান।",
+    "en": "Unless your IT department set it up, disable it and run a Defender full scan."
+   }
+  },
+  {
+   "id": "WIN-004",
+   "severity": "high",
+   "match": {
+    "exe": [
+     "mshta.exe",
+     "regsvr32.exe",
+     "rundll32.exe",
+     "certutil.exe",
+     "bitsadmin.exe",
+     "wscript.exe",
+     "cscript.exe"
+    ],
+    "argsMatch": [
+     "(?i)https?://",
+     "(?i)javascript:",
+     "(?i)vbscript:",
+     "(?i)/i:",
+     "(?i)-urlcache",
+     "(?i)/transfer"
+    ]
+   },
+   "title": {
+    "bn": "Windows-এর নিজস্ব টুল দিয়ে ইন্টারনেট থেকে কোড চালানো",
+    "en": "Windows tool used to run code from the internet"
+   },
+   "why": {
+    "bn": "mshta, regsvr32, rundll32, certutil বা bitsadmin দিয়ে ওয়েব থেকে কোড চালানো ম্যালওয়্যারের পরিচিত কৌশল (LOLBAS)।",
+    "en": "Running web content through mshta, regsvr32, rundll32, certutil or bitsadmin is a known malware technique (LOLBAS)."
+   },
+   "fix": {
+    "bn": "এখনই বন্ধ করে Defender-এর Full scan চালান।",
+    "en": "Disable it now and run a Defender full scan."
+   }
+  },
+  {
+   "id": "WIN-005",
+   "severity": "medium",
+   "match": {
+    "exe": [
+     "wscript.exe",
+     "cscript.exe",
+     "cmd.exe"
+    ],
+    "argsMatch": [
+     "(?i)\\\\users\\\\",
+     "(?i)\\\\appdata\\\\",
+     "(?i)\\\\temp\\\\"
+    ]
+   },
+   "title": {
+    "bn": "ইউজার ফোল্ডারের স্ক্রিপ্ট নিজে চালু হয়",
+    "en": "Script in a user folder starts itself"
+   },
+   "why": {
+    "bn": "VBScript, JScript বা batch ফাইল ইউজার ফোল্ডার থেকে স্বয়ংক্রিয়ভাবে চলে।",
+    "en": "A VBScript, JScript or batch file runs automatically from a user folder."
+   },
+   "fix": {
+    "bn": "স্ক্রিপ্টটি চেনেন না হলে বন্ধ করুন।",
+    "en": "If you do not recognise the script, disable it."
+   }
+  },
+  {
+   "id": "WIN-006",
+   "severity": "low",
+   "match": {
+    "missing": true
+   },
+   "title": {
+    "bn": "মুছে যাওয়া প্রোগ্রামের স্টার্টআপ এন্ট্রি",
+    "en": "Startup entry for a missing program"
+   },
+   "why": {
+    "bn": "প্রোগ্রামটি আর নেই, কিন্তু চালু হওয়ার নির্দেশ রয়ে গেছে। কেউ পরে একই নামে ফাইল বসালে সেটা চলবে।",
+    "en": "The program is gone but its startup entry remains. A file planted later under that name would run."
+   },
+   "fix": {
+    "bn": "Task Manager → Startup বা Task Scheduler থেকে এন্ট্রিটি মুছুন।",
+    "en": "Remove the entry in Task Manager → Startup or Task Scheduler."
+   }
+  },
+  {
+   "id": "WIN-007",
+   "severity": "medium",
+   "match": {
+    "location": [
+     "Service"
+    ],
+    "unquotedSpace": true
+   },
+   "title": {
+    "bn": "উদ্ধৃতিচিহ্ন ছাড়া সার্ভিস পথ",
+    "en": "Unquoted service path"
+   },
+   "why": {
+    "bn": "পথে ফাঁকা জায়গা আছে কিন্তু উদ্ধৃতিচিহ্ন নেই। কেউ C:\\Program.exe বসালে সেটা SYSTEM হিসেবে চলতে পারে।",
+    "en": "The path has spaces but no quotes, so a planted C:\\Program.exe could run as SYSTEM."
+   },
+   "fix": {
+    "bn": "সফটওয়্যারটি হালনাগাদ করুন বা নির্মাতাকে জানান।",
+    "en": "Update the software or tell its maker."
+   }
+  },
+  {
+   "id": "WIN-101",
+   "severity": "critical",
+   "match": {
+    "check": "antivirus",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-102",
+   "severity": "high",
+   "match": {
+    "check": "defender",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-103",
+   "severity": "medium",
+   "match": {
+    "check": "defender",
+    "status": "Warning"
+   }
+  },
+  {
+   "id": "WIN-104",
+   "severity": "high",
+   "match": {
+    "check": "firewall",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-105",
+   "severity": "medium",
+   "match": {
+    "check": "firewall",
+    "status": "Warning"
+   }
+  },
+  {
+   "id": "WIN-106",
+   "severity": "high",
+   "match": {
+    "check": "windows-version",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-107",
+   "severity": "low",
+   "match": {
+    "check": "windows-version",
+    "status": "Warning"
+   }
+  },
+  {
+   "id": "WIN-108",
+   "severity": "high",
+   "match": {
+    "check": "windows-update",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-109",
+   "severity": "medium",
+   "match": {
+    "check": "windows-update",
+    "status": "Warning"
+   }
+  },
+  {
+   "id": "WIN-110",
+   "severity": "medium",
+   "match": {
+    "check": "bitlocker",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-111",
+   "severity": "low",
+   "match": {
+    "check": "bitlocker",
+    "status": "Warning"
+   }
+  },
+  {
+   "id": "WIN-112",
+   "severity": "high",
+   "match": {
+    "check": "uac",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-113",
+   "severity": "medium",
+   "match": {
+    "check": "uac",
+    "status": "Warning"
+   }
+  },
+  {
+   "id": "WIN-114",
+   "severity": "low",
+   "match": {
+    "check": "secure-boot",
+    "status": "Warning"
+   }
+  }
+ ]
+}

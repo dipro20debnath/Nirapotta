@@ -48,6 +48,7 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:data"))
     implementation(project(":core:scanner"))
+    implementation(project(":core:rules"))
     implementation(libs.androidx.appcompat)
 
     implementation(libs.androidx.core.ktx)
