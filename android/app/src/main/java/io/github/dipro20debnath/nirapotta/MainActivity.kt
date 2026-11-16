@@ -48,6 +48,8 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
+        // Channels exist from the first start, so they can be tuned in system settings before any alert.
+        RiskNotifier(this).ensureChannels()
         setContent {
             val settings by settingsRepository.settings.collectAsState(initial = null)
             val scope = rememberCoroutineScope()

@@ -27,7 +27,8 @@ public sealed record PipeRequest(int Version, string Command);
 
 public sealed record ServiceStatus(string ServiceVersion, DateTimeOffset StartedAt, long EventCount);
 
-public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time, IReadOnlyDictionary<string, string> Facts);
+/// <param name="Id">Event id in the service's store; grows with every alert, so the tray can tell which ones it has shown.</param>
+public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time, IReadOnlyDictionary<string, string> Facts, long Id = 0);
 
 public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null)
 {

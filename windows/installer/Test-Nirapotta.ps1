@@ -96,7 +96,10 @@ try {
     $kinds = @($alerts | ForEach-Object { $_.kind })
     $ok = [bool]$response.ok
     if ($ExpectAlerts) {
-        foreach ($k in @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')) {
+        $expected = @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')
+        # A program planted after the service started becomes a "finding" alert at the next scan.
+        if ($ExpectFindings) { $expected += 'finding' }
+        foreach ($k in $expected) {
             if ($kinds -notcontains $k) { $ok = $false; Write-Host "         missing expected alert: $k" }
         }
     }
@@ -109,7 +112,11 @@ try {
     Report 'Alerts' $false $_.Exception.Message
 }
 
-# 5. Data folder must not be readable by ordinary users (threat model T2)
+# 5. Tray icon starts at sign-in for every user
+$run = Get-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Nirapotta' -ErrorAction SilentlyContinue
+Report 'Tray at sign-in' ($null -ne $run -and $run.Nirapotta -like '*Nirapotta.exe" --tray') ("Run entry: {0}" -f $run.Nirapotta)
+
+# 6. Data folder must not be readable by ordinary users (threat model T2)
 $dataDir = Join-Path $env:ProgramData 'Nirapotta'
 if (Test-Path $dataDir) {
     $acl = Get-Acl -Path $dataDir

@@ -30,7 +30,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         using var feed = new FeedUpdater(store, dataDir, loggers.CreateLogger<FeedUpdater>());
         var feedTask = feed.RunAsync(stoppingToken);
         var engine = new RiskEngine(RuleSet.LoadEmbedded());
-        var backend = new ServiceBackend(store, probe, autoruns, processes, feed, engine, version, startedAt);
+        using var backend = new ServiceBackend(store, probe, autoruns, processes, feed, engine, version, startedAt);
         var dispatcher = new RequestDispatcher(backend);
         // New services and tasks are judged with the same rules as the startup audit.
         var analyzer = new SecurityEventAnalyzer(
@@ -47,8 +47,9 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             LogWatcherFailed(logger, ex.Message);
         }
 
-        // One scan at start fills the signature/hash cache, so the first scan the app asks for is quick.
-        var warmup = Task.Run(() => backend.RunScanAsync(stoppingToken), stoppingToken);
+        // A scan at start (fills the signature/hash cache, so the app's first scan is quick) and
+        // every 30 minutes: new dangerous programs become alerts that the tray shows as toasts.
+        var warmup = Task.Run(() => ScanPeriodicallyAsync(backend, stoppingToken), stoppingToken);
 
         var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex));
 
@@ -70,6 +71,25 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             await store.AppendAsync("service.stopped", Severity.Info, "Nirapotta service stopped", ct: CancellationToken.None);
             LogStopped(logger);
         }
+    }
+
+    private static readonly TimeSpan ScanInterval = TimeSpan.FromMinutes(30);
+
+    private async Task ScanPeriodicallyAsync(ServiceBackend backend, CancellationToken ct)
+    {
+        using var timer = new PeriodicTimer(ScanInterval);
+        do
+        {
+            try
+            {
+                await backend.RunScanAsync(ct);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+            {
+                LogBackgroundFailed(logger, ex.Message);
+            }
+        }
+        while (await timer.WaitForNextTickAsync(ct));
     }
 
     private async Task Quietly(Task task)

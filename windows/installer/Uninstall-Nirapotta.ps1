@@ -29,6 +29,7 @@ if ($service) {
     if ($LASTEXITCODE -ne 0) { throw "sc.exe delete returned $LASTEXITCODE" }
 }
 
+Remove-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Nirapotta' -ErrorAction SilentlyContinue
 Get-Process -Name 'Nirapotta' -ErrorAction SilentlyContinue | Stop-Process -Force
 if (Test-Path $Shortcut) { Remove-Item -Path $Shortcut -Force }
 if (Test-Path $InstallDir) { Remove-Item -Path $InstallDir -Recurse -Force }

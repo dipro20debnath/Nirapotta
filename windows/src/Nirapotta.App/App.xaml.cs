@@ -4,8 +4,21 @@ using Wpf.Ui.Appearance;
 
 namespace Nirapotta.App;
 
+[System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "Application lifetime: released in OnExit.")]
 public partial class App : Application
 {
+    /// <summary>Started at sign-in by the installer's Run entry: only the tray icon, no window.</summary>
+    public const string TrayArgument = "--tray";
+
+    // One app per signed-in user. A second start asks the first one to show its window.
+    private const string InstanceName = @"Local\Nirapotta.App.v1";
+    private const string ShowEventName = @"Local\Nirapotta.App.v1.Show";
+
+    private Mutex? _instance;
+    private EventWaitHandle? _showRequest;
+    private RegisteredWaitHandle? _showWait;
+    private TrayHost? _tray;
+
     public UserSettings Settings { get; private set; } = new();
 
     public static new App Current => (App)Application.Current;
@@ -13,6 +26,21 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var trayOnly = e.Args.Contains(TrayArgument, StringComparer.OrdinalIgnoreCase);
+        _instance = new Mutex(initiallyOwned: true, InstanceName, out var first);
+        _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        if (!first)
+        {
+            if (!trayOnly)
+            {
+                _showRequest.Set();
+            }
+            Shutdown();
+            return;
+        }
+        // Closing the window leaves the tray icon running; "Exit" in its menu ends the app.
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        _showWait = ThreadPool.RegisterWaitForSingleObject(_showRequest, (_, _) => Dispatcher.InvokeAsync(ShowMain), null, Timeout.Infinite, executeOnlyOnce: false);
         ApplicationThemeManager.Changed += (theme, _) => SwapDictionary("Themes/Tokens.", theme == ApplicationTheme.Dark ? "Dark" : "Light");
         ApplicationThemeManager.ApplySystemTheme();
         SwapDictionary("Themes/Tokens.", ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark ? "Dark" : "Light");
@@ -20,8 +48,56 @@ public partial class App : Application
         Settings = SettingsStore.Load(SettingsStore.DefaultPath);
         ApplyPreferences(Settings);
 
-        Window first = Settings.NeedsOnboarding ? new OnboardingWindow() : new MainWindow();
-        first.Show();
+        _tray = new TrayHost(ShowMain, ExitApp);
+        if (!trayOnly)
+        {
+            ShowMain();
+        }
+    }
+
+    /// <summary>Brings the open window forward, or opens onboarding or the main window.</summary>
+    public void ShowMain()
+    {
+        var open = Windows.OfType<Window>().FirstOrDefault(w => w is global::Nirapotta.App.MainWindow or OnboardingWindow);
+        if (open is null)
+        {
+            open = Settings.NeedsOnboarding ? new OnboardingWindow() : new global::Nirapotta.App.MainWindow();
+            open.Closed += (_, _) =>
+            {
+                if (!Windows.OfType<Window>().Any(w => w is global::Nirapotta.App.MainWindow or OnboardingWindow))
+                {
+                    _tray?.ShowHintOnce();
+                }
+            };
+            open.Show();
+        }
+        if (open.WindowState == WindowState.Minimized)
+        {
+            open.WindowState = WindowState.Normal;
+        }
+        open.Activate();
+    }
+
+    private void ExitApp() => Shutdown();
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        _showWait?.Unregister(null);
+        _showRequest?.Dispose();
+        if (_instance is not null)
+        {
+            try
+            {
+                _instance.ReleaseMutex();
+            }
+            catch (ApplicationException)
+            {
+                // Not the owner (second instance shutting down).
+            }
+            _instance.Dispose();
+        }
+        base.OnExit(e);
     }
 
     /// <summary>Saves the settings and applies language and simple mode immediately.</summary>
@@ -38,9 +114,16 @@ public partial class App : Application
         Resources["BaseFontSize"] = settings.SimpleMode ? 17d : 14d;
     }
 
-    /// <summary>Shows <paramref name="next"/> before closing <paramref name="current"/>, so the app (OnLastWindowClose) keeps running.</summary>
+    /// <summary>Shows <paramref name="next"/> before closing <paramref name="current"/>.</summary>
     public static void SwitchWindow(Window current, Window next)
     {
+        next.Closed += (_, _) =>
+        {
+            if (!Current.Windows.OfType<Window>().Any(w => w is global::Nirapotta.App.MainWindow or OnboardingWindow))
+            {
+                Current._tray?.ShowHintOnce();
+            }
+        };
         next.Show();
         current.Close();
     }

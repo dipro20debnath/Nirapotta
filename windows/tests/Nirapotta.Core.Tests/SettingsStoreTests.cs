@@ -65,4 +65,26 @@ public sealed class SettingsStoreTests : IDisposable
             Directory.Delete(_dir, recursive: true);
         }
     }
+
+    [Fact]
+    public void TrayStateRoundTripsAndDefaultsWhenMissingOrBroken()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "nirapotta-tray-" + Guid.NewGuid().ToString("N"));
+        var path = Path.Combine(dir, "tray.json");
+        try
+        {
+            Assert.Equal(new TrayState(), TrayStateStore.Load(path));
+            TrayStateStore.Save(path, new TrayState(42, true));
+            Assert.Equal(new TrayState(42, true), TrayStateStore.Load(path));
+            File.WriteAllText(path, "{not json");
+            Assert.Null(TrayStateStore.Load(path).LastAlertId);
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+            {
+                Directory.Delete(dir, true);
+            }
+        }
+    }
 }

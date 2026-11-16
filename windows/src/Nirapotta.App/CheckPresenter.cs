@@ -14,6 +14,8 @@ public sealed record CheckView(string Icon, string Title, string StatusText, str
 /// </summary>
 internal static class CheckPresenter
 {
+    private static readonly Lazy<Rules.RuleSet> RuleTexts = new(Rules.RuleSet.LoadEmbedded);
+
     /// <param name="culture">The app's chosen language (bn-BD or en-US), used for dates and numbers.</param>
     public static CheckView Present(CheckResult r, Func<string, object> resource, System.Globalization.CultureInfo culture)
     {
@@ -79,6 +81,17 @@ internal static class CheckPresenter
     {
         string S(string key) => resource(key) as string ?? key;
         string F(string key) => a.Facts.TryGetValue(key, out var v) && v.Length > 0 ? v : S("Alert_Unknown");
+        var high = a.Severity is "High" or "Critical";
+        var brush = resource(high ? "BandHighRiskBrush" : "BandNeedsAttentionBrush") as Brush ?? Brushes.Gray;
+        var when = a.Time.ToLocalTime().ToString("d MMM, HH:mm", culture);
+        if (a.Kind == Nirapotta.Core.Notifications.FindingAlerts.Kind)
+        {
+            // A program finding found between scans: the rule supplies what / why / what to do.
+            var rule = RuleTexts.Value.Rules.FirstOrDefault(r => r.Id == F("rule"));
+            string L(Nirapotta.Core.Rules.LocalizedText? t) => t is null ? "" : culture.TwoLetterISOLanguageName == "en" ? t.En : t.Bn;
+            var body = string.Join("\n", new[] { F("subject"), L(rule?.Why), L(rule?.Fix) }.Where(l => l.Length > 0));
+            return new CheckView("✕", rule is null ? S("Alert_finding_Title") : L(rule.Title), when, body, brush);
+        }
         object[] args = a.Kind switch
         {
             "logon-failures" => [F("minutes"), F("count"), F("user"), F("source")],
@@ -90,13 +103,7 @@ internal static class CheckPresenter
             "realtime-disabled" => [],
             _ => [F("user")],
         };
-        var high = a.Severity is "High" or "Critical";
-        return new CheckView(
-            high ? "✕" : "!",
-            S($"Alert_{a.Kind}_Title"),
-            a.Time.ToLocalTime().ToString("d MMM, HH:mm", culture),
-            string.Format(culture, S($"Alert_{a.Kind}"), args),
-            resource(high ? "BandHighRiskBrush" : "BandNeedsAttentionBrush") as Brush ?? Brushes.Gray);
+        return new CheckView(high ? "✕" : "!", S($"Alert_{a.Kind}_Title"), when, string.Format(culture, S($"Alert_{a.Kind}"), args), brush);
     }
 
     private static string FormatDate(string iso, System.Globalization.CultureInfo culture) =>

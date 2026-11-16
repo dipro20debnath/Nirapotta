@@ -3,12 +3,16 @@ using Nirapotta.Core.Autoruns;
 using Nirapotta.Core.Checks;
 using Nirapotta.Core.Events;
 using Nirapotta.Core.Ipc;
+using Nirapotta.Core.Notifications;
 using Nirapotta.Core.Rules;
 using Nirapotta.Core.Storage;
 
 namespace Nirapotta.Service;
 
 /// <summary>Answers pipe commands for the running service.</summary>
+[System.Text.Json.Serialization.JsonSerializable(typeof(List<string>))]
+internal sealed partial class SeenJson : System.Text.Json.Serialization.JsonSerializerContext;
+
 internal sealed class ServiceBackend(
     EventStore store,
     WindowsSecurityProbe probe,
@@ -17,8 +21,10 @@ internal sealed class ServiceBackend(
     FeedUpdater feed,
     RiskEngine engine,
     string version,
-    DateTimeOffset startedAt) : IServiceBackend
+    DateTimeOffset startedAt) : IServiceBackend, IDisposable
 {
+    public void Dispose() => _findingsGate.Dispose();
+
     public async Task<ServiceStatus> GetStatusAsync(CancellationToken ct) =>
         new(version, startedAt, await store.CountAsync(ct).ConfigureAwait(false));
 
@@ -28,7 +34,7 @@ internal sealed class ServiceBackend(
     public async Task<IReadOnlyList<AlertDto>> GetAlertsAsync(CancellationToken ct)
     {
         var events = await store.ByKindAsync(AlertCodec.KindPrefix, DateTimeOffset.UtcNow - AlertWindow, 50, ct).ConfigureAwait(false);
-        return events.Select(e => new AlertDto(e.Kind[AlertCodec.KindPrefix.Length..], e.Severity.ToString(), e.TimeUtc, AlertCodec.Decode(e.Message))).ToList();
+        return events.Select(e => new AlertDto(e.Kind[AlertCodec.KindPrefix.Length..], e.Severity.ToString(), e.TimeUtc, AlertCodec.Decode(e.Message), e.Id)).ToList();
     }
 
     public async Task<ScanResult> RunScanAsync(CancellationToken ct)
@@ -47,7 +53,43 @@ internal sealed class ServiceBackend(
         var summary = string.Create(CultureInfo.InvariantCulture,
             $"score={assessment.Score}; autoruns={assessment.AutorunCount}; processes={assessment.ProcessCount}; feed={feed.Describe(DateTimeOffset.UtcNow)}; findings={string.Join(",", assessment.Findings.Select(f => f.RuleId))}; {string.Join("; ", checks.Select(r => $"{r.Id}={r.Status}"))}");
         await store.AppendAsync("scan.completed", severity, summary, ct: ct).ConfigureAwait(false);
+        await RecordNewFindingsAsync(assessment, ct).ConfigureAwait(false);
         return new ScanResult(checks, assessment);
+    }
+
+    private const string SeenKey = "findings.seen";
+    private readonly SemaphoreSlim _findingsGate = new(1, 1);
+
+    /// <summary>New high/critical program findings become alerts, so the tray can warn about them.</summary>
+    private async Task RecordNewFindingsAsync(Assessment assessment, CancellationToken ct)
+    {
+        await _findingsGate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var raw = await store.GetValueAsync(SeenKey, ct).ConfigureAwait(false);
+            List<string>? seen = null;
+            if (raw is not null)
+            {
+                try
+                {
+                    seen = System.Text.Json.JsonSerializer.Deserialize(raw, SeenJson.Default.ListString) ?? [];
+                }
+                catch (System.Text.Json.JsonException)
+                {
+                    seen = [];
+                }
+            }
+            var (alerts, next) = FindingAlerts.Diff(assessment, seen);
+            foreach (var (sev, facts) in alerts)
+            {
+                await store.AppendAsync(AlertCodec.KindPrefix + FindingAlerts.Kind, sev, AlertCodec.Encode(facts), ct: ct).ConfigureAwait(false);
+            }
+            await store.SetValueAsync(SeenKey, System.Text.Json.JsonSerializer.Serialize(next, SeenJson.Default.ListString), ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            _findingsGate.Release();
+        }
     }
 
     /// <summary>Adds signature, signer, SHA-256 and the threat-feed verdict to every program outside the Windows folder.</summary>

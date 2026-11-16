@@ -117,6 +117,16 @@
     <sys:String x:Key="Alert_rdp-added">‘{0}’ was added to Remote Desktop Users (by {1}) and can now sign in to this computer remotely.</sys:String>
     <sys:String x:Key="Alert_account-locked_Title">Account locked</sys:String>
     <sys:String x:Key="Alert_account-locked">‘{0}’ was locked after too many wrong passwords. If it was not you, someone is trying to get in.</sys:String>
+    <sys:String x:Key="Alert_finding_Title">Dangerous program found</sys:String>
+    <sys:String x:Key="Alert_finding">{0}</sys:String>
+    <sys:String x:Key="Tray_Tooltip">Nirapotta: watching this computer</sys:String>
+    <sys:String x:Key="Tray_TooltipAlerts">Nirapotta: {0} serious alerts in the last 24 hours</sys:String>
+    <sys:String x:Key="Tray_Open">Open Nirapotta</sys:String>
+    <sys:String x:Key="Tray_Exit">Exit (no more warnings until you open it again)</sys:String>
+    <sys:String x:Key="Tray_Hint_Title">Nirapotta keeps watching</sys:String>
+    <sys:String x:Key="Tray_Hint">Closing the window leaves Nirapotta here in the notification area, so it can warn you about new dangers. To stop it, right-click this icon → Exit.</sys:String>
+    <sys:String x:Key="Toast_Many_Title">{0} new security alerts</sys:String>
+    <sys:String x:Key="Toast_Held">{0} more in the app.</sys:String>
     <sys:String x:Key="Alert_Unknown">unknown</sys:String>
     <sys:String x:Key="Alert_suspicious-service_Title">Suspicious new service</sys:String>
     <sys:String x:Key="Alert_suspicious-service">A service ‘{0}’ was installed that runs from a suspicious place: {1}. Services run as SYSTEM. If you did not install it, stop it in services.msc and run a Defender full scan.</sys:String>

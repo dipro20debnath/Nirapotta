@@ -24,6 +24,7 @@ $AppDir = Join-Path $InstallDir 'App'
 $ServiceDir = Join-Path $InstallDir 'Service'
 $ServiceExe = Join-Path $ServiceDir 'Nirapotta.Service.exe'
 $Shortcut = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\Nirapotta.lnk'
+$RunKey = 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run'
 
 foreach ($required in @('app\Nirapotta.exe', 'service\Nirapotta.Service.exe')) {
     if (-not (Test-Path (Join-Path $Source $required))) {
@@ -33,7 +34,8 @@ foreach ($required in @('app\Nirapotta.exe', 'service\Nirapotta.Service.exe')) {
 
 Write-Host 'Nirapotta: installing...'
 
-# 1. Stop an existing service so its files can be replaced.
+# 1. Stop a running app (tray icon) and an existing service so their files can be replaced.
+Get-Process -Name 'Nirapotta' -ErrorAction SilentlyContinue | Stop-Process -Force
 $existing = Get-Service -Name $ServiceName -ErrorAction SilentlyContinue
 if ($existing -and $existing.Status -ne 'Stopped') {
     Stop-Service -Name $ServiceName -Force
@@ -80,5 +82,9 @@ $link.WorkingDirectory = $AppDir
 $link.Description = 'Nirapotta security'
 $link.Save()
 
+# 6. Tray icon for every user at sign-in (shows new high-risk alerts as notifications).
+#    Not started now: this script runs as Administrator, and the tray must run as the user.
+New-ItemProperty -Path $RunKey -Name 'Nirapotta' -Value ('"{0}" --tray' -f (Join-Path $AppDir 'Nirapotta.exe')) -PropertyType String -Force | Out-Null
+
 Write-Host "Nirapotta installed in $InstallDir. The service is running."
-Write-Host 'Open it from the Start menu: Nirapotta.'
+Write-Host 'Open it from the Start menu: Nirapotta. From the next sign-in it also starts in the notification area.'

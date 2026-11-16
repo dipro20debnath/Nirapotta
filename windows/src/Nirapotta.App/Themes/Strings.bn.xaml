@@ -117,6 +117,16 @@
     <sys:String x:Key="Alert_rdp-added">‘{0}’ কে Remote Desktop Users দলে যোগ করা হয়েছে ({1} দিয়ে)। এতে সে দূর থেকে এই কম্পিউটারে ঢুকতে পারে।</sys:String>
     <sys:String x:Key="Alert_account-locked_Title">অ্যাকাউন্ট লক হয়েছে</sys:String>
     <sys:String x:Key="Alert_account-locked">অনেকবার ভুল পাসওয়ার্ডের কারণে ‘{0}’ অ্যাকাউন্ট লক হয়েছে। আপনি না হলে কেউ ঢোকার চেষ্টা করছে।</sys:String>
+    <sys:String x:Key="Alert_finding_Title">বিপজ্জনক প্রোগ্রাম পাওয়া গেছে</sys:String>
+    <sys:String x:Key="Alert_finding">{0}</sys:String>
+    <sys:String x:Key="Tray_Tooltip">Nirapotta: এই কম্পিউটার নজরে রাখছে</sys:String>
+    <sys:String x:Key="Tray_TooltipAlerts">Nirapotta: গত ২৪ ঘণ্টায় {0}টি গুরুতর সতর্কতা</sys:String>
+    <sys:String x:Key="Tray_Open">Nirapotta খুলুন</sys:String>
+    <sys:String x:Key="Tray_Exit">বন্ধ করুন (আবার না খোলা পর্যন্ত সতর্কতা আসবে না)</sys:String>
+    <sys:String x:Key="Tray_Hint_Title">Nirapotta চালু আছে</sys:String>
+    <sys:String x:Key="Tray_Hint">জানালা বন্ধ করলেও Nirapotta এখানে নোটিফিকেশন এলাকায় থাকে, যাতে নতুন বিপদের খবর দিতে পারে। পুরো বন্ধ করতে এই আইকনে ডান-ক্লিক → বন্ধ করুন।</sys:String>
+    <sys:String x:Key="Toast_Many_Title">{0}টি নতুন নিরাপত্তা সতর্কতা</sys:String>
+    <sys:String x:Key="Toast_Held">আরও {0}টি অ্যাপে দেখুন।</sys:String>
     <sys:String x:Key="Alert_Unknown">অজানা</sys:String>
     <sys:String x:Key="Alert_suspicious-service_Title">সন্দেহজনক নতুন সার্ভিস</sys:String>
     <sys:String x:Key="Alert_suspicious-service">‘{0}’ নামে একটি সার্ভিস ইনস্টল হয়েছে, যা সন্দেহজনক জায়গা থেকে চলে: {1}। সার্ভিস SYSTEM ক্ষমতায় চলে। আপনি না বসিয়ে থাকলে services.msc থেকে বন্ধ করে Defender-এর Full scan চালান।</sys:String>

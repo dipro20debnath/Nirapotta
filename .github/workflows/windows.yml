@@ -89,13 +89,19 @@ jobs:
           Remove-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name NirapottaCiTampered -ErrorAction SilentlyContinue
           Remove-Item -Recurse -Force "$env:ProgramData\NirapottaCI", (Join-Path $env:TEMP 'nirapotta-ci-unsigned.exe') -ErrorAction SilentlyContinue
           exit 0
-      - name: App starts without crashing
+      - name: App and tray start; a second start hands over and exits
         run: |
-          $p = Start-Process -FilePath "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe" -PassThru
+          $exe = "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe"
+          $tray = Start-Process -FilePath $exe -ArgumentList '--tray' -PassThru
           Start-Sleep -Seconds 10
-          if ($p.HasExited) { throw "Nirapotta.exe exited with code $($p.ExitCode)" }
-          Stop-Process -Id $p.Id -Force
-          Write-Host "App ran for 10 seconds."
+          if ($tray.HasExited) { throw "Nirapotta.exe --tray exited with code $($tray.ExitCode)" }
+          $second = Start-Process -FilePath $exe -PassThru
+          if (-not $second.WaitForExit(15000)) { throw 'Second instance did not hand over to the first and exit' }
+          if ($second.ExitCode -ne 0) { throw "Second instance exited with code $($second.ExitCode)" }
+          Start-Sleep -Seconds 3
+          if ($tray.HasExited) { throw "First instance exited with code $($tray.ExitCode) after showing its window" }
+          Stop-Process -Id $tray.Id -Force
+          Write-Host "Tray ran, a second start handed over and exited, the window opened without a crash."
       - name: Uninstall
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Uninstall-Nirapotta.ps1" -RemoveData

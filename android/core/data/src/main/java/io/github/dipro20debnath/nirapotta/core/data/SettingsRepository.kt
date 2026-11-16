@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
 import io.github.dipro20debnath.nirapotta.core.model.Consent
@@ -61,7 +62,15 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[Keys.lastAppCheck] = millis }
     }
 
+    /** "package|rule=millis" for notifications shown in the last day (NotificationPolicy). */
+    suspend fun recentNotifications(): Set<String> = store.data.first()[Keys.recentNotifications] ?: emptySet()
+
+    suspend fun setRecentNotifications(lines: Set<String>) {
+        store.edit { it[Keys.recentNotifications] = lines }
+    }
+
     private object Keys {
+        val recentNotifications = stringSetPreferencesKey("recent_notifications")
         val lastAppCheck = longPreferencesKey("last_app_check")
         val language = stringPreferencesKey("language")
         val simpleMode = booleanPreferencesKey("simple_mode")

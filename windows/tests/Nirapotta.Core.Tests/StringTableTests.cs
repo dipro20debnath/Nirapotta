@@ -6,6 +6,9 @@ namespace Nirapotta.Core.Tests;
 /// <summary>Guards the app's Bengali and English string files, which the compiler cannot check.</summary>
 public class StringTableTests
 {
+    private static readonly string[] TrayKeys =
+        ["Tray_Tooltip", "Tray_TooltipAlerts", "Tray_Open", "Tray_Exit", "Tray_Hint_Title", "Tray_Hint", "Toast_Many_Title", "Toast_Held"];
+
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 
     private static Dictionary<string, string> Load(string lang)
@@ -70,8 +73,9 @@ public class StringTableTests
             "Check_secure-boot_Warning_ca2023-pending",
         ];
         Assert.All(expected, key => Assert.Contains(key, s.Keys));
+        Assert.All(TrayKeys, key => Assert.Contains(key, s.Keys));
         foreach (var kind in new[] { "logon-failures", "account-created", "admin-added", "rdp-added", "account-locked",
-                     "suspicious-service", "new-service", "suspicious-task", "new-task", "malware-detected", "malware-action", "realtime-disabled" })
+                     "suspicious-service", "new-service", "suspicious-task", "new-task", "malware-detected", "malware-action", "realtime-disabled", "finding" })
         {
             Assert.Contains($"Alert_{kind}", s.Keys);
             Assert.Contains($"Alert_{kind}_Title", s.Keys);

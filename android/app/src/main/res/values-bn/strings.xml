@@ -111,8 +111,17 @@
     <string name="mfs_impersonation_body">এই অ্যাপের নাম %1$s-এর মতো, কিন্তু এটা আসল অ্যাপ নয় আর Play Store থেকে আসেনি। এতে PIN বা OTP দেবেন না।</string>
     <string name="mfs_repackaged_body">এই অ্যাপ %1$s-এর আসল প্যাকেজ নাম ব্যবহার করে, কিন্তু সাইন করেছে অন্য কেউ: এটা বদলানো কপি।</string>
     <string name="mfs_open_official">Play Store-এ আসল %1$s খুলুন</string>
-    <string name="notif_channel_new_app">নতুন অ্যাপের ঝুঁকি</string>
-    <string name="notif_channel_new_app_desc">নতুন ইনস্টল বা আপডেট হওয়া অ্যাপ বিপজ্জনক মনে হলে জানায়।</string>
+    <string name="notif_group">নিরাপত্তা সতর্কতা</string>
+    <string name="notif_channel_critical">গুরুতর ঝুঁকি</string>
+    <string name="notif_channel_critical_desc">ভুয়া bKash, Nagad বা ব্যাংকের অ্যাপ, নজরদারি অ্যাপ ইত্যাদি। শব্দ করতে পারে আর পর্দার ওপরে দেখায়।</string>
+    <string name="notif_channel_high">উচ্চ ঝুঁকি</string>
+    <string name="notif_channel_high_desc">নতুন বা আপডেট হওয়া কোনো অ্যাপ পর্দার নিয়ন্ত্রণ নিতে বা মেসেজ পড়তে পারে, এমন কিছু।</string>
+    <string name="notif_discreet_title">Nirapotta: একটি ফল দেখুন</string>
+    <string name="notif_discreet_text">দেখতে Nirapotta খুলুন।</string>
+    <plurals name="notif_summary_title">
+        <item quantity="one">আরও %1$dটি ঝুঁকিপূর্ণ অ্যাপ</item>
+        <item quantity="other">আরও %1$dটি ঝুঁকিপূর্ণ অ্যাপ</item>
+    </plurals>
     <string name="notif_new_app_title">সম্ভাব্য ঝুঁকি: %1$s</string>
     <string name="notif_prompt_title">বিপজ্জনক নতুন অ্যাপের সতর্কতা পান</string>
     <string name="notif_prompt_body">প্রতি ১৫ মিনিটে নিরাপত্তা এই ফোনে নতুন ইনস্টল হওয়া অ্যাপ দেখে। কোনোটা ভুয়া bKash-এর মতো হলে বা পর্দার নিয়ন্ত্রণ চাইলে সঙ্গে সঙ্গে জানাতে পারে। এ ছাড়া অন্য কোনো নোটিফিকেশন পাঠাই না।</string>
