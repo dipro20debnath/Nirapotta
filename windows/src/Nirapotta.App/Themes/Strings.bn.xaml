@@ -63,6 +63,7 @@
     <sys:String x:Key="Check_OtherAntivirus">অন্য একটি অ্যান্টিভাইরাস</sys:String>
     <sys:String x:Key="Check_windows-version_Title">Windows সংস্করণ</sys:String>
     <sys:String x:Key="Check_windows-version_Pass">{0}: Microsoft নিরাপত্তা আপডেট দিচ্ছে ({1} পর্যন্ত)।</sys:String>
+    <sys:String x:Key="Check_windows-version_Pass_newer">{0} আমাদের জানা সংস্করণগুলোর চেয়ে নতুন; এটা এখনো নিরাপত্তা আপডেট পায়।</sys:String>
     <sys:String x:Key="Check_windows-version_Warning">{0}-এর নিরাপত্তা আপডেট {1}-এ বন্ধ হবে। Settings → Windows Update থেকে নতুন সংস্করণে যান।</sys:String>
     <sys:String x:Key="Check_windows-version_Fail_ended">{0}-এর নিরাপত্তা আপডেট {1}-এ বন্ধ হয়ে গেছে। Settings → Windows Update থেকে নতুন সংস্করণে যান।</sys:String>
     <sys:String x:Key="Check_windows-version_Fail_windows10">Windows 10-এর সাপোর্ট ১৪ অক্টোবর ২০২৫-এ শেষ, বাড়তি সাপোর্টও (ESU) ১৩ অক্টোবর ২০২৬-এ শেষ হয়েছে। নতুন নিরাপত্তা ত্রুটি আর ঠিক হবে না। সম্ভব হলে Windows 11-এ যান।</sys:String>

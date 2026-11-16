@@ -63,6 +63,7 @@
     <sys:String x:Key="Check_OtherAntivirus">Another antivirus</sys:String>
     <sys:String x:Key="Check_windows-version_Title">Windows version</sys:String>
     <sys:String x:Key="Check_windows-version_Pass">{0} still gets security updates from Microsoft (until {1}).</sys:String>
+    <sys:String x:Key="Check_windows-version_Pass_newer">{0} is newer than the versions we know; it still gets security updates.</sys:String>
     <sys:String x:Key="Check_windows-version_Warning">Security updates for {0} stop on {1}. Move to a newer version in Settings → Windows Update.</sys:String>
     <sys:String x:Key="Check_windows-version_Fail_ended">Security updates for {0} ended on {1}. Move to a newer version in Settings → Windows Update.</sys:String>
     <sys:String x:Key="Check_windows-version_Fail_windows10">Windows 10 support ended on 14 Oct 2025 and the paid extension (ESU) ended on 13 Oct 2026. New security holes will not be fixed. Move to Windows 11 if you can.</sys:String>

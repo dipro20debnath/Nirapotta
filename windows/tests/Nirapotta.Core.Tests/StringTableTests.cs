@@ -65,7 +65,7 @@ public class StringTableTests
             "Check_defender_Warning_signatures", "Check_defender_Warning_tamper",
             "Check_defender_Fail_realtime", "Check_defender_Fail_signatures",
             "Check_firewall_Pass", "Check_firewall_Warning", "Check_firewall_Fail",
-            "Check_windows-version_Pass", "Check_windows-version_Warning", "Check_windows-version_NotApplicable",
+            "Check_windows-version_Pass", "Check_windows-version_Pass_newer", "Check_windows-version_Warning", "Check_windows-version_NotApplicable",
             "Check_windows-version_Fail_ended", "Check_windows-version_Fail_windows10",
             "Check_windows-update_Pass", "Check_windows-update_Warning", "Check_windows-update_Fail",
             "Check_bitlocker_Pass", "Check_bitlocker_Warning", "Check_bitlocker_Fail", "Check_bitlocker_NotApplicable",

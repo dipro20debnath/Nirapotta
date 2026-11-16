@@ -30,7 +30,8 @@ public static class SystemChecks
     public const string SecureBoot = "secure-boot";
 
     /// <summary>
-    /// End of servicing by build, from Microsoft's lifecycle pages as of November 2026.
+    /// End of servicing by build, from Microsoft's lifecycle pages as of November 2026
+/// (26H1 added after a real Windows 11 build 28000 showed an empty date).
     /// Home/Pro get 24 months per Windows 11 release, Enterprise/Education 36.
     /// Windows 10 ended on 14 Oct 2025; the paid consumer extension (ESU) ended 13 Oct 2026.
     /// </summary>
@@ -42,6 +43,8 @@ public static class SystemChecks
         (22631, "Windows 11 23H2", new(2025, 11, 11), new(2026, 11, 10)),
         (26100, "Windows 11 24H2", new(2026, 10, 13), new(2027, 10, 12)),
         (26200, "Windows 11 25H2", new(2027, 10, 12), new(2028, 10, 10)),
+        // 26H1 ships only on new devices (Snapdragon X2 first); Windows Insider Canary also used build 28000.
+        (28000, "Windows 11 26H1", new(2028, 3, 14), new(2029, 3, 13)),
     ];
 
     /// <summary>Warn this many days before support ends.</summary>
@@ -60,7 +63,8 @@ public static class SystemChecks
         }
         if (os.Build > Lifecycle[^1].Build)
         {
-            return CheckResult.Of(WindowsVersion, CheckStatus.Pass, ("version", $"Windows 11 (build {os.Build})"));
+            // Newer than our table (e.g. an Insider build): no end date to show.
+            return CheckResult.Of(WindowsVersion, CheckStatus.Pass, ("version", $"Windows 11 (build {os.Build})"), ("reason", "newer"));
         }
         var row = Lifecycle.LastOrDefault(r => r.Build <= os.Build);
         if (row.Build == 0)

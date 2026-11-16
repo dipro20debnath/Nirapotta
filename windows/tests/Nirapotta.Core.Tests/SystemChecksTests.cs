@@ -13,12 +13,31 @@ public class SystemChecksTests
     [InlineData("Microsoft Windows 11 Pro", 26100, CheckStatus.Fail)]          // 24H2 Pro ended 13 Oct 2026
     [InlineData("Microsoft Windows 11 Education", 26100, CheckStatus.Pass)]    // 24H2 Education until 12 Oct 2027
     [InlineData("Microsoft Windows 11 Home", 26200, CheckStatus.Pass)]         // 25H2 Home until 12 Oct 2027
-    [InlineData("Microsoft Windows 11 Pro", 26300, CheckStatus.Pass)]          // newer than our table
+    [InlineData("Microsoft Windows 11 Pro", 26300, CheckStatus.Pass)]          // between 25H2 and 26H1: treated as 25H2
+    [InlineData("Microsoft Windows 11 Home", 28000, CheckStatus.Pass)]         // 26H1 Home until 14 Mar 2028
+    [InlineData("Microsoft Windows 11 Pro", 29500, CheckStatus.Pass)]          // newer than our table
     [InlineData("Microsoft Windows Server 2025 Datacenter", 26100, CheckStatus.NotApplicable)]
     [InlineData("Microsoft Windows 10 Enterprise LTSC", 19044, CheckStatus.NotApplicable)]
     [InlineData("Microsoft Windows 8.1 Pro", 9600, CheckStatus.Fail)]
     public void WindowsVersionSupport(string caption, int build, CheckStatus expected) =>
         Assert.Equal(expected, SystemChecks.EvaluateWindowsVersion(new OsInfo(caption, build), Today).Status);
+
+    [Fact]
+    public void Build28000IsWindows11Version26H1WithAnEndDate()
+    {
+        // Seen on a real Windows 11 PC: the app said "(until )" before 26H1 was in the table.
+        var r = SystemChecks.EvaluateWindowsVersion(new OsInfo("Microsoft Windows 11 Home", 28000), Today);
+        Assert.Equal("Windows 11 26H1", r.Facts["version"]);
+        Assert.Equal("2028-03-14", r.Facts["endDate"]);
+    }
+
+    [Fact]
+    public void UnknownNewerBuildsSayNewerInsteadOfAnEmptyDate()
+    {
+        var r = SystemChecks.EvaluateWindowsVersion(new OsInfo("Microsoft Windows 11 Pro", 29500), Today);
+        Assert.Equal("newer", r.Facts["reason"]);
+        Assert.False(r.Facts.ContainsKey("endDate"));
+    }
 
     [Fact]
     public void Windows10GetsItsOwnReason() =>

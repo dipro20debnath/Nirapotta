@@ -34,7 +34,7 @@ internal static class CheckPresenter
         // Some checks have one text per reason, e.g. Check_uac_Fail_no-prompt.
         var messageKey = $"Check_{r.Id}_{r.Status}";
         var reason = Fact("reason");
-        if (reason.Length > 0 && r.Status is CheckStatus.Warning or CheckStatus.Fail)
+        if (reason.Length > 0 && (r.Status is CheckStatus.Warning or CheckStatus.Fail || reason == "newer"))
         {
             var suffix = r.Id == SecurityChecks.Defender
                 ? reason switch { "signatures-old" => "signatures", "tamper-off" => "tamper", _ => "realtime" }
