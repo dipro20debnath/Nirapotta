@@ -61,6 +61,7 @@
         <item quantity="other">%1$d apps were installed from outside the Play Store. Check that you know them.</item>
     </plurals>
     <string name="cap_section">Powerful abilities</string>
+    <string name="cap_play_context">This app came from Play Store. Many everyday apps need such abilities for their job: drawing over other apps for caller ID, reading notifications for a smartwatch, SMS for verification codes. If you know the app and use it for that, it is normal. If not, turn the ability off.</string>
     <string name="cap_none">This app holds none of the abilities that banking scams abuse.</string>
     <string name="cap_only_filter">Only apps with powerful abilities</string>
     <string name="cap_open_settings">Open settings to turn it off</string>

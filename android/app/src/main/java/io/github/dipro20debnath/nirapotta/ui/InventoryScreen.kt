@@ -245,6 +245,10 @@ private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null
         if (app.capabilities.isEmpty()) {
             Text(stringResource(R.string.cap_none), style = MaterialTheme.typography.bodyMedium)
         }
+        if (app.capabilityConcern && app.source == InstallSource.PlayStore) {
+            // Many everyday Play apps need these (caller ID, smartwatch, verification codes).
+            Text(stringResource(R.string.cap_play_context), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         for (grant in app.capabilities.sortedWith(compareBy({ !it.granted }, { it.capability.ordinal }))) {
             CapabilityCard(app, grant)
         }

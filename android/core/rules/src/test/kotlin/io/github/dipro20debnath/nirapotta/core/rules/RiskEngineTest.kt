@@ -80,6 +80,24 @@ class RiskEngineTest {
     }
 
     @Test
+    fun everydayPlayAppsWithSmsKeepTheScoreExcellent() {
+        // Seen on a real phone: WhatsApp, Truecaller and a smartwatch app all hold SMS.
+        // Play reviews SMS access, so each is low; three of them cost 9 points, not 24.
+        val apps = listOf("com.whatsapp", "com.truecaller", "com.transsion.oraimohealth").map { app(it, caps = arrayOf(Capability.Sms to true)) }
+        val a = engine.assess(apps, emptyMap())
+        assertEquals(listOf("AND-015", "AND-015", "AND-015"), a.findings.map { it.rule.id })
+        assertEquals(91, a.score)
+        assertEquals(ScoreBand.Excellent, a.band)
+    }
+
+    @Test
+    fun smsFromAnotherStoreIsStillMedium() {
+        val a = engine.assess(listOf(app("com.example.sms", installer = "com.sec.android.app.samsungapps", caps = arrayOf(Capability.Sms to true))), emptyMap())
+        assertEquals("AND-026", a.findings.single().rule.id)
+        assertEquals(92, a.score)
+    }
+
+    @Test
     fun repeatedFindingsAreCappedPerRule() {
         // Ten sideloaded apps count as three for scoring: 100 - 3 x low(3) = 91.
         val apps = (1..10).map { app("side.app$it", sideloader) }

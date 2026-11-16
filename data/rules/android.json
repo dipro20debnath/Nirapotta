@@ -341,11 +341,10 @@
   },
   {
    "id": "AND-015",
-   "severity": "medium",
+   "severity": "low",
    "match": {
     "source": [
-     "PlayStore",
-     "OtherStore"
+     "PlayStore"
     ],
     "granted": [
      "Sms"
@@ -357,8 +356,33 @@
     "en": "Can read SMS"
    },
    "why": {
-    "bn": "অ্যাপটি আপনার OTP আর লেনদেনের SMS পড়তে পারে। ডিফল্ট মেসেজ অ্যাপ ছাড়া খুব কম অ্যাপের এটা দরকার।",
-    "en": "It can read your OTPs and transaction messages. Few apps other than your messaging app need this."
+    "bn": "অ্যাপটি আপনার OTP আর লেনদেনের SMS পড়তে পারে। Play Store এই ক্ষমতা শুধু সেই অ্যাপকে দেয় যার মূল কাজে এটা লাগে (যেমন মেসেজ বা কলার আইডি অ্যাপ), কারণ যাচাই করার পরে।",
+    "en": "It can read your OTPs and transaction messages. Play Store gives this only to apps whose main job needs it (messaging or caller-ID apps, for example), after checking why."
+   },
+   "fix": {
+    "bn": "অ্যাপটা চেনেন আর এই কাজে ব্যবহার করেন তো ঠিক আছে; না হলে অ্যাপের সেটিং → Permissions থেকে SMS বন্ধ করুন।",
+    "en": "Fine if you know the app and use it for this; otherwise remove SMS in the app's Settings → Permissions."
+   }
+  },
+  {
+   "id": "AND-026",
+   "severity": "medium",
+   "match": {
+    "source": [
+     "OtherStore"
+    ],
+    "granted": [
+     "Sms"
+    ],
+    "system": false
+   },
+   "title": {
+    "bn": "অন্য স্টোরের অ্যাপ SMS পড়তে পারে",
+    "en": "App from another store can read SMS"
+   },
+   "why": {
+    "bn": "অ্যাপটি আপনার OTP আর লেনদেনের SMS পড়তে পারে, আর এটা Play Store থেকে আসেনি, যেখানে Google এই ক্ষমতার কারণ যাচাই করে। ডিফল্ট মেসেজ অ্যাপ ছাড়া খুব কম অ্যাপের এটা দরকার।",
+    "en": "It can read your OTPs and transaction messages, and it did not come from Play Store, where Google checks why an app needs this. Few apps other than your messaging app need it."
    },
    "fix": {
     "bn": "অ্যাপের সেটিং → Permissions থেকে SMS বন্ধ করুন।",
