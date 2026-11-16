@@ -9,9 +9,18 @@
         "বিকাশ"
       ],
       "packageName": "com.bKash.customerapp",
-      "packageVerified": false,
+      "packageVerified": true,
       "certSha256": [],
-      "evidence": []
+      "evidence": [
+        {
+          "collectedBy": "dipro20debnath",
+          "phone": "not recorded",
+          "installedFrom": "Play Store",
+          "appVersion": "7.4.0 (39008754)",
+          "date": "2026-11-16",
+          "certSha256": "a96d62f62296ea00d8f17b4c9ff895d73cba6fabf285b3c25995df33c2a46abf"
+        }
+      ]
     },
     {
       "name": "Nagad",
