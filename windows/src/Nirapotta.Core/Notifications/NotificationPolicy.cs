@@ -35,17 +35,35 @@ public static class NotificationPolicy
         _ => Delivery.InApp,
     };
 
-    /// <summary>What makes two alerts "the same": the kind plus who or what it is about.</summary>
+    /// <summary>
+    /// What makes two alerts "the same": the kind plus who or what it is about. A new task or
+    /// service can arrive twice, from the event log (suspicious-task) and from the next scan
+    /// (finding "ScheduledTask: \\X"); both map to the same key, so only one toast is shown.
+    /// </summary>
     public static string SubjectKey(AlertDto a)
     {
+        if (a.Kind == FindingAlerts.Kind && a.Facts.TryGetValue("subject", out var subject))
+        {
+            var colon = subject.IndexOf(": ", StringComparison.Ordinal);
+            var location = colon > 0 ? subject[..colon] : "";
+            var name = colon > 0 ? subject[(colon + 2)..] : subject;
+            var group = location switch { "ScheduledTask" => "task", "Service" => "service", _ => "program" };
+            return $"{group}|{name.ToUpperInvariant()}";
+        }
+        var kindGroup = a.Kind switch
+        {
+            "suspicious-task" or "new-task" => "task",
+            "suspicious-service" or "new-service" => "service",
+            _ => a.Kind,
+        };
         foreach (var key in SubjectFacts)
         {
             if (a.Facts.TryGetValue(key, out var v) && v.Length > 0)
             {
-                return $"{a.Kind}|{v.ToUpperInvariant()}";
+                return $"{kindGroup}|{v.ToUpperInvariant()}";
             }
         }
-        return a.Kind;
+        return kindGroup;
     }
 
     private static readonly string[] SubjectFacts = ["subject", "name", "member", "user", "threat"];

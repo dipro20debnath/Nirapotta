@@ -97,4 +97,13 @@ public class NotificationPolicyTests
         Assert.Equal(FindingAlerts.MaxRemembered, seen.Count);
         Assert.Equal(FindingAlerts.Key(Scan("x.exe").Findings[0]), seen[^1]);
     }
+
+    [Fact]
+    public void ATaskSeenInTheLogAndInTheScanToastsOnce()
+    {
+        var fromLog = A("suspicious-task", "High", @"\Evil");
+        var fromScan = new AlertDto("finding", "High", Now, new Dictionary<string, string> { ["rule"] = "WIN-003", ["subject"] = @"ScheduledTask: \Evil" }, ++_id);
+        Assert.Equal(NotificationPolicy.SubjectKey(fromLog), NotificationPolicy.SubjectKey(fromScan));
+        Assert.Single(new AlertThrottle().Decide([fromLog, fromScan], Now).Show);
+    }
 }
