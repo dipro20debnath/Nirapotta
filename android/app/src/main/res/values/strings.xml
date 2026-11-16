@@ -137,4 +137,5 @@
     <string name="log_export">Export the log (JSON)</string>
     <string name="log_exported">Log saved</string>
     <string name="log_export_failed">The log could not be saved</string>
+    <string name="privacy_policy_link">Read the full privacy policy</string>
 </resources>

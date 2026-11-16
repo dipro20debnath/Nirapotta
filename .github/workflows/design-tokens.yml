@@ -2,9 +2,9 @@ name: Design tokens and data
 
 on:
   push:
-    paths: ["design/**", "data/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
+    paths: ["design/**", "data/**", "tools/**", "fastlane/**", "docs/PRIVACY_POLICY.md", "android/core/model/**", "windows/src/Nirapotta.Core/Settings/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
   pull_request:
-    paths: ["design/**", "data/**", "tools/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
+    paths: ["design/**", "data/**", "tools/**", "fastlane/**", "docs/PRIVACY_POLICY.md", "android/core/model/**", "windows/src/Nirapotta.Core/Settings/**", "android/core/designsystem/**", "windows/src/Nirapotta.App/Themes/**", ".github/workflows/design-tokens.yml"]
 
 permissions:
   contents: read
@@ -24,6 +24,8 @@ jobs:
         run: python3 tools/check_mfs_data.py
       - name: Detection rules are well-formed
         run: python3 tools/check_rules.py
+      - name: Play listing within limits; privacy policy version matches both apps
+        run: python3 tools/check_store.py
       - name: Feed public key is empty or a P-256 key
         run: |
           key=$(tr -d '[:space:]' < data/feed-public-key.txt)

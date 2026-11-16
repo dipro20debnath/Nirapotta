@@ -1,0 +1,26 @@
+Nirapotta (Bengali for "safety") checks your phone for the tricks scammers in Bangladesh use most, and tells you in plain Bengali or English what to do.
+
+WHAT IT CHECKS
+• Fake money apps: apps named like bKash, Nagad, Rocket, Upay or your bank that did not come from Google Play.
+• Apps that can take over your phone: screen-reading (Accessibility), device admin, reading notifications or SMS, drawing over other apps. Scammers use these to steal PINs and OTPs.
+• Known stalkerware: apps that secretly watch you, from a public list kept by security researchers.
+• Your phone's settings: screen lock, how old the security patch is, USB debugging and developer options, signs of rooting.
+• New apps: every 15 minutes it looks at newly installed or updated apps and warns you about dangerous ones.
+
+HOW IT TALKS TO YOU
+• A 0–100 safety score and the three most urgent problems, each with what happened, why it matters and what to tap.
+• Notifications only for high or critical risks, at most a few at a time. The lock screen never shows what was found.
+• For stalkerware it never names the app in a notification, and it does not tell you to delete it straight away: whoever installed it may notice. It suggests talking to someone you trust first.
+• Simple mode with bigger text.
+
+PRIVACY
+• Everything is checked on the phone. This version has no internet permission at all: your app list and results never leave the phone.
+• No ads, no analytics, no trackers, no account.
+• A tamper-evident log on the phone records scans and your choices; you can export it.
+
+WHAT IT IS NOT
+Nirapotta is not an antivirus and does not remove anything by itself. It works alongside Google Play Protect. It can miss new threats and can be wrong; it says "possible" when it is not sure.
+
+Open source (GPL-3.0): https://github.com/dipro20debnath/Nirapotta
+
+Nirapotta is an independent project and is not affiliated with bKash, Nagad, Rocket, Upay or any bank.

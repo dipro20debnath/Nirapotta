@@ -145,4 +145,6 @@ public partial class MainWindow : FluentWindow
 
     private void OnReviewConsent(object sender, RoutedEventArgs e) =>
         App.SwitchWindow(this, new OnboardingWindow(startStep: 2));
+
+    private void OnPrivacyPolicy(object sender, RoutedEventArgs e) => App.OpenPrivacyPolicy();
 }

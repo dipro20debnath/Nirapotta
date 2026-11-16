@@ -1,0 +1,77 @@
+# রিলিজ: সাইন করা থেকে দোকান পর্যন্ত (দিন ১৩)
+
+চাবিগুলো (Android upload key, Windows কোড-সাইনিং সার্টিফিকেট) **শুধু রক্ষণাবেক্ষণকারীর কাছে** থাকে। Claude বা repo কখনো চাবি দেখে না; CI শুধু GitHub secret থেকে নেয়।
+
+## Android → Google Play
+
+### ১. Upload key (একবারই)
+
+Google Play App Signing-এ আসল "app signing key" Google রাখে; আমরা শুধু একটা **upload key** দিয়ে AAB সাইন করে পাঠাই। Upload key হারালে Play Console থেকে নতুন key নিবন্ধন করা যায় (অ্যাপ হারায় না), কিন্তু ফাঁস হলে সঙ্গে সঙ্গে বদলাতে হবে।
+
+নিজের কম্পিউটারে (JDK-এর `keytool` লাগবে; Android Studio-র সাথে আসে):
+
+```
+keytool -genkeypair -v -keystore nirapotta-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 9125
+```
+
+পাসওয়ার্ড শক্ত দাও, পাসওয়ার্ড ম্যানেজারে রাখো, আর `.jks` ফাইলের একটা কপি অফলাইনে (USB) রাখো।
+
+### ২. GitHub secret (চারটা)
+
+repo → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| নাম | মান |
+|---|---|
+| `NIRAPOTTA_UPLOAD_KEYSTORE_BASE64` | `.jks` ফাইলের base64। Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("nirapotta-upload.jks")) \| Set-Clipboard` |
+| `NIRAPOTTA_UPLOAD_STORE_PASSWORD` | keystore-এর পাসওয়ার্ড |
+| `NIRAPOTTA_UPLOAD_KEY_ALIAS` | `upload` |
+| `NIRAPOTTA_UPLOAD_KEY_PASSWORD` | key-এর পাসওয়ার্ড (keytool আলাদা না চাইলে একই) |
+
+### ৩. AAB বানানো
+
+**Actions → Android release (Play) → Run workflow**। টেস্ট চালিয়ে `bundleRelease` বানায়, যাচাই করে যে AAB debug key দিয়ে নয় বরং upload key দিয়ে সাইন হয়েছে, তারপর artifact `Nirapotta-play-aab-N` দেয় (AAB + R8 mapping; mapping AAB-এর ভেতরেও থাকে, Play নিজে নেয়)। `versionCode` = workflow-এর run নম্বর, তাই প্রতিবার বাড়ে।
+
+নিজের কম্পিউটারে বানাতে চাইলে `android/signing.properties` (gitignored) লেখো:
+
+```
+storeFile=/full/path/nirapotta-upload.jks
+storePassword=...
+keyAlias=upload
+keyPassword=...
+```
+
+তারপর `./gradlew :app:bundleRelease -Pnirapotta.versionCode=2`।
+
+### ৪. আগে ফোনে R8 বিল্ড পরীক্ষা
+
+Release বিল্ডে R8 কোড ছোট করে (৩৬ MB → ~৩ MB)। এতে কখনো কখনো কিছু ভাঙে, যা শুধু চালালে বোঝা যায়। তাই প্রতিটি CI run একটা **`Nirapotta-android-release-test-apk`** দেয়: একই release বিল্ড, debug key দিয়ে সাইন করা, ফোনে সরাসরি ইনস্টল করা যায়। Play-তে পাঠানোর আগে এটা দিয়ে অনবোর্ডিং, স্ক্যান, ডামি bKash ধরা, নোটিফিকেশন আর লগ এক্সপোর্ট একবার চালিয়ে দেখো। (debug APK থাকলে আগে মুছতে হবে, কারণ দুটোর সই আলাদা।)
+
+### ৫. Play Console
+
+প্রথমবার দরকার: অ্যাকাউন্ট (personal, $25, পরিচয় যাচাই), অ্যাপ তৈরি (নাম, ভাষা বাংলা, ফ্রি), তারপর **Policy → App content**-এর সব ফর্ম ([PLAY_DECLARATIONS.md](PLAY_DECLARATIONS.md)), দোকানের লেখা (`fastlane/metadata/android/`), স্ক্রিনশট, আর **Testing → Closed testing**-এ AAB। ১৩ নভেম্বর ২০২৩-এর পরে খোলা personal অ্যাকাউন্টে production-এ যেতে আগে অন্তত ১২ জন টেস্টারকে টানা ১৪ দিন closed test-এ রাখতে হয় (পরিকল্পনার দিন ১৬)।
+
+প্যাকেজ নাম `io.github.dipro20debnath.nirapotta`: প্রথম আপলোডের পরে আর বদলানো যায় না।
+
+## Windows → GitHub release
+
+### ১. সার্টিফিকেট
+
+Certum **Open Source Code Signing in the Cloud** (shop.certum.eu; লেখার সময় দাম €৪৯ net, কেনার আগে দোকানে দেখে নাও)। CA/B Forum-এর নিয়মে চাবি হার্ডওয়্যারে (HSM) থাকে; Certum-এর ক্ষেত্রে ক্লাউডে, **SimplySign** মোবাইল অ্যাপ আর **SimplySign Desktop** দিয়ে ব্যবহার করা হয়। ওপেন-সোর্স সার্টিফিকেটে পরিচয় যাচাই লাগে (পরিচয়পত্র, প্রজেক্টের লিংক); কয়েক দিন লাগতে পারে। Certum জানিয়েছে মার্চ ২০২৬ থেকে code-signing সার্টিফিকেটের মেয়াদ ছোট হয়েছে, তাই প্রতি বছরের মতো নবায়ন ধরে রাখো।
+
+সৎভাবে: সই করলে "Unknown publisher"-এর জায়গায় নাম দেখাবে আর আমাদের নিজেদের যাচাই (WinVerifyTrust) "Valid" বলবে। কিন্তু **SmartScreen-এর সতর্কতা সঙ্গে সঙ্গে যায় না**; Microsoft সার্টিফিকেট আর ফাইলের "সুনাম" জমা হলে ধীরে ধীরে কমে।
+
+### ২. সই করা (নিজের কম্পিউটারে)
+
+1. Windows SDK-এর signing tools বসাও (signtool)।
+2. SimplySign Desktop চালু করে লগইন করো (মোবাইলের কোড দিয়ে); সার্টিফিকেট তখন `Cert:\CurrentUser\My`-তে দেখা যায়।
+3. CI-এর `Nirapotta-windows-x64` zip নামিয়ে খোলো, তারপর:
+
+```
+powershell -ExecutionPolicy Bypass -File windows\release\Sign-Nirapotta.ps1 -Folder <খোলা-ফোল্ডার> -Thumbprint <সার্টিফিকেটের thumbprint>
+```
+
+স্ক্রিপ্টটা দুটো exe আর তিনটা PowerShell স্ক্রিপ্ট সাইন করে (SHA-256, `time.certum.pl` timestamp), প্রতিটা যাচাই করে, শেষে `SHA256SUMS.txt` লেখে। Timestamp থাকায় সার্টিফিকেটের মেয়াদ শেষ হলেও পুরনো সই বৈধ থাকে।
+
+4. ফোল্ডার zip করে GitHub release-এ দাও। CI-এর zip-এও (সই ছাড়া) `SHA256SUMS.txt` থাকে; যে কেউ `sha256sum -c SHA256SUMS.txt` দিয়ে মেলাতে পারে।
+
+CI নিজে সই করে না: SimplySign প্রতিবার মোবাইলের কোড চায়, আর চাবির নিয়ন্ত্রণ রক্ষণাবেক্ষণকারীর হাতে থাকাই নিরাপদ।

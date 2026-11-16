@@ -135,6 +135,7 @@
     <sys:String x:Key="Log_ExportFailed">The log could not be read: is the service running?</sys:String>
     <sys:String x:Key="Log_ExportedIntact">Saved {0} events. The chain is intact ✓</sys:String>
     <sys:String x:Key="Log_ExportedBroken">Saved {0} events. ✕ The chain is broken: some entries were changed or removed.</sys:String>
+    <sys:String x:Key="PrivacyPolicy_Link">Read the full privacy policy</sys:String>
     <sys:String x:Key="Alert_Unknown">unknown</sys:String>
     <sys:String x:Key="Alert_suspicious-service_Title">Suspicious new service</sys:String>
     <sys:String x:Key="Alert_suspicious-service">A service ‘{0}’ was installed that runs from a suspicious place: {1}. Services run as SYSTEM. If you did not install it, stop it in services.msc and run a Defender full scan.</sys:String>

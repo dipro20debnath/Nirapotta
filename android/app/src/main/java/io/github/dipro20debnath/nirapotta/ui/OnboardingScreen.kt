@@ -1,5 +1,10 @@
 package io.github.dipro20debnath.nirapotta.ui
 
+import io.github.dipro20debnath.nirapotta.core.model.PRIVACY_POLICY_URL
+import androidx.core.net.toUri
+import androidx.compose.ui.platform.LocalContext
+import android.content.Intent
+import android.content.ActivityNotFoundException
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -176,6 +181,20 @@ private fun ConsentStep() {
         Bullet("✕", stringResource(item))
     }
     Text(stringResource(R.string.onb_on_device), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    PrivacyPolicyLink()
+}
+
+/** Opens the full privacy policy in the browser (the app itself needs no internet permission for this). */
+@Composable
+fun PrivacyPolicyLink() {
+    val context = LocalContext.current
+    TextButton(onClick = {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, PRIVACY_POLICY_URL.toUri()))
+        } catch (_: ActivityNotFoundException) {
+            // No browser installed: nothing to open.
+        }
+    }) { Text(stringResource(R.string.privacy_policy_link)) }
 }
 
 @Composable

@@ -1,7 +1,7 @@
 # নিরাপত্তা (Nirapotta): প্রাইভেসি পলিসি
 
 **খসড়া। প্রকাশের আগে আইনজীবী দিয়ে যাচাই করাতে হবে।**
-সংস্করণ: `2026-11-15` (অ্যাপের `PRIVACY_POLICY_VERSION`-এর সাথে মিলতে হবে। এই পাতায় এমন বদল হলে যা ব্যবহারকারীর আবার জানা দরকার, সংস্করণ বাড়াতে হবে; তখন অ্যাপ আবার সম্মতি চাইবে।)
+সংস্করণ: `2026-11-16` (অ্যাপের `PRIVACY_POLICY_VERSION`-এর সাথে মিলতে হবে। এই পাতায় এমন বদল হলে যা ব্যবহারকারীর আবার জানা দরকার, সংস্করণ বাড়াতে হবে; তখন অ্যাপ আবার সম্মতি চাইবে।)
 
 > **এক লাইনে:** নিরাপত্তা আপনার ফোন বা কম্পিউটারের নিরাপত্তা সেটিং ও অ্যাপগুলো সেখানেই যাচাই করে। আপনার অ্যাপের তালিকা, ফলাফল বা ব্যক্তিগত তথ্য আমরা কোথাও পাঠাই না, বিক্রি করি না, আর আমাদের কোনো সার্ভারও নেই।
 
@@ -21,6 +21,7 @@
 | ফোনের সেটিং: স্ক্রিন লক আছে কি না, নিরাপত্তা প্যাচের তারিখ, ডেভেলপার অপশন/USB ডিবাগিং চালু কি না | দুর্বল সেটিং দেখিয়ে ঠিক করতে সাহায্য করা | শুধু ফোনে |
 | আপনি যে লিংক, মেসেজ বা QR কোড নিজে যাচাই করতে দেন | সেটি প্রতারণা কি না বলা | শুধু ফোনে (নিচে ৩ দেখুন) |
 | আপনার পছন্দ: ভাষা, সহজ মোড, সম্মতির সিদ্ধান্ত ও তার সময় | অ্যাপ আপনার মতো চালানো | শুধু ফোনে |
+| ঘটনার লগ: কখন স্ক্যান হয়েছে (স্কোর, নিয়মের id), কোন অ্যাপে সতর্কতা দেখানো হয়েছে (প্যাকেজ নাম), কখন সম্মতি দিয়েছেন বা তুলে নিয়েছেন | পরে দেখা যায় কী ঘটেছিল; কেউ লগ বদলালে ধরা পড়ে (হ্যাশ-চেইন) | শুধু ফোনে; আপনি নিজে এক্সপোর্ট না করলে কোথাও যায় না |
 
 ### Windows
 
@@ -28,15 +29,24 @@
 |---|---|---|
 | Windows Defender, Firewall, Windows Update, BitLocker, UAC-এর অবস্থা | নিরাপত্তা দুর্বলতা দেখানো | শুধু কম্পিউটারে |
 | কম্পিউটার চালু হলে কোন প্রোগ্রাম, সার্ভিস ও নির্ধারিত কাজ চলে | অচেনা বা সন্দেহজনক প্রোগ্রাম ধরা | শুধু কম্পিউটারে |
-| Windows নিরাপত্তা লগের নির্দিষ্ট ইভেন্ট: ব্যর্থ লগইন, নতুন অ্যাকাউন্ট, নতুন সার্ভিস, Defender-এর সতর্কতা, নতুন USB ডিভাইস | অনুপ্রবেশের চেষ্টা জানানো | শুধু কম্পিউটারে, `C:\ProgramData\Nirapotta`-তে; শুধু Administrators খুলতে পারে |
+| এখন চলা প্রোগ্রামের পথ, ফাইলের SHA-256 আর ডিজিটাল সাইন (Windows ফোল্ডারের বাইরের প্রোগ্রাম) | সাইনহীন, বদলানো বা পরিচিত ম্যালওয়্যার ধরা | শুধু কম্পিউটারে |
+| Windows নিরাপত্তা লগের নির্দিষ্ট ইভেন্ট: ব্যর্থ লগইন (অ্যাকাউন্টের নাম আর কোথা থেকে), নতুন অ্যাকাউন্ট, Administrator বানানো, নতুন সার্ভিস ও নির্ধারিত কাজ, Defender-এর সতর্কতা | অনুপ্রবেশের চেষ্টা জানানো | শুধু কম্পিউটারে, `C:\ProgramData\Nirapotta`-তে; শুধু Administrators খুলতে পারে। পাইপ দিয়ে এই কম্পিউটারে লগইন করা ব্যবহারকারীরা সতর্কতা আর লগ দেখতে পারেন |
+| নিজের লগের চেকপয়েন্ট (শুধু ক্রমিক নম্বর আর হ্যাশ, কোনো ব্যক্তিগত তথ্য নয়) | কেউ লগ মুছলে ধরা | Windows-এর Application ইভেন্ট লগে |
 
 ## ৩. যা ডিভাইসের বাইরে যায়
 
-এখনকার সংস্করণ (০.১) **কিছুই** বাইরে পাঠায় না; Android অ্যাপের ইন্টারনেট পারমিশনই নেই। নিচের ফিচারগুলো এলে এই পাতা হালনাগাদ হবে, আর প্রতিটি কাজের আগে অ্যাপ জানাবে:
+**Android (০.১):** কিছুই বাইরে পাঠায় না; অ্যাপের ইন্টারনেট পারমিশনই নেই।
+
+**Windows (০.১):** আপনার কোনো তথ্য পাঠায় না। শুধু একটা কাজে ইন্টারনেটে যায়:
+
+| কাজ | কী পাঠানো হয় | কার কাছে | যা পাঠানো হয় না |
+|---|---|---|---|
+| থ্রেট ফিড ডাউনলোড (১২ ঘণ্টায় একবার, ফিড চালু থাকলে) | কিছু না; শুধু একটা সাইন করা ফাইলের সাধারণ HTTPS ডাউনলোড | GitHub (যেকোনো ডাউনলোডের মতো আপনার IP ঠিকানা দেখতে পায়) | অ্যাপ বা প্রোগ্রামের তালিকা, হ্যাশ, ফলাফল, লগ |
+
+নিচের ফিচারগুলো এলে এই পাতা হালনাগাদ হবে, আর প্রতিটি কাজের আগে অ্যাপ জানাবে:
 
 | ফিচার (পরিকল্পিত) | কী পাঠানো হবে | কার কাছে | যা পাঠানো হবে না |
 |---|---|---|---|
-| থ্রেট ফিড হালনাগাদ (দিন ১০) | কিছু না; শুধু একটি সাইন করা ফাইল ডাউনলোড | GitHub (ডাউনলোডের সময় আপনার IP ঠিকানা দেখতে পায়) | অ্যাপ তালিকা, ফলাফল |
 | লিংক যাচাই (দিন ১৭) | লিংকের হ্যাশের প্রথম কয়েকটি বাইট, পুরো লিংক নয় | Google Safe Browsing | পুরো লিংক, আপনি কে |
 | পাসওয়ার্ড ফাঁস যাচাই (দিন ২২) | পাসওয়ার্ডের SHA-1 হ্যাশের প্রথম ৫টি অক্ষর (k-anonymity) | Have I Been Pwned | পাসওয়ার্ড, পুরো হ্যাশ, ইমেইল |
 
@@ -48,7 +58,9 @@
 
 ## ৫. কতদিন রাখা হয়
 
-সব তথ্য আপনার ডিভাইসে থাকে, যতক্ষণ অ্যাপ ইনস্টল থাকে। Android-এ অ্যাপ মুছলে সব মুছে যায়; Google ব্যাকআপ বা নতুন ফোনে কপিতেও যায় না। Windows-এ আনইনস্টল করার সময় `-RemoveData` দিলে রেকর্ড করা ইভেন্টও মুছে যায়।
+সব তথ্য আপনার ডিভাইসে থাকে, যতক্ষণ অ্যাপ ইনস্টল থাকে। Android-এ অ্যাপ মুছলে সব মুছে যায়, ঘটনার লগসহ; Google ব্যাকআপ বা নতুন ফোনে কপিতেও যায় না। Windows-এ আনইনস্টল করার সময় `-RemoveData` দিলে রেকর্ড করা ইভেন্টও মুছে যায় (Application লগে লেখা চেকপয়েন্টগুলো Windows-এর নিজের নিয়মে থাকে)।
+
+**লগ এক্সপোর্ট:** দুই অ্যাপেই আপনি চাইলে লগ একটা JSON ফাইলে রাখতে পারেন। ফাইলটা কোথায় যাবে, আপনি ঠিক করেন; Windows-এর ফাইলে অ্যাকাউন্টের নাম আর ব্যর্থ লগইনের উৎস ঠিকানা থাকতে পারে, তাই কাউকে পাঠানোর আগে ভাবুন।
 
 ## ৬. আপনার অধিকার
 
@@ -66,4 +78,4 @@
 
 ## English summary
 
-Nirapotta checks your device's security settings and installed apps **on the device**. Version 0.1 sends nothing off the device (the Android app has no internet permission). Planned online features send only the minimum: a signed threat-feed download from GitHub, hash prefixes to Google Safe Browsing for link checks, and the first 5 characters of a SHA-1 hash to Have I Been Pwned for password checks. No ads, analytics, crash reporting or trackers. We never read messages, calls, contacts, photos, files, browsing history, passwords or keystrokes. Data stays on the device until you uninstall. Contact: **[to be added before publishing]**.
+Nirapotta checks your device's security settings and installed apps **on the device**. The Android app (0.1) sends nothing off the device: it has no internet permission. The Windows app sends none of your data; when the threat feed is on it downloads a signed file from GitHub every 12 hours (GitHub sees your IP address, as with any download). Both keep a tamper-evident event log on the device, which you can export yourself. Planned online features send only the minimum: a signed threat-feed download from GitHub, hash prefixes to Google Safe Browsing for link checks, and the first 5 characters of a SHA-1 hash to Have I Been Pwned for password checks. No ads, analytics, crash reporting or trackers. We never read messages, calls, contacts, photos, files, browsing history, passwords or keystrokes. Data stays on the device until you uninstall. Contact: **[to be added before publishing]**.

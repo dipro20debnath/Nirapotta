@@ -34,6 +34,12 @@ jobs:
           dotnet publish src/Nirapotta.Service @common -o ../dist/Nirapotta/service
           Copy-Item installer/* ../dist/Nirapotta/
           Copy-Item ../LICENSE ../dist/Nirapotta/LICENSE.txt
+          # Same format as windows/release/Sign-Nirapotta.ps1 (checkable with sha256sum -c).
+          $root = (Resolve-Path ../dist/Nirapotta).Path
+          Get-ChildItem $root -Recurse -File | Sort-Object FullName | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLowerInvariant(), $_.FullName.Substring($root.Length + 1).Replace('\', '/')
+          } | Set-Content -Path (Join-Path $root 'SHA256SUMS.txt') -Encoding ascii
+          Get-Content (Join-Path $root 'SHA256SUMS.txt')
 
       # Smoke test on a real Windows machine: install, check service + pipe + ACL, start the UI, uninstall.
       - name: Install (Windows PowerShell 5.1, as users will)

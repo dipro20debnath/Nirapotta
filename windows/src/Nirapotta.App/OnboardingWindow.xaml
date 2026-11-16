@@ -57,6 +57,7 @@
                     <TextBlock Text="{DynamicResource Onb_WeDont_1}" Margin="0,6,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{DynamicResource Onb_WeDont_2}" Margin="0,6,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{DynamicResource Onb_OnDevice}" Margin="0,16,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                    <ui:Button Content="{DynamicResource PrivacyPolicy_Link}" Appearance="Transparent" Padding="0,4" Margin="0,8,0,0" Click="OnPrivacyPolicy" />
                 </StackPanel>
             </Grid>
         </ScrollViewer>

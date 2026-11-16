@@ -8,7 +8,7 @@ public class StringTableTests
 {
     private static readonly string[] TrayKeys =
         ["Tray_Tooltip", "Tray_TooltipAlerts", "Tray_Open", "Tray_Exit", "Tray_Hint_Title", "Tray_Hint", "Toast_Many_Title", "Toast_Held",
-         "Log_Export", "Log_Exporting", "Log_ExportFailed", "Log_ExportedIntact", "Log_ExportedBroken"];
+         "Log_Export", "Log_Exporting", "Log_ExportFailed", "Log_ExportedIntact", "Log_ExportedBroken", "PrivacyPolicy_Link"];
 
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 

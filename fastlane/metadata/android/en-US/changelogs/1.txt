@@ -1,0 +1,1 @@
+First test release: fake money-app detection, dangerous-permission audit, stalkerware check, phone settings check, new-app alerts, tamper-evident log.

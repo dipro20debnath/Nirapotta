@@ -26,12 +26,22 @@ jobs:
         run: ./gradlew --no-daemon test lintDebug :app:assembleDebug :testapp:assembleDebug
       - name: Android's log export checks out with the Python reference checker
         run: python3 ../tools/event_chain.py verify core/model/build/event-export-sample.json
-      - name: Name the APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Nirapotta-debug-${GITHUB_SHA::7}.apk"
+      # Day 13: the shrunk (R8) release build, signed with the debug key so it can be tried on a
+      # phone. R8 problems only show at run time, so this is the build to test before Play.
+      - name: Release build (R8) for testing
+        run: ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease -Pnirapotta.testRelease=true
+      - name: Name the APKs
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Nirapotta-debug-${GITHUB_SHA::7}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "app/build/outputs/apk/release/Nirapotta-release-test-${GITHUB_SHA::7}.apk"
       - uses: actions/upload-artifact@v7
         with:
           name: Nirapotta-android-debug-apk
           path: android/app/build/outputs/apk/debug/Nirapotta-debug-*.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nirapotta-android-release-test-apk
+          path: android/app/build/outputs/apk/release/Nirapotta-release-test-*.apk
       # Harmless bKash-named app for testing the fake-MFS detector; see docs/RUNNING.md.
       - uses: actions/upload-artifact@v7
         with:

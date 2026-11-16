@@ -135,6 +135,7 @@
     <sys:String x:Key="Log_ExportFailed">লগ পড়া গেল না: সার্ভিস কি চলছে?</sys:String>
     <sys:String x:Key="Log_ExportedIntact">{0}টি ঘটনা সংরক্ষিত। চেইন অক্ষত ✓</sys:String>
     <sys:String x:Key="Log_ExportedBroken">{0}টি ঘটনা সংরক্ষিত। ✕ চেইন ভাঙা: কিছু ঘটনা বদলানো বা মোছা হয়েছে।</sys:String>
+    <sys:String x:Key="PrivacyPolicy_Link">পুরো প্রাইভেসি পলিসি পড়ুন</sys:String>
     <sys:String x:Key="Alert_Unknown">অজানা</sys:String>
     <sys:String x:Key="Alert_suspicious-service_Title">সন্দেহজনক নতুন সার্ভিস</sys:String>
     <sys:String x:Key="Alert_suspicious-service">‘{0}’ নামে একটি সার্ভিস ইনস্টল হয়েছে, যা সন্দেহজনক জায়গা থেকে চলে: {1}। সার্ভিস SYSTEM ক্ষমতায় চলে। আপনি না বসিয়ে থাকলে services.msc থেকে বন্ধ করে Defender-এর Full scan চালান।</sys:String>

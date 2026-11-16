@@ -80,6 +80,19 @@ public partial class App : Application
 
     private void ExitApp() => Shutdown();
 
+    /// <summary>Opens the full privacy policy in the default browser.</summary>
+    public static void OpenPrivacyPolicy()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(PrivacyPolicy.Url) { UseShellExecute = true });
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // No browser registered.
+        }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         _tray?.Dispose();

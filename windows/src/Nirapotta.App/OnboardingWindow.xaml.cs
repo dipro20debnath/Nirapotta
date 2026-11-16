@@ -60,4 +60,6 @@ public partial class OnboardingWindow : FluentWindow
         App.Current.UpdateSettings(_draft with { OnboardingDone = true, Consent = consent });
         App.SwitchWindow(this, new MainWindow());
     }
+
+    private void OnPrivacyPolicy(object sender, RoutedEventArgs e) => App.OpenPrivacyPolicy();
 }
