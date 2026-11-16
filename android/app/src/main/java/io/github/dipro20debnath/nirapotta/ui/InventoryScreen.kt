@@ -23,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -75,8 +76,8 @@ private val SOURCE_ORDER = listOf(
 
 /** 0 = most worrying. Fake MFS apps and stalkerware, then outside-Play apps holding powerful abilities, then the rest. */
 private fun concern(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null): Int {
-    val outside = app.source == InstallSource.Sideloaded || app.source == InstallSource.Unknown
-    val powerful = app.grantedCapabilities.isNotEmpty()
+    val outside = app.listSource == InstallSource.Sideloaded || app.listSource == InstallSource.Unknown
+    val powerful = app.capabilityConcern
     return when {
         mfs != null -> 0
         match?.isStalkerware == true -> 0
@@ -84,7 +85,7 @@ private fun concern(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null):
         outside && powerful -> 2
         outside -> 3
         powerful -> 4
-        else -> 5 + SOURCE_ORDER.indexOf(app.source)
+        else -> 5 + SOURCE_ORDER.indexOf(app.listSource)
     }
 }
 
@@ -124,11 +125,11 @@ private fun Scanning() {
 private fun AppList(done: InventoryState.Done, onSelect: (InstalledApp) -> Unit, onRescan: () -> Unit) {
     var showSystem by rememberSaveable { mutableStateOf(false) }
     var onlyPowerful by rememberSaveable { mutableStateOf(false) }
-    val counts = done.apps.groupingBy { it.source }.eachCount()
-    val powerfulCount = done.apps.count { it.grantedCapabilities.isNotEmpty() && it.source != InstallSource.PreInstalled }
+    val counts = done.apps.groupingBy { it.listSource }.eachCount()
+    val powerfulCount = done.apps.count { it.capabilityConcern }
     val stalkerCount = done.iocMatches.values.count { it.isStalkerware }
     val visible = done.apps
-        .filter { showSystem || it.source != InstallSource.PreInstalled || done.iocMatches.containsKey(it.packageName) }
+        .filter { showSystem || !it.cameWithPhone || done.iocMatches.containsKey(it.packageName) || done.mfsMatches.containsKey(it.packageName) }
         .filter { !onlyPowerful || it.grantedCapabilities.isNotEmpty() || done.iocMatches.containsKey(it.packageName) || done.mfsMatches.containsKey(it.packageName) }
         .sortedWith(compareBy({ concern(it, done.iocMatches[it.packageName], done.mfsMatches[it.packageName]) }, { it.label.lowercase() }))
 
@@ -212,7 +213,9 @@ private fun AppRow(app: InstalledApp, match: IocMatch?, mfs: MfsMatch?, onClick:
                 app.grantedCapabilities.sortedBy { it.ordinal }.forEach { add(capabilityName(it)) }
             }
             if (tags.isNotEmpty()) {
-                Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = color)
+                // Abilities of firmware apps are listed, but not in the warning colour.
+                val worrying = mfs != null || match != null || app.capabilityConcern
+                Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = if (worrying) color else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Text("›", style = MaterialTheme.typography.titleMedium)
@@ -277,7 +280,7 @@ private fun FakeMfsCard(m: MfsMatch) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             m.reference.packageName?.let { official ->
-                OutlinedButton(onClick = {
+                Button(onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, "market://details?id=$official".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.mfs_open_official, m.reference.name)) }
             }
@@ -370,8 +373,10 @@ private fun sourceName(source: InstallSource): String = stringResource(
 @Composable
 private fun sourceLine(app: InstalledApp): String {
     val pm = LocalContext.current.packageManager
-    val base = when (app.source) {
-        InstallSource.OtherStore -> InstallSource.KNOWN_STORES[app.installer] ?: sourceName(app.source)
+    val base = when {
+        app.cameWithPhone && app.source == InstallSource.PlayStore -> stringResource(R.string.src_preinstalled_updated)
+        app.cameWithPhone -> sourceName(InstallSource.PreInstalled)
+        app.source == InstallSource.OtherStore -> InstallSource.KNOWN_STORES[app.installer] ?: sourceName(app.source)
         else -> sourceName(app.source)
     }
     val viaPackage = when {

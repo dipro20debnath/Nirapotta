@@ -50,6 +50,7 @@
     <string name="src_other_store">Other app store</string>
     <string name="src_preinstalled">Came with the phone</string>
     <string name="src_sideloaded">Outside Play Store</string>
+    <string name="src_preinstalled_updated">Came with the phone · updated from Play Store</string>
     <string name="src_unknown">Source unknown</string>
     <plurals name="inv_total">
         <item quantity="one">%1$d app on this phone</item>

@@ -29,6 +29,22 @@ data class InstalledApp(
     val grantedCapabilities: Set<Capability> get() = capabilities.filter { it.granted }.map { it.capability }.toSet()
 
     val source: InstallSource get() = InstallSource.classify(isSystem, installer, initiator)
+
+    /**
+     * Part of the phone's firmware, even if Google Play has updated it since. Android lets
+     * only an update signed with the same key replace a firmware app, so its identity holds.
+     */
+    val cameWithPhone: Boolean get() = isSystem
+
+    /** For lists and counts: a firmware app stays "came with the phone" after a Play update. */
+    val listSource: InstallSource get() = if (cameWithPhone) InstallSource.PreInstalled else source
+
+    /**
+     * Powerful abilities worth a "!": only on apps someone installed. Firmware apps such as
+     * Google Play Protect or Android Auto need these abilities to work, and warning about
+     * them taught people to ignore warnings (seen on a real phone, day 14).
+     */
+    val capabilityConcern: Boolean get() = !cameWithPhone && grantedCapabilities.isNotEmpty()
 }
 
 enum class InstallSource {

@@ -50,6 +50,7 @@
     <string name="src_other_store">অন্য অ্যাপ স্টোর</string>
     <string name="src_preinstalled">ফোনের সাথে এসেছে</string>
     <string name="src_sideloaded">Play Store-এর বাইরে থেকে</string>
+    <string name="src_preinstalled_updated">ফোনের সাথে এসেছে · Play Store থেকে আপডেট</string>
     <string name="src_unknown">উৎস জানা নেই</string>
     <plurals name="inv_total">
         <item quantity="one">এই ফোনে %1$dটি অ্যাপ</item>
