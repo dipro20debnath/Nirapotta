@@ -1,5 +1,5 @@
-// Local persistence. Day 3: user settings and consent (DataStore).
-// Day 12 adds the Room + SQLCipher event log here.
+// Local persistence: user settings and consent (DataStore, day 3) and the hash-chained
+// event log (a JSON-lines file in app-private storage, day 12; docs/DECISIONS.md 020).
 plugins {
     alias(libs.plugins.android.library)
 }
@@ -21,6 +21,7 @@ android {
 dependencies {
     api(project(":core:model"))
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

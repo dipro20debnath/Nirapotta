@@ -91,6 +91,12 @@
                 <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Text="{DynamicResource Home_ServiceChecking}" />
 
+                <!-- Day 12: the hash-chained log, saved as JSON anyone can check (tools/event_chain.py). -->
+                <ui:Button x:Name="ExportButton" Content="{DynamicResource Log_Export}" Appearance="Transparent" Margin="0,8,0,0"
+                           Padding="0,4" Click="OnExportLog" />
+                <TextBlock x:Name="ExportMessage" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+
                 <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
                            Text="{DynamicResource Home_NotAntivirus}" />
             </StackPanel>

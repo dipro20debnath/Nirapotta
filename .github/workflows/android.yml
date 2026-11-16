@@ -2,9 +2,9 @@ name: Android
 
 on:
   push:
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "data/rules/**", "data/schemas/**", "data/*.json", "tools/event_chain.py", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", ".github/workflows/android.yml"]
+    paths: ["android/**", "data/rules/**", "data/schemas/**", "data/*.json", "tools/event_chain.py", ".github/workflows/android.yml"]
 
 permissions:
   contents: read
@@ -24,6 +24,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests, lint, debug APK
         run: ./gradlew --no-daemon test lintDebug :app:assembleDebug :testapp:assembleDebug
+      - name: Android's log export checks out with the Python reference checker
+        run: python3 ../tools/event_chain.py verify core/model/build/event-export-sample.json
       - name: Name the APK
         run: cp app/build/outputs/apk/debug/app-debug.apk "app/build/outputs/apk/debug/Nirapotta-debug-${GITHUB_SHA::7}.apk"
       - uses: actions/upload-artifact@v7

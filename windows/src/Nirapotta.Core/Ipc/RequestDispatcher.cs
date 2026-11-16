@@ -15,6 +15,12 @@ public sealed class RequestDispatcher(IServiceBackend backend)
         return new PipeResponse(true, Checks: scan.Checks, Assessment: scan.Assessment);
     }
 
+    private async Task<PipeResponse> EventsAsync(long after, CancellationToken ct)
+    {
+        var (events, chain) = await backend.GetEventsAsync(after, withCheck: after == 0, ct).ConfigureAwait(false);
+        return new PipeResponse(true, Events: events, Chain: chain);
+    }
+
     public async Task<PipeResponse> DispatchAsync(ReadOnlyMemory<byte> raw, CancellationToken ct)
     {
         PipeRequest? request;
@@ -46,6 +52,8 @@ public sealed class RequestDispatcher(IServiceBackend backend)
             Commands.GetStatus => new PipeResponse(true, Status: await backend.GetStatusAsync(ct).ConfigureAwait(false)),
             Commands.GetSecurityChecks => await ScanAsync(ct).ConfigureAwait(false),
             Commands.GetAlerts => new PipeResponse(true, Alerts: await backend.GetAlertsAsync(ct).ConfigureAwait(false)),
+            Commands.GetEvents when request.After < 0 => PipeResponse.Fail("malformed-request"),
+            Commands.GetEvents => await EventsAsync(request.After, ct).ConfigureAwait(false),
             _ => PipeResponse.Fail("unknown-command"),
         };
     }

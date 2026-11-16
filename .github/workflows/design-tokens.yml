@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - name: Install cryptography (feed tool tests)
-        run: python3 -m pip install --quiet cryptography
+      - name: Install cryptography and jsonschema (feed and event-log tests)
+        run: python3 -m pip install --quiet cryptography jsonschema
       - name: Unit tests
         run: python3 -m unittest discover -s tools -v
       - name: Generated files match design-tokens.json and pass WCAG AA

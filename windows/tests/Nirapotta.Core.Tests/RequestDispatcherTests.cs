@@ -49,4 +49,19 @@ public class RequestDispatcherTests
         Assert.False(response.Ok);
         Assert.Equal(error, response.Error);
     }
+
+    [Fact]
+    public async Task GetEventsReturnsAPageAndTheChainCheckOnTheFirstPage()
+    {
+        var d = new RequestDispatcher(new FakeBackend(new ServiceStatus("t", DateTimeOffset.UnixEpoch, 1)));
+        var first = await d.DispatchAsync(System.Text.Encoding.UTF8.GetBytes("""{"version":1,"command":"get-events"}"""), CancellationToken.None);
+        Assert.True(first.Ok);
+        Assert.Single(first.Events!);
+        Assert.True(first.Chain!.Ok);
+        var next = await d.DispatchAsync(System.Text.Encoding.UTF8.GetBytes("""{"version":1,"command":"get-events","after":1}"""), CancellationToken.None);
+        Assert.Empty(next.Events!);
+        Assert.Null(next.Chain);
+        var bad = await d.DispatchAsync(System.Text.Encoding.UTF8.GetBytes("""{"version":1,"command":"get-events","after":-5}"""), CancellationToken.None);
+        Assert.False(bad.Ok);
+    }
 }

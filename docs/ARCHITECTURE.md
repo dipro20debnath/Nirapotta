@@ -9,7 +9,7 @@ flowchart TD
   ds --> model
   app --> scanner[":core:scanner<br/>অ্যাপ ইনভেন্টরি, ইনস্টলার সোর্স, সার্ট হ্যাশ"]
   app --> rules[":core:rules<br/>রিস্ক ইঞ্জিন: data/rules/android.json → স্কোর"]
-  app --> data[":core:data<br/>সেটিং ও সম্মতি (DataStore)<br/>দিন ১২: Room + SQLCipher লগ"]
+  app --> data[":core:data<br/>সেটিং ও সম্মতি (DataStore)<br/>হ্যাশ-চেইনড ইভেন্ট লগ"]
   data --> model
   scanner -.-> model
   rules -.-> model
@@ -21,7 +21,7 @@ flowchart TD
 | `:core:designsystem` | Android library | রঙ/মাপ `design-tokens.json` থেকে জেনারেট হয়; সব স্ক্রিন এক চেহারা পায় |
 | `:core:scanner` | Android library | PackageManager থেকে অ্যাপ তালিকা, উৎস (`getInstallSourceInfo`), সাইনিং সার্টের SHA-256; উৎসের শ্রেণিবিভাগ (`InstallSource.classify`) `:core:model`-এ, JVM-এ টেস্ট হয় |
 | `:core:rules` | Kotlin JVM | নিয়ম ফাইল পড়ে (kotlinx.serialization) প্রতিটি অ্যাপে নিয়ম মেলায়, ০–১০০ স্কোর বানায়; আসল নিয়ম ফাইল দিয়েই টেস্ট হয় |
-| `:core:data` | Android library | ফোনের ভেতরে সংরক্ষণ: দিন ৩ থেকে ভাষা, সহজ মোড, সম্মতি; দিন ১২ থেকে ইভেন্ট লগ |
+| `:core:data` | Android library | ফোনের ভেতরে সংরক্ষণ: দিন ৩ থেকে ভাষা, সহজ মোড, সম্মতি; দিন ১২ থেকে হ্যাশ-চেইনড ইভেন্ট লগ (docs/EVENT_LOG.md) |
 | `:app` | Android app | শুধু UI জোড়া লাগায়; ব্যবসায়িক যুক্তি এখানে নয় |
 
 ড্যাশ লাইনের মডিউলগুলো যেদিন প্রথম আসল কোড পাবে, সেদিন তৈরি হবে। ফাঁকা মডিউল আগে থেকে রাখা হয় না।

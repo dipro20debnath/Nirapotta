@@ -127,6 +127,13 @@
     <sys:String x:Key="Tray_Hint">জানালা বন্ধ করলেও Nirapotta এখানে নোটিফিকেশন এলাকায় থাকে, যাতে নতুন বিপদের খবর দিতে পারে। পুরো বন্ধ করতে এই আইকনে ডান-ক্লিক → বন্ধ করুন।</sys:String>
     <sys:String x:Key="Toast_Many_Title">{0}টি নতুন নিরাপত্তা সতর্কতা</sys:String>
     <sys:String x:Key="Toast_Held">আরও {0}টি অ্যাপে দেখুন।</sys:String>
+    <sys:String x:Key="Alert_log-tampered_Title">নিরাপত্তার লগ বদলানো হয়েছে</sys:String>
+    <sys:String x:Key="Alert_log-tampered">কেউ Nirapotta-র লগ থেকে কিছু মুছেছে বা বদলেছে ({0} নম্বর ঘটনা থেকে)। কেউ হয়তো নিজের কাজের চিহ্ন মুছতে চেয়েছে। এই কম্পিউটারে আর কে Administrator, দেখে নিন; কিছু সন্দেহজনক হলে পাসওয়ার্ড বদলান।</sys:String>
+    <sys:String x:Key="Log_Export">লগ এক্সপোর্ট করুন (JSON)</sys:String>
+    <sys:String x:Key="Log_Exporting">লগ পড়া হচ্ছে…</sys:String>
+    <sys:String x:Key="Log_ExportFailed">লগ পড়া গেল না: সার্ভিস কি চলছে?</sys:String>
+    <sys:String x:Key="Log_ExportedIntact">{0}টি ঘটনা সংরক্ষিত। চেইন অক্ষত ✓</sys:String>
+    <sys:String x:Key="Log_ExportedBroken">{0}টি ঘটনা সংরক্ষিত। ✕ চেইন ভাঙা: কিছু ঘটনা বদলানো বা মোছা হয়েছে।</sys:String>
     <sys:String x:Key="Alert_Unknown">অজানা</sys:String>
     <sys:String x:Key="Alert_suspicious-service_Title">সন্দেহজনক নতুন সার্ভিস</sys:String>
     <sys:String x:Key="Alert_suspicious-service">‘{0}’ নামে একটি সার্ভিস ইনস্টল হয়েছে, যা সন্দেহজনক জায়গা থেকে চলে: {1}। সার্ভিস SYSTEM ক্ষমতায় চলে। আপনি না বসিয়ে থাকলে services.msc থেকে বন্ধ করে Defender-এর Full scan চালান।</sys:String>

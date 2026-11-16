@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.designsystem.Shield
@@ -56,6 +57,8 @@ fun HomeScreen(
     onScan: () -> Unit = {},
     onOpenList: () -> Unit = {},
     onOpenApp: (String) -> Unit = {},
+    log: ChainStatus? = null,
+    onExportLog: () -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -97,6 +100,7 @@ fun HomeScreen(
                     Text(stringResource(if (scan is InventoryState.Done) R.string.inv_rescan else R.string.home_scan_button))
                 }
             }
+            if (log != null) LogCard(log, onExportLog)
             Text(
                 stringResource(R.string.home_privacy),
                 style = MaterialTheme.typography.bodySmall,
@@ -178,3 +182,24 @@ private fun bandLabel(band: ScoreBand): Int = when (band) {
 private fun HomePreview() {
     NirapottaTheme { HomeScreen() }
 }
+
+/** Day 12: the hash-chained log's own check, and export as JSON (docs/EVENT_LOG.md). */
+@Composable
+private fun LogCard(log: ChainStatus, onExport: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(stringResource(R.string.log_title), style = MaterialTheme.typography.titleSmall)
+            if (log.ok) {
+                Text(pluralStringResource(R.plurals.log_intact, log.count, log.count), style = MaterialTheme.typography.bodySmall)
+            } else {
+                Text(
+                    stringResource(R.string.log_broken, log.firstBadSeq ?: 0L),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            TextButton(onClick = onExport, enabled = log.count > 0) { Text(stringResource(R.string.log_export)) }
+        }
+    }
+}
+

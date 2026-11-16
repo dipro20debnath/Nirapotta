@@ -12,7 +12,12 @@ param(
     # CI only: require the alerts that the workflow provokes on purpose.
     [switch]$ExpectAlerts,
     # CI only: require the findings for the unsigned and the tampered program the workflow plants.
-    [switch]$ExpectFindings
+    [switch]$ExpectFindings,
+    # CI only: the workflow wiped the database; require the "log-tampered" alert.
+    [switch]$ExpectTamperAlert,
+    # Write the chained event log here (same format as the app's export) for tools/event_chain.py.
+    # Windows PowerShell 5.1 only: PowerShell 7 turns timestamps into dates and the hashes no longer match.
+    [string]$ExportTo
 )
 
 $ErrorActionPreference = 'Stop'
@@ -44,11 +49,11 @@ if ($service) {
 }
 
 # 2. Pipe round trip: 4-byte little-endian length + UTF-8 JSON (docs/ARCHITECTURE.md)
-function Invoke-Nirapotta([string]$Command) {
+function Invoke-Nirapotta([string]$Command, [long]$After = 0) {
     $pipe = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'Nirapotta.Service.v1', [System.IO.Pipes.PipeDirection]::InOut)
     try {
         $pipe.Connect(5000)
-        $request = [System.Text.Encoding]::UTF8.GetBytes('{"version":1,"command":"' + $Command + '"}')
+        $request = [System.Text.Encoding]::UTF8.GetBytes('{"version":1,"command":"' + $Command + '","after":' + $After + '}')
         $pipe.Write([BitConverter]::GetBytes([int]$request.Length), 0, 4)
         $pipe.Write($request, 0, $request.Length)
         $pipe.Flush()
@@ -95,6 +100,7 @@ try {
     $alerts = @($response.alerts)
     $kinds = @($alerts | ForEach-Object { $_.kind })
     $ok = [bool]$response.ok
+    if ($ExpectTamperAlert -and $kinds -notcontains 'log-tampered') { $ok = $false; Write-Host '         missing expected alert: log-tampered' }
     if ($ExpectAlerts) {
         $expected = @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')
         # A program planted after the service started becomes a "finding" alert at the next scan.
@@ -112,11 +118,35 @@ try {
     Report 'Alerts' $false $_.Exception.Message
 }
 
-# 5. Tray icon starts at sign-in for every user
+# 5. Hash-chained event log (docs/EVENT_LOG.md)
+try {
+    $events = New-Object System.Collections.ArrayList
+    $first = Invoke-Nirapotta 'get-events' 0
+    $chain = $first.chain
+    $page = $first
+    while ($page.ok -and @($page.events).Count -gt 0) {
+        [void]$events.AddRange(@($page.events))
+        $page = Invoke-Nirapotta 'get-events' ([long]$events[$events.Count - 1].seq)
+    }
+    Report 'Event log chain' ([bool]$chain.ok -and [int64]$chain.count -eq $events.Count) ("{0} events, head {1}{2}" -f $chain.count, $chain.head, $(if ($chain.problem) { ", problem: $($chain.problem) at $($chain.firstBadSeq)" } else { '' }))
+    if ($ExportTo) {
+        $doc = [ordered]@{
+            format = 'nirapotta-event-log'; version = 1; platform = 'windows'; exportedAt = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            chain = [ordered]@{ ok = [bool]$chain.ok; count = $events.Count; head = $(if ($events.Count) { $events[$events.Count - 1].hash } else { '0' * 64 }) }
+            events = @($events | ForEach-Object { [ordered]@{ seq = [int64]$_.seq; ts = $_.ts; kind = $_.kind; severity = $_.severity; message = $_.message; prev = $_.prev; hash = $_.hash } })
+        }
+        [System.IO.File]::WriteAllText($ExportTo, ($doc | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding($false)))
+        Write-Host "         exported to $ExportTo"
+    }
+} catch {
+    Report 'Event log chain' $false $_.Exception.Message
+}
+
+# 6. Tray icon starts at sign-in for every user
 $run = Get-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Nirapotta' -ErrorAction SilentlyContinue
 Report 'Tray at sign-in' ($null -ne $run -and $run.Nirapotta -like '*Nirapotta.exe" --tray') ("Run entry: {0}" -f $run.Nirapotta)
 
-# 6. Data folder must not be readable by ordinary users (threat model T2)
+# 7. Data folder must not be readable by ordinary users (threat model T2)
 $dataDir = Join-Path $env:ProgramData 'Nirapotta'
 if (Test-Path $dataDir) {
     $acl = Get-Acl -Path $dataDir

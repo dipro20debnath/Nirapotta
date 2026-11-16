@@ -101,6 +101,7 @@ internal static class CheckPresenter
             "malware-detected" => [F("threat"), F("path")],
             "malware-action" => [F("threat"), F("action")],
             "realtime-disabled" => [],
+            "log-tampered" => [F("seq")],
             _ => [F("user")],
         };
         return new CheckView(high ? "✕" : "!", S($"Alert_{a.Kind}_Title"), when, string.Format(culture, S($"Alert_{a.Kind}"), args), brush);

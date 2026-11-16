@@ -3,6 +3,8 @@ package io.github.dipro20debnath.nirapotta.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.dipro20debnath.nirapotta.core.data.EventLog
+import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
 import io.github.dipro20debnath.nirapotta.background.AppAnalyzer
 import io.github.dipro20debnath.nirapotta.core.model.DeviceChecks
 import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
@@ -53,6 +55,26 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
                 InventoryState.Done(apps, r.iocMatches, r.assessment, System.currentTimeMillis() - start, r.mfsMatches)
             }
             _state.value = done
+            val findings = done.assessment.findings
+            val worst = findings.maxOfOrNull { it.rule.level.rank }
+            val severity = listOf("low", "medium", "high", "critical").getOrNull(worst ?: -1) ?: "info"
+            eventLog.append(
+                "scan.completed", severity,
+                "score=${done.assessment.score}; apps=${done.apps.size}; findings=${findings.joinToString(",") { it.rule.id }}",
+            )
+            refreshLog()
         }
     }
+
+    private val eventLog = EventLog(app)
+    private val _log = MutableStateFlow<ChainStatus?>(null)
+
+    /** The log's own check, shown on the home screen. */
+    val log: StateFlow<ChainStatus?> = _log.asStateFlow()
+
+    fun refreshLog() {
+        viewModelScope.launch { _log.value = eventLog.verify() }
+    }
+
+    suspend fun exportLog(appVersion: String): String = eventLog.export(appVersion)
 }

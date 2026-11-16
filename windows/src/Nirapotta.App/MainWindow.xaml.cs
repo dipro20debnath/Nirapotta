@@ -102,6 +102,47 @@ public partial class MainWindow : FluentWindow
         ScorePanel.Visibility = Visibility.Visible;
     }
 
+    private async void OnExportLog(object sender, RoutedEventArgs e)
+    {
+        ExportButton.IsEnabled = false;
+        ExportMessage.Visibility = Visibility.Visible;
+        ExportMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Log_Exporting");
+        try
+        {
+            var log = await _service.TryGetAllEventsAsync(CancellationToken.None);
+            if (log is not { } l)
+            {
+                ExportMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Log_ExportFailed");
+                return;
+            }
+            var dialog = new Microsoft.Win32.SaveFileDialog
+            {
+                FileName = $"nirapotta-log-{DateTime.Now:yyyy-MM-dd}.json",
+                Filter = "JSON (*.json)|*.json",
+                DefaultExt = ".json",
+            };
+            if (dialog.ShowDialog(this) != true)
+            {
+                ExportMessage.Visibility = Visibility.Collapsed;
+                return;
+            }
+            var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "0.0.0";
+            var bytes = Nirapotta.Core.Storage.EventExport.Build("windows", version, DateTimeOffset.UtcNow, l.Events, l.Chain);
+            await System.IO.File.WriteAllBytesAsync(dialog.FileName, bytes);
+            var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+            var intact = l.Chain.Ok && Nirapotta.Core.Storage.EventChain.Verify(l.Events).Ok;
+            ExportMessage.Text = string.Format(culture, (string)FindResource(intact ? "Log_ExportedIntact" : "Log_ExportedBroken"), l.Events.Count.ToString("N0", culture));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
+        {
+            ExportMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Log_ExportFailed");
+        }
+        finally
+        {
+            ExportButton.IsEnabled = true;
+        }
+    }
+
     private void OnReviewConsent(object sender, RoutedEventArgs e) =>
         App.SwitchWindow(this, new OnboardingWindow(startStep: 2));
 }

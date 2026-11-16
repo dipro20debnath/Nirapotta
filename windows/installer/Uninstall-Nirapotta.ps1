@@ -31,6 +31,8 @@ if ($service) {
 
 Remove-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Nirapotta' -ErrorAction SilentlyContinue
 Get-Process -Name 'Nirapotta' -ErrorAction SilentlyContinue | Stop-Process -Force
+# The service's event-log source for checkpoints (entries already written stay in the Application log).
+if ([System.Diagnostics.EventLog]::SourceExists('Nirapotta')) { [System.Diagnostics.EventLog]::DeleteEventSource('Nirapotta') }
 if (Test-Path $Shortcut) { Remove-Item -Path $Shortcut -Force }
 if (Test-Path $InstallDir) { Remove-Item -Path $InstallDir -Recurse -Force }
 

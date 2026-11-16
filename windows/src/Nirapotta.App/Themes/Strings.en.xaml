@@ -127,6 +127,13 @@
     <sys:String x:Key="Tray_Hint">Closing the window leaves Nirapotta here in the notification area, so it can warn you about new dangers. To stop it, right-click this icon → Exit.</sys:String>
     <sys:String x:Key="Toast_Many_Title">{0} new security alerts</sys:String>
     <sys:String x:Key="Toast_Held">{0} more in the app.</sys:String>
+    <sys:String x:Key="Alert_log-tampered_Title">The security log was changed</sys:String>
+    <sys:String x:Key="Alert_log-tampered">Someone removed or changed entries in Nirapotta's log (from entry {0}). Someone may be trying to hide what they did. Check who else is an administrator on this computer, and change your password if anything looks wrong.</sys:String>
+    <sys:String x:Key="Log_Export">Export the log (JSON)</sys:String>
+    <sys:String x:Key="Log_Exporting">Reading the log…</sys:String>
+    <sys:String x:Key="Log_ExportFailed">The log could not be read: is the service running?</sys:String>
+    <sys:String x:Key="Log_ExportedIntact">Saved {0} events. The chain is intact ✓</sys:String>
+    <sys:String x:Key="Log_ExportedBroken">Saved {0} events. ✕ The chain is broken: some entries were changed or removed.</sys:String>
     <sys:String x:Key="Alert_Unknown">unknown</sys:String>
     <sys:String x:Key="Alert_suspicious-service_Title">Suspicious new service</sys:String>
     <sys:String x:Key="Alert_suspicious-service">A service ‘{0}’ was installed that runs from a suspicious place: {1}. Services run as SYSTEM. If you did not install it, stop it in services.msc and run a Defender full scan.</sys:String>

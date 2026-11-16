@@ -32,7 +32,31 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         return response is { Ok: true } ? response.Alerts ?? [] : null;
     }
 
-    public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct)
+    /// <summary>The whole chained log, page by page, with the service's chain check; null if the service is unavailable.</summary>
+    public async Task<(IReadOnlyList<Storage.ChainedEvent> Events, Storage.ChainStatus Chain)?> TryGetAllEventsAsync(CancellationToken ct)
+    {
+        var all = new List<Storage.ChainedEvent>();
+        Storage.ChainStatus? chain = null;
+        long after = 0;
+        for (var page = 0; page < 10_000; page++)
+        {
+            var response = await SendAsync(Commands.GetEvents, ct, after).ConfigureAwait(false);
+            if (response is not { Ok: true, Events: { } events })
+            {
+                return null;
+            }
+            chain ??= response.Chain;
+            if (events.Count == 0)
+            {
+                break;
+            }
+            all.AddRange(events);
+            after = events[^1].Seq;
+        }
+        return chain is null ? null : (all, chain);
+    }
+
+    public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct, long after = 0)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(ConnectTimeout + PipeHostTimeout);
@@ -44,7 +68,7 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
             {
                 return null;
             }
-            await PipeProtocol.WriteRequestAsync(client, new PipeRequest(PipeProtocol.ProtocolVersion, command), timeout.Token).ConfigureAwait(false);
+            await PipeProtocol.WriteRequestAsync(client, new PipeRequest(PipeProtocol.ProtocolVersion, command, after), timeout.Token).ConfigureAwait(false);
             return await PipeProtocol.ReadResponseAsync(client, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or OperationCanceledException or InvalidDataException or System.Text.Json.JsonException)

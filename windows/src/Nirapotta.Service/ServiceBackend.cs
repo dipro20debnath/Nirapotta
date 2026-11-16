@@ -37,6 +37,15 @@ internal sealed class ServiceBackend(
         return events.Select(e => new AlertDto(e.Kind[AlertCodec.KindPrefix.Length..], e.Severity.ToString(), e.TimeUtc, AlertCodec.Decode(e.Message), e.Id)).ToList();
     }
 
+    /// <summary>Pages stay well under the pipe's message limit.</summary>
+    private const int EventPageBytes = 96 * 1024;
+
+    public async Task<(IReadOnlyList<ChainedEvent> Events, ChainStatus? Chain)> GetEventsAsync(long afterSeq, bool withCheck, CancellationToken ct)
+    {
+        var chain = withCheck ? await store.VerifyChainAsync(ct).ConfigureAwait(false) : null;
+        return (await store.ChainedAfterAsync(afterSeq, EventPageBytes, ct).ConfigureAwait(false), chain);
+    }
+
     public async Task<ScanResult> RunScanAsync(CancellationToken ct)
     {
         var (checks, entries) = await Task.Run(() => (probe.Run(), Inspect([.. autoruns.Collect(), .. processes.Collect()])), ct).ConfigureAwait(false);

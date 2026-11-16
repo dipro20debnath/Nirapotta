@@ -1,0 +1,42 @@
+{
+ "comment": "Shared test vectors: tools/event_chain.py, Android core:model EventChainTest and Windows EventChainTests must all agree. Regenerate with tools/event_chain.py vectors.",
+ "genesis": "0000000000000000000000000000000000000000000000000000000000000000",
+ "events": [
+  {
+   "seq": 1,
+   "ts": "2026-11-16T04:00:00.0000000+00:00",
+   "kind": "service.started",
+   "severity": "info",
+   "message": "Nirapotta service 0.1.0 started",
+   "prev": "0000000000000000000000000000000000000000000000000000000000000000",
+   "hash": "a7f37848dbac45b091020b141fb1288251cb84ac2853f560837ebd165701110d"
+  },
+  {
+   "seq": 2,
+   "ts": "2026-11-16T04:05:12.1234567+00:00",
+   "kind": "alert.logon-failures",
+   "severity": "high",
+   "message": "{\"user\":\"rina\",\"count\":\"5\",\"minutes\":\"10\",\"source\":\"203.0.113.7\"}",
+   "prev": "a7f37848dbac45b091020b141fb1288251cb84ac2853f560837ebd165701110d",
+   "hash": "122a016887a11f834c15e8c7dc187387da9a5e13cf1d608d8344335aa9899dcc"
+  },
+  {
+   "seq": 3,
+   "ts": "2026-11-16T04:06:00.000Z",
+   "kind": "scan.completed",
+   "severity": "medium",
+   "message": "স্কোর ৪৯; ফাইন্ডিং: AND-010\nদ্বিতীয় লাইন",
+   "prev": "122a016887a11f834c15e8c7dc187387da9a5e13cf1d608d8344335aa9899dcc",
+   "hash": "cf51395c754faffb220c4b0aeaeee0602240434b88d68f1bd27beb5e26650428"
+  },
+  {
+   "seq": 5,
+   "ts": "2026-11-16T04:07:00.000Z",
+   "kind": "consent.withdrawn",
+   "severity": "info",
+   "message": "",
+   "prev": "cf51395c754faffb220c4b0aeaeee0602240434b88d68f1bd27beb5e26650428",
+   "hash": "4150c1a44a14440ce7a54193b48af4924627f4037536482143d742dde466160d"
+  }
+ ]
+}

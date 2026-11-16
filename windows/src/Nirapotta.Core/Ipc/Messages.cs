@@ -20,17 +20,25 @@ public static class Commands
     /// <summary>Read-only: security-log alerts from the last seven days. Takes no arguments.</summary>
     public const string GetAlerts = "get-alerts";
 
-    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks, GetAlerts };
+    /// <summary>
+    /// Read-only: the hash-chained event log for export, in pages. Takes one number,
+    /// <see cref="PipeRequest.After"/> (the last seq the client has); the first page (After 0)
+    /// also carries the service's own check of the whole chain.
+    /// </summary>
+    public const string GetEvents = "get-events";
+
+    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks, GetAlerts, GetEvents };
 }
 
-public sealed record PipeRequest(int Version, string Command);
+/// <param name="After">Only for get-events: return events with a larger seq.</param>
+public sealed record PipeRequest(int Version, string Command, long After = 0);
 
 public sealed record ServiceStatus(string ServiceVersion, DateTimeOffset StartedAt, long EventCount);
 
 /// <param name="Id">Event id in the service's store; grows with every alert, so the tray can tell which ones it has shown.</param>
 public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time, IReadOnlyDictionary<string, string> Facts, long Id = 0);
 
-public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null)
+public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null, IReadOnlyList<Storage.ChainedEvent>? Events = null, Storage.ChainStatus? Chain = null)
 {
     public static PipeResponse Fail(string error) => new(false, error);
 }
@@ -45,6 +53,9 @@ public interface IServiceBackend
     Task<ScanResult> RunScanAsync(CancellationToken ct);
 
     Task<IReadOnlyList<AlertDto>> GetAlertsAsync(CancellationToken ct);
+
+    /// <summary>A page of the chained log after <paramref name="afterSeq"/>; the chain check only when <paramref name="withCheck"/>.</summary>
+    Task<(IReadOnlyList<Storage.ChainedEvent> Events, Storage.ChainStatus? Chain)> GetEventsAsync(long afterSeq, bool withCheck, CancellationToken ct);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

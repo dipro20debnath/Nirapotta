@@ -128,4 +128,13 @@
     <string name="notif_prompt_allow">Allow notifications</string>
     <string name="notif_prompt_later">Not now</string>
     <string name="finding_this_phone">This phone\'s settings</string>
+    <string name="log_title">Security log</string>
+    <plurals name="log_intact">
+        <item quantity="one">%1$d event · chain intact ✓</item>
+        <item quantity="other">%1$d events · chain intact ✓</item>
+    </plurals>
+    <string name="log_broken">✕ The log was changed: the chain is broken from event %1$d. Someone may have tried to remove something from this phone\'s record.</string>
+    <string name="log_export">Export the log (JSON)</string>
+    <string name="log_exported">Log saved</string>
+    <string name="log_export_failed">The log could not be saved</string>
 </resources>

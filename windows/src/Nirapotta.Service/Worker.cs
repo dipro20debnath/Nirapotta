@@ -26,6 +26,8 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
         var probe = new WindowsSecurityProbe(loggers.CreateLogger<WindowsSecurityProbe>());
         var autoruns = new AutorunCollector(loggers.CreateLogger<AutorunCollector>());
+        // Chain check against the last outside checkpoint, then a new checkpoint every 6 hours.
+        var integrity = Task.Run(() => new LogIntegrity(store, loggers.CreateLogger<LogIntegrity>()).RunAsync(stoppingToken), stoppingToken);
         var processes = new ProcessCollector(loggers.CreateLogger<ProcessCollector>());
         using var feed = new FeedUpdater(store, dataDir, loggers.CreateLogger<FeedUpdater>());
         var feedTask = feed.RunAsync(stoppingToken);
@@ -67,6 +69,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         finally
         {
             await Quietly(feedTask);
+            await Quietly(integrity);
             await Quietly(warmup);
             await store.AppendAsync("service.stopped", Severity.Info, "Nirapotta service stopped", ct: CancellationToken.None);
             LogStopped(logger);

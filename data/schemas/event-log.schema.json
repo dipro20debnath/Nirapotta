@@ -1,0 +1,46 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "https://github.com/dipro20debnath/Nirapotta/data/schemas/event-log.schema.json",
+ "title": "Nirapotta event log export (v1)",
+ "description": "What both apps write when the user exports the local log. Check a file with tools/event_chain.py verify. See docs/EVENT_LOG.md.",
+ "type": "object",
+ "required": ["format", "version", "platform", "exportedAt", "chain", "events"],
+ "additionalProperties": false,
+ "properties": {
+  "format": {"const": "nirapotta-event-log"},
+  "version": {"const": 1},
+  "platform": {"enum": ["android", "windows"]},
+  "appVersion": {"type": "string"},
+  "exportedAt": {"type": "string", "format": "date-time"},
+  "chain": {
+   "type": "object",
+   "required": ["ok", "count", "head"],
+   "additionalProperties": false,
+   "properties": {
+    "ok": {"type": "boolean", "description": "The app's own check at export time."},
+    "count": {"type": "integer", "minimum": 0},
+    "head": {"$ref": "#/$defs/hash", "description": "Hash of the last event (64 zeros if none)."},
+    "firstPrev": {"$ref": "#/$defs/hash", "description": "prev of the first exported event when older events are not included; absent means 64 zeros."},
+    "problem": {"type": "string", "description": "Where the app found the chain broken, if it did."}
+   }
+  },
+  "events": {"type": "array", "items": {"$ref": "#/$defs/event"}}
+ },
+ "$defs": {
+  "hash": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+  "event": {
+   "type": "object",
+   "required": ["seq", "ts", "kind", "severity", "message", "prev", "hash"],
+   "additionalProperties": false,
+   "properties": {
+    "seq": {"type": "integer", "minimum": 1, "description": "Increases by at least 1 per event."},
+    "ts": {"type": "string", "description": "UTC time as stored (ISO 8601); hashed exactly as written."},
+    "kind": {"type": "string", "pattern": "^[a-z0-9][a-z0-9.-]{0,63}$", "description": "e.g. service.started, scan.completed, alert.logon-failures, consent.granted."},
+    "severity": {"enum": ["info", "low", "medium", "high", "critical"]},
+    "message": {"type": "string", "description": "Human-readable text, or JSON facts for alert.* kinds."},
+    "prev": {"$ref": "#/$defs/hash"},
+    "hash": {"$ref": "#/$defs/hash"}
+   }
+  }
+ }
+}

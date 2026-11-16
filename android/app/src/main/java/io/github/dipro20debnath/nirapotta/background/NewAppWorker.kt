@@ -6,6 +6,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import io.github.dipro20debnath.nirapotta.core.data.EventLog
 import io.github.dipro20debnath.nirapotta.core.data.SettingsRepository
 import io.github.dipro20debnath.nirapotta.core.model.ChangeWindow
 import io.github.dipro20debnath.nirapotta.core.rules.NotificationPolicy
@@ -39,6 +40,8 @@ class NewAppWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val recent = NotificationPolicy.decode(settings.recentNotifications())
                 val plan = NotificationPolicy.plan(result.assessment.findings, recent, now)
                 notifier.show(plan)
+                val log = EventLog(applicationContext)
+                plan.show.forEach { log.append("alert.new-app", it.rule.severity, "${it.app?.packageName} ${it.rule.id}") }
                 settings.setRecentNotifications(NotificationPolicy.encode(plan.recent))
             }
         }

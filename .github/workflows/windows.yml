@@ -2,9 +2,9 @@ name: Windows
 
 on:
   push:
-    paths: ["windows/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "data/rules/**", "data/schemas/**", "data/feed-public-key.txt", "tools/event_chain.py", ".github/workflows/windows.yml"]
   pull_request:
-    paths: ["windows/**", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "data/rules/**", "data/schemas/**", "data/feed-public-key.txt", "tools/event_chain.py", ".github/workflows/windows.yml"]
 
 permissions:
   contents: read
@@ -24,6 +24,8 @@ jobs:
         run: dotnet build Nirapotta.Windows.slnx -c Release
       - name: Test
         run: dotnet test Nirapotta.Windows.slnx -c Release --no-build
+      - name: The app's export format checks out with the Python reference checker
+        run: python ../tools/event_chain.py verify tests/Nirapotta.Core.Tests/bin/Release/net10.0/event-export-sample.json
 
       - name: Publish self-contained x64 build
         run: |
@@ -77,7 +79,22 @@ jobs:
           if ($status -ne 'HashMismatch') { throw "Expected HashMismatch, got $status" }
           New-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name NirapottaCiTampered -Value "`"$tampered`"" -Force | Out-Null
       - name: Check service, pipe, alerts and data folder
-        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts -ExpectFindings
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts -ExpectFindings -ExportTo "$env:RUNNER_TEMP\nirapotta-log.json"
+      - name: The service's chain checks out with the Python reference checker
+        run: python ../tools/event_chain.py verify "$env:RUNNER_TEMP\nirapotta-log.json"
+      # Day 12: an attacker with admin rights deletes the database. The checkpoint the service
+      # wrote to the Application log no longer matches, so the restarted service must say so.
+      - name: Wiping the log is detected
+        shell: powershell
+        run: |
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Nirapotta'; Id = 1000 } -MaxEvents 1 | ForEach-Object { Write-Host "Checkpoint: $($_.Message)" }
+          Stop-Service NirapottaService
+          (Get-Service NirapottaService).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
+          Remove-Item "$env:ProgramData\Nirapotta\nirapotta.db*" -Force
+          Start-Service NirapottaService
+          Start-Sleep -Seconds 10
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectTamperAlert
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Remove test account, service, task and planted programs
         if: always()
         shell: powershell

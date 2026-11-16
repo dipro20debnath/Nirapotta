@@ -1,5 +1,10 @@
 package io.github.dipro20debnath.nirapotta
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -21,6 +26,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import android.content.Intent
 import androidx.compose.runtime.LaunchedEffect
 import io.github.dipro20debnath.nirapotta.background.NewAppWorker
+import io.github.dipro20debnath.nirapotta.core.data.EventLog
 import io.github.dipro20debnath.nirapotta.background.RiskNotifier
 import io.github.dipro20debnath.nirapotta.core.data.SettingsRepository
 import io.github.dipro20debnath.nirapotta.ui.NotificationPrompt
@@ -58,6 +64,23 @@ class MainActivity : AppCompatActivity() {
             var focusApp by rememberSaveable { mutableStateOf<String?>(null) }
             val inventory: InventoryViewModel = viewModel()
             val inventoryState by inventory.state.collectAsState()
+            val logStatus by inventory.log.collectAsState()
+            LaunchedEffect(Unit) { inventory.refreshLog() }
+            val exportLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+                if (uri != null) {
+                    scope.launch {
+                        val ok = try {
+                            val text = inventory.exportLog(appVersion())
+                            withContext(Dispatchers.IO) {
+                                contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) } != null
+                            }
+                        } catch (_: java.io.IOException) {
+                            false
+                        }
+                        Toast.makeText(this@MainActivity, if (ok) R.string.log_exported else R.string.log_export_failed, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
             val current = settings
 
             // The background new-app check runs only with consent.
@@ -87,7 +110,10 @@ class MainActivity : AppCompatActivity() {
                         },
                         onSimpleModeChange = { enabled -> scope.launch { settingsRepository.setSimpleMode(enabled) } },
                         onConsent = { granted ->
-                            scope.launch { settingsRepository.recordConsent(granted) }
+                            scope.launch {
+                                settingsRepository.recordConsent(granted)
+                                EventLog(applicationContext).append(if (granted) "consent.granted" else "consent.withdrawn", "info", "policy ${io.github.dipro20debnath.nirapotta.core.model.PRIVACY_POLICY_VERSION}")
+                            }
                             reviewingConsent = false
                         },
                         startAtConsent = reviewingConsent,
@@ -109,11 +135,15 @@ class MainActivity : AppCompatActivity() {
                         onScan = inventory::scan,
                         onOpenList = { focusApp = null; showInventory = true },
                         onOpenApp = { pkg -> focusApp = pkg; showInventory = true },
+                        log = logStatus,
+                        onExportLog = { exportLog.launch("nirapotta-log-${java.time.LocalDate.now()}.json") },
                     )
                 }
             }
         }
     }
+
+    private fun appVersion(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
 
     /** The language the screen is actually shown in: the per-app choice if any, else the phone's language. */
     private fun displayedLanguage(): AppLanguage {

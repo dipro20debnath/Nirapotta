@@ -16,7 +16,7 @@ public sealed record SecurityEvent(long Id, DateTimeOffset TimeUtc, string Kind,
 /// <summary>
 /// Local SQLite store for everything the service observes. The database lives in
 /// a folder only SYSTEM and Administrators can open (see the service's
-/// DataDirectory). Day 12 adds a hash chain to the events table.
+/// DataDirectory). Every event is hash-chained to the one before it (EventChain).
 /// </summary>
 public sealed class EventStore : IDisposable
 {
@@ -41,6 +41,11 @@ public sealed class EventStore : IDisposable
         );
         CREATE INDEX events_kind ON events (kind);
         """,
+        // 3: hash chain (docs/EVENT_LOG.md); existing rows are chained by BackfillChainAsync
+        """
+        ALTER TABLE events ADD COLUMN prev TEXT;
+        ALTER TABLE events ADD COLUMN hash TEXT;
+        """,
     ];
 
     // One SQLite connection is shared by the pipe (several clients at once) and the
@@ -48,6 +53,10 @@ public sealed class EventStore : IDisposable
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private readonly SqliteConnection _db;
+
+    // Last event's id and hash; only this process writes, always under _gate.
+    private long _lastId;
+    private string _head = EventChain.Genesis;
 
     private EventStore(SqliteConnection db) => _db = db;
 
@@ -62,6 +71,8 @@ public sealed class EventStore : IDisposable
             await store._db.OpenAsync(ct).ConfigureAwait(false);
             await store.ExecAsync("PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;", ct).ConfigureAwait(false);
             await store.MigrateAsync(ct).ConfigureAwait(false);
+            await store.BackfillChainAsync(ct).ConfigureAwait(false);
+            await store.LoadHeadAsync(ct).ConfigureAwait(false);
             return store;
         }
         catch
@@ -95,6 +106,63 @@ public sealed class EventStore : IDisposable
         }
     }
 
+    /// <summary>Chains rows written before migration 3 (in id order). A no-op once every row has a hash.</summary>
+    private async Task BackfillChainAsync(CancellationToken ct)
+    {
+        await using var check = _db.CreateCommand();
+        check.CommandText = "SELECT MIN(id) FROM events WHERE hash IS NULL;";
+        if (await check.ExecuteScalarAsync(ct).ConfigureAwait(false) is not long firstUnchained)
+        {
+            return;
+        }
+        var prev = EventChain.Genesis;
+        await using (var before = _db.CreateCommand())
+        {
+            before.CommandText = "SELECT hash FROM events WHERE id < $id ORDER BY id DESC LIMIT 1;";
+            before.Parameters.AddWithValue("$id", firstUnchained);
+            if (await before.ExecuteScalarAsync(ct).ConfigureAwait(false) is string h)
+            {
+                prev = h;
+            }
+        }
+        var rows = new List<(long Id, string Ts, string Kind, int Sev, string Msg)>();
+        await using (var read = _db.CreateCommand())
+        {
+            read.CommandText = "SELECT id, ts_utc, kind, severity, message FROM events WHERE id >= $id ORDER BY id;";
+            read.Parameters.AddWithValue("$id", firstUnchained);
+            await using var r = await read.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await r.ReadAsync(ct).ConfigureAwait(false))
+            {
+                rows.Add((r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt32(3), r.GetString(4)));
+            }
+        }
+        await using var tx = await _db.BeginTransactionAsync(ct).ConfigureAwait(false);
+        foreach (var row in rows)
+        {
+            var hash = EventChain.Hash(row.Id, row.Ts, row.Kind, EventChain.Word((Severity)row.Sev), row.Msg, prev);
+            await using var update = _db.CreateCommand();
+            update.CommandText = "UPDATE events SET prev = $p, hash = $h WHERE id = $id;";
+            update.Parameters.AddWithValue("$p", prev);
+            update.Parameters.AddWithValue("$h", hash);
+            update.Parameters.AddWithValue("$id", row.Id);
+            await update.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+            prev = hash;
+        }
+        await tx.CommitAsync(ct).ConfigureAwait(false);
+    }
+
+    private async Task LoadHeadAsync(CancellationToken ct)
+    {
+        await using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT id, hash FROM events ORDER BY id DESC LIMIT 1;";
+        await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        if (await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            _lastId = r.GetInt64(0);
+            _head = r.IsDBNull(1) ? EventChain.Genesis : r.GetString(1);
+        }
+    }
+
     public async Task<long> AppendAsync(string kind, Severity severity, string message, DateTimeOffset? timeUtc = null, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(kind);
@@ -111,14 +179,78 @@ public sealed class EventStore : IDisposable
 
     private async Task<long> AppendLockedAsync(string kind, Severity severity, string message, DateTimeOffset? timeUtc, CancellationToken ct)
     {
+        var id = _lastId + 1;
+        var ts = (timeUtc ?? DateTimeOffset.UtcNow).ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture);
+        var hash = EventChain.Hash(id, ts, kind, EventChain.Word(severity), message, _head);
         await using var cmd = _db.CreateCommand();
-        cmd.CommandText = "INSERT INTO events (ts_utc, kind, severity, message) VALUES ($ts, $kind, $sev, $msg) RETURNING id;";
-        cmd.Parameters.AddWithValue("$ts", (timeUtc ?? DateTimeOffset.UtcNow).ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture));
+        cmd.CommandText = "INSERT INTO events (id, ts_utc, kind, severity, message, prev, hash) VALUES ($id, $ts, $kind, $sev, $msg, $prev, $hash);";
+        cmd.Parameters.AddWithValue("$id", id);
+        cmd.Parameters.AddWithValue("$ts", ts);
         cmd.Parameters.AddWithValue("$kind", kind);
         cmd.Parameters.AddWithValue("$sev", (int)severity);
         cmd.Parameters.AddWithValue("$msg", message);
-        return (long)(await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false))!;
+        cmd.Parameters.AddWithValue("$prev", _head);
+        cmd.Parameters.AddWithValue("$hash", hash);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        _lastId = id;
+        _head = hash;
+        return id;
     }
+
+    /// <summary>The stored hash of event <paramref name="seq"/>, or null if there is no such event.</summary>
+    public Task<string?> HashAtAsync(long seq, CancellationToken ct = default) => Locked(async () =>
+    {
+        await using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT hash FROM events WHERE id = $id;";
+        cmd.Parameters.AddWithValue("$id", seq);
+        return await cmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as string;
+    }, ct);
+
+    /// <summary>Head of the chain as this process last wrote it.</summary>
+    public Task<(long LastId, string Head)> HeadAsync(CancellationToken ct = default) => Locked(() => Task.FromResult((_lastId, _head)), ct);
+
+    /// <summary>Reads the whole log from disk and checks every link.</summary>
+    public Task<ChainStatus> VerifyChainAsync(CancellationToken ct = default) => Locked(async () =>
+    {
+        var events = new List<ChainedEvent>();
+        await using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT id, ts_utc, kind, severity, message, prev, hash FROM events ORDER BY id;";
+        await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            events.Add(ReadChained(r));
+        }
+        return EventChain.Verify(events);
+    }, ct);
+
+    /// <summary>Events after <paramref name="afterSeq"/> in order, until about <paramref name="maxBytes"/> of text.</summary>
+    public Task<IReadOnlyList<ChainedEvent>> ChainedAfterAsync(long afterSeq, int maxBytes, CancellationToken ct = default) => Locked(async () =>
+    {
+        var events = new List<ChainedEvent>();
+        var bytes = 0;
+        await using var cmd = _db.CreateCommand();
+        cmd.CommandText = "SELECT id, ts_utc, kind, severity, message, prev, hash FROM events WHERE id > $after ORDER BY id;";
+        cmd.Parameters.AddWithValue("$after", afterSeq);
+        await using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        while (await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            var e = ReadChained(r);
+            bytes += 200 + System.Text.Encoding.UTF8.GetByteCount(e.Message) * 2;
+            if (events.Count > 0 && bytes > maxBytes)
+            {
+                break;
+            }
+            events.Add(e);
+        }
+        return (IReadOnlyList<ChainedEvent>)events;
+    }, ct);
+
+    private static ChainedEvent ReadChained(SqliteDataReader r) => new(
+        r.GetInt64(0), r.GetString(1), r.GetString(2), EventChain.Word((Severity)r.GetInt32(3)), r.GetString(4),
+        r.IsDBNull(5) ? "" : r.GetString(5), r.IsDBNull(6) ? "" : r.GetString(6));
+
+    /// <summary>Tests only: changes a stored event behind the store's back, as an attacker with file access would.</summary>
+    internal async Task TamperForTestAsync(string sql, CancellationToken ct = default) => await ExecAsync(sql, ct).ConfigureAwait(false);
 
     public Task<long> CountAsync(CancellationToken ct = default) => Locked(async () =>
     {
