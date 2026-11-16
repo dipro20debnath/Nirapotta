@@ -138,4 +138,6 @@
     <string name="log_exported">Log saved</string>
     <string name="log_export_failed">The log could not be saved</string>
     <string name="privacy_policy_link">Read the full privacy policy</string>
+    <string name="diag_copy">Copy details for a bug report</string>
+    <string name="diag_copied">Copied: app and Android version, phone model, last score. No app names.</string>
 </resources>

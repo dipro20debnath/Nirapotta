@@ -138,4 +138,6 @@
     <string name="log_exported">লগ সংরক্ষিত হয়েছে</string>
     <string name="log_export_failed">লগ সংরক্ষণ করা গেল না</string>
     <string name="privacy_policy_link">পুরো প্রাইভেসি পলিসি পড়ুন</string>
+    <string name="diag_copy">সমস্যা জানাতে তথ্য কপি করুন</string>
+    <string name="diag_copied">কপি হয়েছে: অ্যাপ ও Android-এর সংস্করণ, ফোনের মডেল, শেষ স্কোর। কোনো অ্যাপের নাম নয়।</string>
 </resources>

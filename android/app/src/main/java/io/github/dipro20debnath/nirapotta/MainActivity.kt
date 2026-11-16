@@ -1,5 +1,12 @@
 package io.github.dipro20debnath.nirapotta
 
+import io.github.dipro20debnath.nirapotta.ui.InventoryState
+import io.github.dipro20debnath.nirapotta.core.model.UserSettings
+import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
+import io.github.dipro20debnath.nirapotta.core.model.Diagnostics
+import android.os.Build
+import android.content.ClipboardManager
+import android.content.ClipData
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import android.widget.Toast
@@ -137,10 +144,34 @@ class MainActivity : AppCompatActivity() {
                         onOpenApp = { pkg -> focusApp = pkg; showInventory = true },
                         log = logStatus,
                         onExportLog = { exportLog.launch("nirapotta-log-${java.time.LocalDate.now()}.json") },
+                        onCopyDiagnostics = { copyDiagnostics(current, inventoryState, logStatus) },
                     )
                 }
             }
         }
+    }
+
+    /** Bug-report details for testers (docs/TESTERS.md); no app names, see Diagnostics. */
+    private fun copyDiagnostics(settings: UserSettings, scan: InventoryState, log: ChainStatus?) {
+        val info = packageManager.getPackageInfo(packageName, 0)
+        val done = scan as? InventoryState.Done
+        val text = Diagnostics(
+            appVersion = info.versionName ?: "?",
+            versionCode = info.longVersionCode,
+            androidRelease = Build.VERSION.RELEASE,
+            sdk = Build.VERSION.SDK_INT,
+            securityPatch = Build.VERSION.SECURITY_PATCH,
+            device = "${Build.MANUFACTURER} ${Build.MODEL}",
+            language = displayedLanguage().tag,
+            consentGiven = settings.mayScan,
+            lastScore = done?.assessment?.score,
+            lastRuleIds = done?.assessment?.findings?.map { it.rule.id } ?: emptyList(),
+            logEvents = log?.count,
+            logIntact = log?.ok,
+        ).text()
+        getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Nirapotta diagnostics", text))
+        // Android 13+ shows its own "copied" confirmation.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(this, R.string.diag_copied, Toast.LENGTH_SHORT).show()
     }
 
     private fun appVersion(): String = packageManager.getPackageInfo(packageName, 0).versionName ?: "?"

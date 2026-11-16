@@ -1,0 +1,49 @@
+name: সমস্যা জানান / Report a problem
+description: অ্যাপে কিছু ভুল বা অদ্ভুত লাগলে / Something wrong or confusing in the app
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **এই পাতা সবাই দেখতে পায়।** ফোন নম্বর, ঠিকানা, পাসওয়ার্ড বা ব্যক্তিগত কিছু লিখবেন না।
+        **This page is public.** Do not include phone numbers, passwords or other personal details.
+        নিরাপত্তার কোনো দুর্বলতা পেলে এখানে নয়, SECURITY.md দেখুন। / For a security vulnerability, see SECURITY.md instead.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: কোথায় / Where
+      options: [Android, Windows]
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: কী ধরনের সমস্যা / Kind of problem
+      options:
+        - আসল অ্যাপকে ভুল করে ঝুঁকিপূর্ণ বলছে / A genuine app is flagged as risky
+        - ঝুঁকিপূর্ণ কিছু ধরতে পারেনি / Something risky was missed
+        - অ্যাপ বন্ধ হয়ে গেছে বা আটকে গেছে / The app crashed or froze
+        - লেখা বোঝা যায়নি বা ভুল / Text was unclear or wrong
+        - অন্য কিছু / Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: কী হয়েছে / What happened
+      description: কী করছিলেন, কী দেখলেন, কী আশা করেছিলেন / What you did, what you saw, what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: অ্যাপের তথ্য / App details
+      description: |
+        Android: হোম পর্দার নিচে "সমস্যা জানাতে তথ্য কপি করুন" চাপুন, তারপর এখানে পেস্ট করুন।
+        Windows: PowerShell-এ `& "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1"` চালিয়ে ফল পেস্ট করুন।
+      render: text
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: স্ক্রিনশট / Screenshots
+      description: থাকলে টেনে এনে ছাড়ুন / Drag and drop if you have any

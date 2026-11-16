@@ -64,7 +64,7 @@ Settings → Apps → Nirapotta → Notifications-এ "নিরাপত্ত�
 
 **লাগবে:** Windows 10 বা 11 (64-bit), Administrator অ্যাকাউন্ট। .NET আলাদা করে ইনস্টল করতে হবে না; সব zip-এর ভেতরে আছে (প্রায় ১০০ MB)।
 
-1. `Nirapotta-windows-x64.zip` ডাউনলোড করে **Extract All** করো (যেমন `Downloads\Nirapotta`)।
+1. `Nirapotta-windows-x64.zip` ডাউনলোড করে **Extract All** করো (যেমন `Downloads\Nirapotta`)। **Snapdragon (ARM) ল্যাপটপে** `Nirapotta-windows-arm64.zip` নাও (দিন ১৪ থেকে): x64 সংস্করণও চলে, কিন্তু অনুবাদ করে (emulation), তাই ধীর। কোনটা লাগবে: Settings → System → About → "System type"-এ "ARM-based processor" লেখা থাকলে ARM64।
 2. ফোল্ডারে **Install.cmd**-এ ডাবল-ক্লিক।
    - **SmartScreen** দেখাতে পারে "Windows protected your PC" → **More info → Run anyway**। আমরা এখনো কোড সাইন করিনি (দিন ১৩-এ সার্টিফিকেট অর্ডার, দিন ২৭-এ সাইন)।
    - UAC জিজ্ঞেস করবে "Do you want to allow this app to make changes?" → **Yes**। সার্ভিস বসাতে Administrator লাগে।

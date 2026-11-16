@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""End-to-end check of the Android app on an emulator or phone, driven like a person would.
+
+Installs the app and the harmless dummy "bKash (Nirapotta test)" app, goes through
+onboarding, gives consent, scans, and requires that the dummy is flagged as a possible
+fake. Fails if the app crashes. Works with the release (R8) build, which is the point: R8
+problems only show when the app runs. Used by .github/workflows/android.yml.
+
+  android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-debug.apk --out e2e/
+
+Matches text in Bengali or English, whichever language the app shows.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from pathlib import Path
+
+PACKAGE = "io.github.dipro20debnath.nirapotta"
+ACTIVITY = f"{PACKAGE}/.MainActivity"
+
+START = r"^(Get started|শুরু করুন)$"
+NEXT = r"^(Next|পরের ধাপ)$"
+AGREE = r"^(I agree|সম্মত)$"
+HOME = r"^(Your device security|আপনার ফোনের নিরাপত্তা)$"
+SCAN = r"^(Scan now|এখন স্ক্যান করুন)$"
+FAKE = r"(Possible fake bKash / Nagad / bank app|সম্ভাব্য ভুয়া bKash / Nagad / ব্যাংক অ্যাপ)"
+FIXTURE_LABEL = r"bKash \(Nirapotta test\)"
+LOG_OK = r"(chain intact|চেইন অক্ষত)"
+
+
+@dataclass
+class Node:
+    text: str
+    desc: str
+    bounds: tuple[int, int, int, int]
+
+    @property
+    def center(self) -> tuple[int, int]:
+        x1, y1, x2, y2 = self.bounds
+        return (x1 + x2) // 2, (y1 + y2) // 2
+
+
+BOUNDS = re.compile(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]")
+
+
+def parse_dump(xml_text: str) -> list[Node]:
+    """Nodes of a `uiautomator dump`, with their text, content description and bounds."""
+    start = xml_text.find("<?xml")
+    if start < 0:
+        start = xml_text.find("<hierarchy")
+    root = ET.fromstring(xml_text[start:] if start >= 0 else xml_text)
+    out = []
+    for n in root.iter("node"):
+        m = BOUNDS.fullmatch(n.get("bounds", ""))
+        if not m:
+            continue
+        out.append(Node(n.get("text", ""), n.get("content-desc", ""), tuple(int(v) for v in m.groups())))
+    return out
+
+
+def find(nodes: list[Node], pattern: str) -> Node | None:
+    rx = re.compile(pattern)
+    for n in nodes:
+        if (n.text and rx.search(n.text)) or (n.desc and rx.search(n.desc)):
+            return n
+    return None
+
+
+class Device:
+    def __init__(self, out: Path):
+        sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
+        candidate = Path(sdk, "platform-tools", "adb") if sdk else None
+        self.adb = str(candidate) if candidate and candidate.exists() else "adb"
+        self.out = out
+        self.shots = 0
+        out.mkdir(parents=True, exist_ok=True)
+        size = self.shell("wm", "size")
+        m = re.search(r"(\d+)x(\d+)", size)
+        self.width, self.height = (int(m.group(1)), int(m.group(2))) if m else (1080, 2400)
+
+    def run(self, *args: str, check: bool = True) -> str:
+        r = subprocess.run([self.adb, *args], capture_output=True, timeout=180)
+        text = r.stdout.decode("utf-8", "replace") + r.stderr.decode("utf-8", "replace")
+        if check and r.returncode != 0:
+            raise RuntimeError(f"adb {' '.join(args)} failed: {text.strip()}")
+        return text
+
+    def shell(self, *args: str, check: bool = True) -> str:
+        return self.run("shell", *args, check=check)
+
+    def nodes(self) -> list[Node]:
+        for _ in range(3):
+            self.shell("uiautomator", "dump", "/sdcard/nirapotta-ui.xml", check=False)
+            text = self.shell("cat", "/sdcard/nirapotta-ui.xml", check=False)
+            if "<hierarchy" in text:
+                return parse_dump(text)
+            time.sleep(1)
+        return []
+
+    def swipe(self, up: bool) -> None:
+        x = self.width // 2
+        a, b = int(self.height * 0.75), int(self.height * 0.3)
+        y1, y2 = (a, b) if up else (b, a)
+        self.shell("input", "swipe", str(x), str(y1), str(x), str(y2), "300")
+        time.sleep(0.8)
+
+    def wait_for(self, pattern: str, timeout: float = 30, scroll: bool = False) -> Node:
+        """Waits until a node matches; with scroll, also looks further down (then back up)."""
+        deadline = time.time() + timeout
+        swipes = 0
+        while time.time() < deadline:
+            node = find(self.nodes(), pattern)
+            if node:
+                return node
+            if scroll:
+                self.swipe(up=swipes % 12 < 6)
+                swipes += 1
+            else:
+                time.sleep(1)
+        self.screenshot(f"missing-{re.sub(r'[^a-z]+', '-', pattern.lower())[:30]}")
+        visible = [n.text for n in self.nodes() if n.text]
+        raise AssertionError(f"not found within {timeout:.0f}s: {pattern}\nOn screen: {visible[:40]}")
+
+    def tap(self, pattern: str, timeout: float = 30, scroll: bool = False) -> None:
+        node = self.wait_for(pattern, timeout, scroll)
+        x, y = node.center
+        print(f"tap  {node.text or node.desc!r} at {x},{y}")
+        self.shell("input", "tap", str(x), str(y))
+        time.sleep(1.5)
+
+    def screenshot(self, name: str) -> None:
+        self.shots += 1
+        path = self.out / f"{self.shots:02d}-{name}.png"
+        r = subprocess.run([self.adb, "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
+        path.write_bytes(r.stdout)
+
+    def alive(self) -> bool:
+        return bool(self.shell("pidof", PACKAGE, check=False).strip())
+
+    def crashes(self) -> str:
+        log = self.run("logcat", "-b", "crash", "-d", check=False)
+        return "\n".join(line for line in log.splitlines() if PACKAGE in line or "FATAL" in line)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--app", required=True)
+    p.add_argument("--fixture", required=True)
+    p.add_argument("--out", type=Path, default=Path("e2e"))
+    a = p.parse_args(argv)
+
+    d = Device(a.out)
+    print(d.run("install", "-r", "-g", a.app).strip())
+    print(d.run("install", "-r", a.fixture).strip())
+    d.run("logcat", "-c", check=False)
+    d.shell("am", "start", "-W", "-n", ACTIVITY)
+
+    d.tap(START, timeout=60)
+    d.screenshot("language")
+    d.tap(NEXT)
+    d.screenshot("consent")
+    d.tap(AGREE)
+    d.wait_for(HOME)
+    d.screenshot("home")
+    d.tap(SCAN, scroll=True)
+    fake = d.wait_for(FAKE, timeout=120, scroll=True)
+    print(f"found {fake.text!r}")
+    d.screenshot("fake-found")
+    d.wait_for(FIXTURE_LABEL, scroll=True)
+    d.wait_for(LOG_OK, scroll=True)
+    d.screenshot("log-intact")
+
+    crashes = d.crashes()
+    if crashes or not d.alive():
+        print(crashes or "the app is no longer running", file=sys.stderr)
+        return 1
+    print("OK: onboarding, consent, scan, fake bKash flagged, log intact, no crash")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

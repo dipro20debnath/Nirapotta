@@ -59,6 +59,7 @@ fun HomeScreen(
     onOpenApp: (String) -> Unit = {},
     log: ChainStatus? = null,
     onExportLog: () -> Unit = {},
+    onCopyDiagnostics: () -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -107,6 +108,7 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PrivacyPolicyLink()
+            TextButton(onClick = onCopyDiagnostics) { Text(stringResource(R.string.diag_copy)) }
         }
     }
 }
