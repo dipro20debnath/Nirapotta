@@ -56,6 +56,9 @@ object Motion {
     const val gaugeMs: Int = 800
     const val breathMs: Int = 4000
     const val breathScale: Float = 1.03f
+    val gaugeEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
+    const val gaugeStartDeg: Int = 135
+    const val gaugeSweepDeg: Int = 270
 }
 
 object TypeScale {

@@ -8,22 +8,28 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 
 /**
  * The Nirapotta shield. Same outline as the Windows app (MainWindow.xaml) and
- * the launcher icon. Day 15 adds the breathing animation.
+ * the launcher icon.
  *
- * @param description read by TalkBack, e.g. "নিরাপত্তা স্কোর ৮৭, ভালো".
+ * @param description read by TalkBack, e.g. "নিরাপত্তা স্কোর ৮৭, ভালো"; null when a parent
+ *   (the score gauge) already says it.
+ * @param breathe the slow scale "breath" on the home screen (docs/MOTION.md).
  */
 @Composable
 fun Shield(
-    description: String,
+    description: String?,
     modifier: Modifier = Modifier,
     tint: Color = MaterialTheme.colorScheme.primary,
+    breathe: Boolean = false,
 ) {
-    Canvas(modifier.semantics { contentDescription = description }) {
+    val scale = breathingScale(breathe)
+    val semantics = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
+    Canvas(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.then(semantics)) {
         val w = size.width
         val h = size.height
         val outline = Path().apply {

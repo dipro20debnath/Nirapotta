@@ -19,8 +19,11 @@ public partial class MainWindow : FluentWindow
         var mayScan = App.Current.Settings.MayScan;
         NoConsentPanel.Visibility = mayScan ? Visibility.Collapsed : Visibility.Visible;
         ScanButton.IsEnabled = mayScan;
+        Gauge.ProgressChanged += (_, _) => ScoreText.Text = Core.GaugeGeometry.Shown(Gauge.Progress, Gauge.Score).ToString(_scoreCulture);
+        StateChanged += (_, _) => Breathe(WindowState != WindowState.Minimized);
         Loaded += async (_, _) =>
         {
+            Breathe(true);
             await RefreshServiceStatusAsync();
             await RefreshAlertsAsync();
         };
@@ -90,16 +93,59 @@ public partial class MainWindow : FluentWindow
         Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, culture)).ToList();
     }
 
+    private CultureInfo _scoreCulture = CultureInfo.InvariantCulture;
+
+    /// <summary>Windows "Animation effects" (Settings → Accessibility → Visual effects); off means no motion.</summary>
+    private static bool MotionAllowed => SystemParameters.ClientAreaAnimation;
+
     private void ShowScore(Core.Rules.Assessment a, CultureInfo culture)
     {
         var band = Core.SecurityScore.BandOf(a.Score);
         var brush = (System.Windows.Media.Brush)FindResource($"Band{band}Brush");
-        ScoreText.Text = a.Score.ToString(culture);
-        ScoreText.Foreground = brush;
+        _scoreCulture = culture;
         BandText.Text = (string)FindResource($"Band_{band}");
         BandText.Foreground = brush;
-        System.Windows.Automation.AutomationProperties.SetName(ScorePanel, string.Format(culture, (string)FindResource("Score_Spoken"), a.Score, BandText.Text));
+        ScoreText.Foreground = brush;
+        ShieldPath.Stroke = brush;
+        System.Windows.Automation.AutomationProperties.SetName(GaugeHost, string.Format(culture, (string)FindResource("Score_Spoken"), a.Score, BandText.Text));
         ScorePanel.Visibility = Visibility.Visible;
+
+        // The arc fills in MotionGaugeMs on the shared curve while the number counts up.
+        Gauge.StartDegrees = (double)FindResource("MotionGaugeStartDeg");
+        Gauge.FullSweepDegrees = (double)FindResource("MotionGaugeSweepDeg");
+        Gauge.ArcBrush = brush;
+        Gauge.Score = a.Score;
+        Gauge.Visibility = Visibility.Visible;
+        Gauge.BeginAnimation(ScoreGauge.ProgressProperty, null);
+        if (!MotionAllowed)
+        {
+            Gauge.Progress = 1;
+            return;
+        }
+        Gauge.Progress = 0;
+        var ms = TimeSpan.FromMilliseconds((double)FindResource("MotionGaugeMs"));
+        var fill = new System.Windows.Media.Animation.DoubleAnimationUsingKeyFrames { FillBehavior = System.Windows.Media.Animation.FillBehavior.HoldEnd };
+        fill.KeyFrames.Add(new System.Windows.Media.Animation.SplineDoubleKeyFrame(1, System.Windows.Media.Animation.KeyTime.FromTimeSpan(ms), (System.Windows.Media.Animation.KeySpline)FindResource("MotionGaugeEasing")));
+        Gauge.BeginAnimation(ScoreGauge.ProgressProperty, fill);
+    }
+
+    /// <summary>The shield's slow breath (1.0 → MotionBreathScale and back), only while the window is shown and motion is allowed.</summary>
+    private void Breathe(bool on)
+    {
+        if (!on || !MotionAllowed)
+        {
+            ShieldScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
+            ShieldScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
+            return;
+        }
+        var breath = new System.Windows.Media.Animation.DoubleAnimation(1, (double)FindResource("MotionBreathScale"), TimeSpan.FromMilliseconds((double)FindResource("MotionBreathMs") / 2))
+        {
+            AutoReverse = true,
+            RepeatBehavior = System.Windows.Media.Animation.RepeatBehavior.Forever,
+            EasingFunction = new System.Windows.Media.Animation.SineEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut },
+        };
+        ShieldScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, breath);
+        ShieldScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, breath);
     }
 
     private async void OnExportLog(object sender, RoutedEventArgs e)

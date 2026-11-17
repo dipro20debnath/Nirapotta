@@ -29,8 +29,10 @@
   "spacing": { "xs": 4, "s": 8, "m": 12, "l": 16, "xl": 24 },
   "radius": { "card": 12, "sheet": 20 },
   "motion": {
+    "$comment": "Durations in ms. gaugeEasing is a cubic-bezier (x1, y1, x2, y2), Material 'emphasized decelerate', the same curve on both platforms. The gauge arc starts at gaugeStartDeg (clockwise from 3 o'clock: 135 is lower left) and spans gaugeSweepDeg at a score of 100. See docs/MOTION.md.",
     "fastMs": 150, "mediumMs": 300, "gaugeMs": 800,
-    "breathMs": 4000, "breathScale": 1.03
+    "breathMs": 4000, "breathScale": 1.03,
+    "gaugeEasing": [0.2, 0.0, 0.0, 1.0], "gaugeStartDeg": 135, "gaugeSweepDeg": 270
   },
   "type": {
     "display": 36, "title": 24, "subtitle": 18, "body": 16, "caption": 14,

@@ -40,5 +40,22 @@ class GenerationTest(unittest.TestCase):
                 self.assertIn(f'x:Key="{name[0].upper() + name[1:]}Brush"', out[dt.XAML_OUT[mode]])
 
 
+class MotionTest(unittest.TestCase):
+    def setUp(self):
+        self.tokens = json.loads(dt.SOURCE.read_text(encoding="utf-8"))
+
+    def test_easing_becomes_the_same_curve_on_both_platforms(self):
+        self.assertIn("val gaugeEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)", dt.kotlin(self.tokens))
+        self.assertIn('<KeySpline x:Key="MotionGaugeEasing" ControlPoint1="0.2,0.0" ControlPoint2="0.0,1.0" />', dt.xaml(self.tokens, "dark"))
+
+    def test_comments_are_not_tokens(self):
+        self.assertNotIn("$comment", dt.kotlin(self.tokens))
+        self.assertNotIn("$comment", dt.xaml(self.tokens, "light"))
+
+    def test_gauge_preview_is_current(self):
+        import gauge_preview
+        self.assertEqual(0, gauge_preview.main(["--check"]))
+
+
 if __name__ == "__main__":
     unittest.main()

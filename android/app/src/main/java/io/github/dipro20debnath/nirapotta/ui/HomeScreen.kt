@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
+import io.github.dipro20debnath.nirapotta.core.designsystem.ScoreGauge
 import io.github.dipro20debnath.nirapotta.core.designsystem.Shield
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 import io.github.dipro20debnath.nirapotta.core.designsystem.color
@@ -80,7 +81,7 @@ fun HomeScreen(
                     Text(stringResource(R.string.inv_scanning))
                 }
                 InventoryState.Idle -> {
-                    Shield(description = stringResource(R.string.home_not_scanned), modifier = Modifier.size(140.dp))
+                    Shield(description = stringResource(R.string.home_not_scanned), modifier = Modifier.size(140.dp), breathe = true)
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                             Text(stringResource(R.string.home_not_scanned), style = MaterialTheme.typography.titleMedium)
@@ -120,9 +121,10 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
     val label = stringResource(bandLabel(band))
     val spoken = stringResource(R.string.score_spoken, a.score, label)
 
-    Shield(description = spoken, modifier = Modifier.size(120.dp), tint = band.color())
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) {
-        Text("${a.score}", style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = band.color())
+    // Day 15: the gauge fills while the number counts up; the band word and icon stay below,
+    // so the score never depends on colour alone (docs/MOTION.md).
+    ScoreGauge(score = a.score, color = band.color(), description = spoken, modifier = Modifier.size(200.dp))
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) { }) {
         Text("${bandIcon(band)}  $label", style = MaterialTheme.typography.titleMedium, color = band.color())
         Text(stringResource(R.string.score_out_of), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

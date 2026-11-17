@@ -85,7 +85,12 @@ def kotlin(tokens: dict) -> str:
     lines.append("")
     lines.append("object Motion {")
     for k, v in tokens["motion"].items():
-        lines.append(f"    const val {k}: Float = {v}f" if isinstance(v, float) else f"    const val {k}: Int = {v}")
+        if k.startswith("$"):
+            continue
+        if isinstance(v, list):
+            lines.append(f"    val {k} = androidx.compose.animation.core.CubicBezierEasing({', '.join(f'{x}f' for x in v)})")
+        else:
+            lines.append(f"    const val {k}: Float = {v}f" if isinstance(v, float) else f"    const val {k}: Int = {v}")
     lines.append("}")
     lines.append("")
     lines.append("object TypeScale {")
@@ -112,7 +117,13 @@ def xaml(tokens: dict, mode: str) -> str:
     for k, v in tokens["type"].items():
         lines.append(f'    <sys:Double x:Key="Type{_pascal(k)}">{v}</sys:Double>')
     for k, v in tokens["motion"].items():
-        lines.append(f'    <sys:Double x:Key="Motion{_pascal(k)}">{v}</sys:Double>')
+        if k.startswith("$"):
+            continue
+        if isinstance(v, list):
+            x1, y1, x2, y2 = v
+            lines.append(f'    <KeySpline x:Key="Motion{_pascal(k)}" ControlPoint1="{x1},{y1}" ControlPoint2="{x2},{y2}" />')
+        else:
+            lines.append(f'    <sys:Double x:Key="Motion{_pascal(k)}">{v}</sys:Double>')
     lines.append("</ResourceDictionary>")
     return "\n".join(lines) + "\n"
 

@@ -46,4 +46,7 @@
     <sys:Double x:Key="MotionGaugeMs">800</sys:Double>
     <sys:Double x:Key="MotionBreathMs">4000</sys:Double>
     <sys:Double x:Key="MotionBreathScale">1.03</sys:Double>
+    <KeySpline x:Key="MotionGaugeEasing" ControlPoint1="0.2,0.0" ControlPoint2="0.0,1.0" />
+    <sys:Double x:Key="MotionGaugeStartDeg">135</sys:Double>
+    <sys:Double x:Key="MotionGaugeSweepDeg">270</sys:Double>
 </ResourceDictionary>

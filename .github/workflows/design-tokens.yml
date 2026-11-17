@@ -20,6 +20,8 @@ jobs:
         run: python3 -m unittest discover -s tools -v
       - name: Generated files match design-tokens.json and pass WCAG AA
         run: python3 tools/design_tokens.py --check
+      - name: Gauge preview in docs matches the tokens
+        run: python3 tools/gauge_preview.py --check
       - name: MFS reference data is well-formed
         run: python3 tools/check_mfs_data.py
       - name: Detection rules are well-formed
