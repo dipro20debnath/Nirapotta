@@ -17,6 +17,8 @@ param(
     [switch]$ExpectTamperAlert,
     # CI only: a clean reinstall after "-RemoveData"; a "log-tampered" alert would be a false alarm.
     [switch]$ExpectNoTamperAlert,
+    # CI only: the workflow cleared the Security log, then failed logons for 'nirapotta-ci-ghost'.
+    [switch]$ExpectAfterLogCleared,
     # Write the chained event log here (same format as the app's export) for tools/event_chain.py.
     # Windows PowerShell 5.1 only: PowerShell 7 turns timestamps into dates and the hashes no longer match.
     [string]$ExportTo
@@ -104,6 +106,11 @@ try {
     $ok = [bool]$response.ok
     if ($ExpectTamperAlert -and $kinds -notcontains 'log-tampered') { $ok = $false; Write-Host '         missing expected alert: log-tampered' }
     if ($ExpectNoTamperAlert -and $kinds -contains 'log-tampered') { $ok = $false; Write-Host '         false alarm: log-tampered after a clean reinstall' }
+    if ($ExpectAfterLogCleared) {
+        if ($kinds -notcontains 'security-log-cleared') { $ok = $false; Write-Host '         missing expected alert: security-log-cleared' }
+        # Record numbers start again at 1 after clearing; events after it must still be read.
+        if (-not @($alerts | Where-Object { $_.kind -eq 'logon-failures' -and $_.facts.user -eq 'nirapotta-ci-ghost' })) { $ok = $false; Write-Host '         missing: failed logons after the log was cleared' }
+    }
     if ($ExpectAlerts) {
         $expected = @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')
         # A program planted after the service started becomes a "finding" alert at the next scan.

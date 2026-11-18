@@ -24,7 +24,7 @@ public sealed record Alert(string Kind, Severity Severity, DateTimeOffset Time, 
 /// to Administrators or Remote Desktop Users (other groups are ignored to avoid noise).
 /// 4740 account locked out. 7045 service installed and 4698 scheduled task created,
 /// judged with the startup-audit rules. Defender 1116 malware found, 1117 action taken,
-/// 5001 real-time protection turned off.
+/// 5001 real-time protection turned off. 1102 the Security log was cleared.
 /// </summary>
 /// <param name="judge">Returns the id of the startup rule an entry breaks, or null. The service passes the RiskEngine.</param>
 /// <param name="expand">Expands %SystemRoot% and similar in service image paths.</param>
@@ -40,10 +40,13 @@ public sealed class SecurityEventAnalyzer(Func<AutorunEntry, string?>? judge = n
     public const int MalwareAction = 1117;
     public const int RealtimeDisabled = 5001;
 
+    /// <summary>"The audit log was cleared" (Security log). Intruders clear it to hide their tracks.</summary>
+    public const int SecurityLogCleared = 1102;
+
     /// <summary>Event log channel → event ids the service follows there.</summary>
     public static readonly IReadOnlyDictionary<string, int[]> WatchedLogs = new Dictionary<string, int[]>
     {
-        ["Security"] = [FailedLogon, AccountCreated, MemberAddedToGroup, AccountLockedOut, TaskCreated],
+        ["Security"] = [FailedLogon, AccountCreated, MemberAddedToGroup, AccountLockedOut, TaskCreated, SecurityLogCleared],
         ["System"] = [ServiceInstalled],
         ["Microsoft-Windows-Windows Defender/Operational"] = [MalwareDetected, MalwareAction, RealtimeDisabled],
     };
@@ -69,6 +72,7 @@ public sealed class SecurityEventAnalyzer(Func<AutorunEntry, string?>? judge = n
         MalwareDetected => new Alert("malware-detected", Severity.High, r.Time, Facts(("threat", r.Field("Threat Name")), ("path", r.Field("Path")), ("severity", r.Field("Severity Name")))),
         MalwareAction => new Alert("malware-action", Severity.Medium, r.Time, Facts(("threat", r.Field("Threat Name")), ("action", r.Field("Action Name")))),
         RealtimeDisabled => new Alert("realtime-disabled", Severity.High, r.Time, Facts()),
+        SecurityLogCleared => new Alert("security-log-cleared", Severity.High, r.Time, Facts(("user", r.Field("SubjectUserName")))),
         _ => null,
     };
 

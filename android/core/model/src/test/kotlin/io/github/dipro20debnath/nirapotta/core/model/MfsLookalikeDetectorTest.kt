@@ -73,4 +73,16 @@ class MfsLookalikeDetectorTest {
         assertEquals(listOf("বিকাশ", "app"), MfsLookalikeDetector.words("বিকাশ-App"))
         assertFalse(MfsLookalikeDetector.words("বিকাশ").single().length < 5)
     }
+
+    @Test
+    fun appFromAnotherStoreIsJudgedOnlyWhenTheOfficialPackageIsKnown() {
+        val upay = MfsReference("Upay", listOf("upay"), null, emptySet())
+        val d = MfsLookalikeDetector(listOf(upay, bkash))
+        // Huawei phones without Play: the real Upay may come from AppGallery; we cannot tell it apart.
+        assertNull(d.check(app("Upay", "com.upay.example", installer = "com.huawei.appmarket")))
+        // The same name as an APK is still flagged.
+        assertEquals(MfsMatchKind.Impersonation, d.check(app("Upay", "com.upay.example"))!!.kind)
+        // bKash's package is known, so a differently named package from another store is flagged.
+        assertEquals(MfsMatchKind.Impersonation, d.check(app("bKash", "com.bkash.copy", installer = "com.huawei.appmarket"))!!.kind)
+    }
 }

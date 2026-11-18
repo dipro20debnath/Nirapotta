@@ -35,7 +35,13 @@ class MfsLookalikeDetector(private val references: List<MfsReference>) {
             val known = ref.certSha256.map { it.lowercase() }.toSet()
             return if (known.isNotEmpty() && app.signerSha256.none { it.lowercase() in known }) MfsMatch(ref, MfsMatchKind.Repackaged) else null
         }
-        return if (app.source == InstallSource.PlayStore) null else MfsMatch(ref, MfsMatchKind.Impersonation)
+        return when {
+            app.source == InstallSource.PlayStore -> null
+            // Without the official package name we cannot tell the real app on Huawei AppGallery
+            // or Galaxy Store (phones without Google Play) from a copy there; flag only APKs.
+            app.source == InstallSource.OtherStore && ref.packageName == null -> null
+            else -> MfsMatch(ref, MfsMatchKind.Impersonation)
+        }
     }
 
     companion object {

@@ -17,12 +17,14 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly List<EventLogWatcher> _watchers = [];
-    private readonly Dictionary<string, long> _last = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RecordCursor> _cursors = new(StringComparer.Ordinal);
 
     private static string Query(int[] ids, string extra) =>
         "*[System[(" + string.Join(" or ", ids.Select(id => $"EventID={id}")) + ")" + extra + "]]";
 
     private static string LastRecordKey(string log) => $"eventlog.{log}.last-record";
+
+    private static string LastTimeKey(string log) => $"eventlog.{log}.last-time";
 
     /// <summary>Starts every log it can; a missing log (e.g. Defender removed) is skipped and reported.</summary>
     public async Task StartAsync(CancellationToken ct)
@@ -42,7 +44,9 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
 
     private async Task StartLogAsync(string log, int[] ids, CancellationToken ct)
     {
-        _last[log] = long.TryParse(await store.GetValueAsync(LastRecordKey(log), ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
+        var lastId = long.TryParse(await store.GetValueAsync(LastRecordKey(log), ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
+        DateTimeOffset? lastTime = DateTimeOffset.TryParse(await store.GetValueAsync(LastTimeKey(log), ct), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t) ? t : null;
+        _cursors[log] = new RecordCursor(lastId, lastTime);
 
         var history = new EventLogQuery(log, PathType.LogName, Query(ids, " and TimeCreated[timediff(@SystemTime) <= 86400000]"));
         using (var reader = new EventLogReader(history))
@@ -60,7 +64,7 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
         watcher.EventRecordWritten += (_, args) => OnEvent(log, args);
         watcher.Enabled = true;
         _watchers.Add(watcher);
-        LogStarted(logger, log, _last[log]);
+        LogStarted(logger, log, _cursors[log].LastId);
     }
 
     private void OnEvent(string log, EventRecordWrittenEventArgs args)
@@ -87,19 +91,22 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
         try
         {
             var id = e.RecordId ?? 0;
-            if (id <= _last.GetValueOrDefault(log))
+            var time = new DateTimeOffset(e.TimeCreated ?? DateTime.Now);
+            var cursor = _cursors.TryGetValue(log, out var c) ? c : _cursors[log] = new RecordCursor();
+            if (!cursor.IsNew(id, time))
             {
                 return;
             }
-            var record = new LogRecord(e.Id, id, new DateTimeOffset(e.TimeCreated ?? DateTime.Now), Fields(e));
+            var record = new LogRecord(e.Id, id, time, Fields(e));
             if (analyzer.Process(record) is { } found)
             {
                 var alert = WithReadableMember(found);
                 await store.AppendAsync(AlertCodec.KindPrefix + alert.Kind, alert.Severity, AlertCodec.Encode(alert.Facts), alert.Time, ct);
                 LogAlert(logger, alert.Kind);
             }
-            _last[log] = id;
+            cursor.Advance(id, time);
             await store.SetValueAsync(LastRecordKey(log), id.ToString(CultureInfo.InvariantCulture), ct);
+            await store.SetValueAsync(LastTimeKey(log), cursor.LastTime!.Value.ToString("O", CultureInfo.InvariantCulture), ct);
         }
         catch (Exception ex) when (ex is EventLogException or System.Xml.XmlException or InvalidOperationException)
         {
@@ -131,12 +138,20 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
         }
     }
 
+    /// <summary>EventData fields by name; events like 1102 (log cleared) keep theirs under UserData instead.</summary>
     private static Dictionary<string, string> Fields(EventRecord e)
     {
-        var data = XDocument.Parse(e.ToXml()).Root?.Element(EventNs + "EventData");
-        return data?.Elements(EventNs + "Data")
-            .Where(d => d.Attribute("Name") is not null)
-            .GroupBy(d => (string)d.Attribute("Name")!)
+        var root = XDocument.Parse(e.ToXml()).Root;
+        var data = root?.Element(EventNs + "EventData");
+        if (data is not null)
+        {
+            return data.Elements(EventNs + "Data")
+                .Where(d => d.Attribute("Name") is not null)
+                .GroupBy(d => (string)d.Attribute("Name")!)
+                .ToDictionary(g => g.Key, g => g.First().Value, StringComparer.Ordinal);
+        }
+        return root?.Element(EventNs + "UserData")?.Elements().FirstOrDefault()?.Elements()
+            .GroupBy(x => x.Name.LocalName)
             .ToDictionary(g => g.Key, g => g.First().Value, StringComparer.Ordinal) ?? [];
     }
 

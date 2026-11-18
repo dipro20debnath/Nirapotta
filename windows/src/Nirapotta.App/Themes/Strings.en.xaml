@@ -136,6 +136,8 @@
     <sys:String x:Key="Log_ExportedIntact">Saved {0} events. The chain is intact ✓</sys:String>
     <sys:String x:Key="Log_ExportedBroken">Saved {0} events. ✕ The chain is broken: some entries were changed or removed.</sys:String>
     <sys:String x:Key="PrivacyPolicy_Link">Read the full privacy policy</sys:String>
+    <sys:String x:Key="Alert_security-log-cleared_Title">The Windows security log was cleared</sys:String>
+    <sys:String x:Key="Alert_security-log-cleared">Someone cleared the Windows security log (account {0}). Intruders do this to hide what they did. If it was not you, check who else is an administrator on this computer and change your password.</sys:String>
     <sys:String x:Key="Alert_Unknown">unknown</sys:String>
     <sys:String x:Key="Alert_suspicious-service_Title">Suspicious new service</sys:String>
     <sys:String x:Key="Alert_suspicious-service">A service ‘{0}’ was installed that runs from a suspicious place: {1}. Services run as SYSTEM. If you did not install it, stop it in services.msc and run a Defender full scan.</sys:String>

@@ -76,7 +76,7 @@ public class StringTableTests
         Assert.All(expected, key => Assert.Contains(key, s.Keys));
         Assert.All(TrayKeys, key => Assert.Contains(key, s.Keys));
         foreach (var kind in new[] { "logon-failures", "account-created", "admin-added", "rdp-added", "account-locked",
-                     "suspicious-service", "new-service", "suspicious-task", "new-task", "malware-detected", "malware-action", "realtime-disabled", "finding", "log-tampered" })
+                     "suspicious-service", "new-service", "suspicious-task", "new-task", "malware-detected", "malware-action", "realtime-disabled", "finding", "log-tampered", "security-log-cleared" })
         {
             Assert.Contains($"Alert_{kind}", s.Keys);
             Assert.Contains($"Alert_{kind}_Title", s.Keys);

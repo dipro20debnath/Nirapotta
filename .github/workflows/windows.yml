@@ -106,6 +106,17 @@ jobs:
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts -ExpectFindings -ExportTo "$env:RUNNER_TEMP\nirapotta-log.json"
       - name: The service's chain checks out with the Python reference checker
         run: python ../tools/event_chain.py verify "$env:RUNNER_TEMP\nirapotta-log.json"
+      # Review fix: an intruder clears the Security log (record numbers restart at 1). The
+      # service must report the clearing and keep reading the events that come after it.
+      - name: Clearing the Security log is noticed, and later events are still read
+        shell: powershell
+        run: |
+          wevtutil cl Security
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class L2 { [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool LogonUser(string u, string d, string p, int t, int pr, out IntPtr h); }'
+          1..6 | ForEach-Object { $h = [IntPtr]::Zero; [void][L2]::LogonUser('nirapotta-ci-ghost', '.', 'wrong-password', 2, 0, [ref]$h) }
+          Start-Sleep -Seconds 5
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAfterLogCleared
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # Day 12: an attacker with admin rights deletes the database. The checkpoint the service
       # wrote to the Application log no longer matches, so the restarted service must say so.
       - name: Wiping the log is detected
