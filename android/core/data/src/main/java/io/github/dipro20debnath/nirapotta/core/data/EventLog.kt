@@ -32,18 +32,29 @@ class EventLog(context: Context) {
         private val lock = Mutex()
     }
 
-    suspend fun append(kind: String, severity: String, message: String): ChainedEvent = lock.withLock {
+    /** Null when the log could not be written (full storage): a scan must never fail because of the log. */
+    suspend fun append(kind: String, severity: String, message: String): ChainedEvent? = lock.withLock {
         withContext(Dispatchers.IO) {
-            val last = readLines().lastOrNull()?.let(::parse)
-            val ts = Instant.now().truncatedTo(ChronoUnit.MILLIS).toString()
-            val event = EventChain.next(last, ts, kind, severity, message)
-            file.appendText(EventExport.eventJson(event) + "\n", Charsets.UTF_8)
-            event
+            try {
+                val last = readLines().lastOrNull()?.let(::parse)
+                val ts = Instant.now().truncatedTo(ChronoUnit.MILLIS).toString()
+                val event = EventChain.next(last, ts, kind, severity, message)
+                file.appendText(EventExport.eventJson(event) + "\n", Charsets.UTF_8)
+                event
+            } catch (_: java.io.IOException) {
+                null
+            }
         }
     }
 
     suspend fun readAll(): List<ChainedEvent> = lock.withLock {
-        withContext(Dispatchers.IO) { readLines().map { parse(it) ?: broken(it) } }
+        withContext(Dispatchers.IO) {
+            try {
+                readLines().map { parse(it) ?: broken(it) }
+            } catch (_: java.io.IOException) {
+                listOf(broken("unreadable"))
+            }
+        }
     }
 
     suspend fun verify(): ChainStatus = EventChain.verify(readAll())

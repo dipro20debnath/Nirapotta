@@ -29,7 +29,7 @@ fun Shield(
 ) {
     val scale = breathingScale(breathe)
     val semantics = if (description != null) Modifier.semantics { contentDescription = description } else Modifier
-    Canvas(modifier.graphicsLayer { scaleX = scale; scaleY = scale }.then(semantics)) {
+    Canvas(modifier.graphicsLayer { val s = scale(); scaleX = s; scaleY = s }.then(semantics)) {
         val w = size.width
         val h = size.height
         val outline = Path().apply {

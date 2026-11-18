@@ -35,13 +35,16 @@ class NewAppWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val changed = ChangeWindow.changedSince(inventory.stamps(), since)
         if (changed.isNotEmpty()) {
             val result = AppAnalyzer(applicationContext).analyze(inventory.scan(changed))
+            // The log is the record, so every risky new app goes in, notified or not.
+            val log = EventLog(applicationContext)
+            result.assessment.findings.filter { it.worthNotifying }.forEach {
+                log.append("alert.new-app", it.rule.severity, "${it.app?.packageName} ${it.rule.id}")
+            }
             val notifier = RiskNotifier(applicationContext)
             if (notifier.canNotify()) {
                 val recent = NotificationPolicy.decode(settings.recentNotifications())
                 val plan = NotificationPolicy.plan(result.assessment.findings, recent, now)
                 notifier.show(plan)
-                val log = EventLog(applicationContext)
-                plan.show.forEach { log.append("alert.new-app", it.rule.severity, "${it.app?.packageName} ${it.rule.id}") }
                 settings.setRecentNotifications(NotificationPolicy.encode(plan.recent))
             }
         }

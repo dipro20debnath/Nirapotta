@@ -104,7 +104,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         catch (OperationCanceledException)
         {
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException or System.Net.Http.HttpRequestException)
         {
             LogBackgroundFailed(logger, ex.Message);
         }

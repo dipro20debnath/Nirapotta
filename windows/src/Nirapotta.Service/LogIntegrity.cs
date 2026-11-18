@@ -91,12 +91,18 @@ internal sealed partial class LogIntegrity(EventStore store, ILogger<LogIntegrit
     {
         try
         {
+            // The newest checkpoint or reset mark: after a reset (uninstall -RemoveData) there
+            // is nothing to compare a fresh database with.
             var query = new EventLogQuery("Application", PathType.LogName,
-                $"*[System[Provider[@Name='{Source}'] and (EventID={LogCheckpoint.EventId})]]")
+                $"*[System[Provider[@Name='{Source}'] and (EventID={LogCheckpoint.EventId} or EventID={LogCheckpoint.ResetEventId})]]")
             { ReverseDirection = true };
             using var reader = new EventLogReader(query);
             using var record = reader.ReadEvent();
-            return LogCheckpoint.TryParse(record?.FormatDescription() ?? record?.Properties.FirstOrDefault()?.Value as string);
+            if (record is null || record.Id == LogCheckpoint.ResetEventId)
+            {
+                return null;
+            }
+            return LogCheckpoint.TryParse(record.FormatDescription() ?? record.Properties.FirstOrDefault()?.Value as string);
         }
         catch (Exception ex) when (ex is EventLogException or UnauthorizedAccessException)
         {

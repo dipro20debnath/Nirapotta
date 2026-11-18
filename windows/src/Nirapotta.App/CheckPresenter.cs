@@ -56,7 +56,7 @@ internal static class CheckPresenter
             icon,
             S($"Check_{r.Id}_Title"),
             S($"Status_{r.Status}"),
-            string.Format(culture, S(messageKey), args),
+            SafeFormat(culture, S(messageKey), args),
             resource(brushKey) as Brush ?? Brushes.Gray);
     }
 
@@ -104,7 +104,20 @@ internal static class CheckPresenter
             "log-tampered" => [F("seq")],
             _ => [F("user")],
         };
-        return new CheckView(high ? "✕" : "!", S($"Alert_{a.Kind}_Title"), when, string.Format(culture, S($"Alert_{a.Kind}"), args), brush);
+        return new CheckView(high ? "✕" : "!", S($"Alert_{a.Kind}_Title"), when, SafeFormat(culture, S($"Alert_{a.Kind}"), args), brush);
+    }
+
+    /// <summary>string.Format that shows the raw text instead of throwing when a translation asks for more values than given.</summary>
+    private static string SafeFormat(System.Globalization.CultureInfo culture, string format, object[] args)
+    {
+        try
+        {
+            return string.Format(culture, format, args);
+        }
+        catch (FormatException)
+        {
+            return format;
+        }
     }
 
     private static string FormatDate(string iso, System.Globalization.CultureInfo culture) =>

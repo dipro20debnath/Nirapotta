@@ -45,9 +45,10 @@
                            HorizontalAlignment="Center" TextWrapping="Wrap" />
 
                 <!-- Day 15: gauge around the breathing shield; the number counts up inside (docs/MOTION.md). -->
-                <Grid x:Name="GaugeHost" Width="200" Height="200" Margin="0,24,0,16"
-                      AutomationProperties.Name="{DynamicResource Home_NotScanned}" AutomationProperties.LiveSetting="Polite">
-                    <local:ScoreGauge x:Name="Gauge" Visibility="Hidden" TrackBrush="{DynamicResource OutlineBrush}" />
+                <Grid Width="200" Height="200" Margin="0,24,0,16">
+                    <!-- The gauge draws its own number and is the one element Narrator reads. -->
+                    <local:ScoreGauge x:Name="Gauge" Visibility="Hidden" TrackBrush="{DynamicResource OutlineBrush}"
+                                      AutomationProperties.LiveSetting="Polite" />
                     <Viewbox x:Name="ShieldBox" Width="112" Height="126" RenderTransformOrigin="0.5,0.5">
                         <Viewbox.RenderTransform>
                             <ScaleTransform x:Name="ShieldScale" ScaleX="1" ScaleY="1" />
@@ -55,7 +56,6 @@
                         <Path x:Name="ShieldPath" Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z"
                               Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round" />
                     </Viewbox>
-                    <TextBlock x:Name="ScoreText" FontSize="48" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Grid>
 
                 <ui:Card x:Name="NotScannedCard" Padding="20">

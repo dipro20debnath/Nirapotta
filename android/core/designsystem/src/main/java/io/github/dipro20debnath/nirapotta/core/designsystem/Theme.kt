@@ -20,6 +20,8 @@ private val LightScheme = lightColorScheme(
     onSurface = LightTokens.text,
     onSurfaceVariant = LightTokens.textMuted,
     outline = LightTokens.outline,
+    // Dividers and the gauge track: the same token as Windows (OutlineBrush), not M3's default.
+    outlineVariant = LightTokens.outline,
 )
 
 private val DarkScheme = darkColorScheme(
@@ -32,6 +34,7 @@ private val DarkScheme = darkColorScheme(
     onSurface = DarkTokens.text,
     onSurfaceVariant = DarkTokens.textMuted,
     outline = DarkTokens.outline,
+    outlineVariant = DarkTokens.outline,
 )
 
 /** True while the dark palette is in use; read by [bandColor]. */

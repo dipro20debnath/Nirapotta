@@ -143,12 +143,21 @@ jobs:
           if ($tray.HasExited) { throw "First instance exited with code $($tray.ExitCode) after showing its window" }
           Stop-Process -Id $tray.Id -Force
           Write-Host "Tray ran, a second start handed over and exited, the window opened without a crash."
-      - name: Uninstall
+      - name: Uninstall with -RemoveData
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Uninstall-Nirapotta.ps1" -RemoveData
           if (Get-Service NirapottaService -ErrorAction SilentlyContinue) { throw 'Service still registered' }
           if (Test-Path "$env:ProgramFiles\Nirapotta") { throw 'Program folder still present' }
-
+      # The old checkpoints stay in the Application log; the uninstaller's reset mark must stop
+      # the reinstalled service from calling its fresh log "tampered".
+      - name: Clean reinstall is not reported as tampering
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../dist/Nirapotta/Install-Nirapotta.ps1
+          Start-Sleep -Seconds 10
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectNoTamperAlert
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Uninstall-Nirapotta.ps1" -RemoveData
+          if (Get-Service NirapottaService -ErrorAction SilentlyContinue) { throw 'Service still registered' }
       - uses: actions/upload-artifact@v7
         with:
           name: Nirapotta-windows-x64

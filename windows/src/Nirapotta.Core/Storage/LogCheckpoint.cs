@@ -12,6 +12,12 @@ public sealed partial record LogCheckpoint(long Seq, string Head)
 {
     public const int EventId = 1000;
 
+    /// <summary>
+    /// Written by the uninstaller when it removes the data on purpose (-RemoveData). If this is
+    /// newer than the last checkpoint, a fresh database after reinstalling is expected.
+    /// </summary>
+    public const int ResetEventId = 1001;
+
     public string Format() => string.Create(CultureInfo.InvariantCulture, $"Nirapotta event-log checkpoint: seq={Seq} head={Head}");
 
     public static LogCheckpoint? TryParse(string? message)

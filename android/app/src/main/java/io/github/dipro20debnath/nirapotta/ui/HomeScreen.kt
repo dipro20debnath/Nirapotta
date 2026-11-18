@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -124,7 +125,9 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
     // Day 15: the gauge fills while the number counts up; the band word and icon stay below,
     // so the score never depends on colour alone (docs/MOTION.md).
     ScoreGauge(score = a.score, color = band.color(), description = spoken, modifier = Modifier.size(200.dp))
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.semantics(mergeDescendants = true) { }) {
+    // The gauge already says "score 87, good"; hide the band word and "out of 100" from
+    // TalkBack so they are not read a second time without the number.
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
         Text("${bandIcon(band)}  $label", style = MaterialTheme.typography.titleMedium, color = band.color())
         Text(stringResource(R.string.score_out_of), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }

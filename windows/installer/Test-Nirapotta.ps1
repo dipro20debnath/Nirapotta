@@ -15,6 +15,8 @@ param(
     [switch]$ExpectFindings,
     # CI only: the workflow wiped the database; require the "log-tampered" alert.
     [switch]$ExpectTamperAlert,
+    # CI only: a clean reinstall after "-RemoveData"; a "log-tampered" alert would be a false alarm.
+    [switch]$ExpectNoTamperAlert,
     # Write the chained event log here (same format as the app's export) for tools/event_chain.py.
     # Windows PowerShell 5.1 only: PowerShell 7 turns timestamps into dates and the hashes no longer match.
     [string]$ExportTo
@@ -101,6 +103,7 @@ try {
     $kinds = @($alerts | ForEach-Object { $_.kind })
     $ok = [bool]$response.ok
     if ($ExpectTamperAlert -and $kinds -notcontains 'log-tampered') { $ok = $false; Write-Host '         missing expected alert: log-tampered' }
+    if ($ExpectNoTamperAlert -and $kinds -contains 'log-tampered') { $ok = $false; Write-Host '         false alarm: log-tampered after a clean reinstall' }
     if ($ExpectAlerts) {
         $expected = @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')
         # A program planted after the service started becomes a "finding" alert at the next scan.

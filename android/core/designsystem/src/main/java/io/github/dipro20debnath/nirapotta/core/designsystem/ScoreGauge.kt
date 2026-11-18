@@ -36,7 +36,7 @@ fun ScoreGauge(score: Int, color: Color, description: String, modifier: Modifier
     val reduced = rememberReducedMotion()
     val progress = remember(score) { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(score, reduced) {
-        if (!reduced) progress.animateTo(1f, tween(Motion.gaugeMs, easing = Motion.gaugeEasing))
+        if (reduced) progress.snapTo(1f) else progress.animateTo(1f, tween(Motion.gaugeMs, easing = Motion.gaugeEasing))
     }
     val track = MaterialTheme.colorScheme.outlineVariant
 

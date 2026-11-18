@@ -19,8 +19,10 @@ public partial class MainWindow : FluentWindow
         var mayScan = App.Current.Settings.MayScan;
         NoConsentPanel.Visibility = mayScan ? Visibility.Collapsed : Visibility.Visible;
         ScanButton.IsEnabled = mayScan;
-        Gauge.ProgressChanged += (_, _) => ScoreText.Text = Core.GaugeGeometry.Shown(Gauge.Progress, Gauge.Score).ToString(_scoreCulture);
         StateChanged += (_, _) => Breathe(WindowState != WindowState.Minimized);
+        // Turning Windows "Animation effects" off (or on) applies at once.
+        SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
+        Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
         Loaded += async (_, _) =>
         {
             Breathe(true);
@@ -93,33 +95,42 @@ public partial class MainWindow : FluentWindow
         Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, culture)).ToList();
     }
 
-    private CultureInfo _scoreCulture = CultureInfo.InvariantCulture;
-
     /// <summary>Windows "Animation effects" (Settings → Accessibility → Visual effects); off means no motion.</summary>
     private static bool MotionAllowed => SystemParameters.ClientAreaAnimation;
+
+    private bool _breathing;
+
+    private void OnSystemParameterChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
+        {
+            Dispatcher.InvokeAsync(() => Breathe(WindowState != WindowState.Minimized));
+        }
+    }
 
     private void ShowScore(Core.Rules.Assessment a, CultureInfo culture)
     {
         var band = Core.SecurityScore.BandOf(a.Score);
-        var brush = (System.Windows.Media.Brush)FindResource($"Band{band}Brush");
-        _scoreCulture = culture;
+        var brushKey = $"Band{band}Brush";
+        // Resource references, not brushes: they follow the light/dark swap in App.
         BandText.Text = (string)FindResource($"Band_{band}");
-        BandText.Foreground = brush;
-        ScoreText.Foreground = brush;
-        ShieldPath.Stroke = brush;
-        System.Windows.Automation.AutomationProperties.SetName(GaugeHost, string.Format(culture, (string)FindResource("Score_Spoken"), a.Score, BandText.Text));
+        BandText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brushKey);
+        ShieldPath.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, brushKey);
+        Gauge.SetResourceReference(ScoreGauge.ArcBrushProperty, brushKey);
         ScorePanel.Visibility = Visibility.Visible;
 
         // The arc fills in MotionGaugeMs on the shared curve while the number counts up.
-        Gauge.StartDegrees = (double)FindResource("MotionGaugeStartDeg");
-        Gauge.FullSweepDegrees = (double)FindResource("MotionGaugeSweepDeg");
-        Gauge.ArcBrush = brush;
+        Gauge.SetResourceReference(ScoreGauge.StartDegreesProperty, "MotionGaugeStartDeg");
+        Gauge.SetResourceReference(ScoreGauge.FullSweepDegreesProperty, "MotionGaugeSweepDeg");
+        Gauge.NumberCulture = culture;
         Gauge.Score = a.Score;
         Gauge.Visibility = Visibility.Visible;
+        Gauge.Announce(string.Format(culture, (string)FindResource("Score_Spoken"), a.Score, BandText.Text));
         Gauge.BeginAnimation(ScoreGauge.ProgressProperty, null);
         if (!MotionAllowed)
         {
             Gauge.Progress = 1;
+            Gauge.InvalidateVisual();
             return;
         }
         Gauge.Progress = 0;
@@ -129,10 +140,20 @@ public partial class MainWindow : FluentWindow
         Gauge.BeginAnimation(ScoreGauge.ProgressProperty, fill);
     }
 
-    /// <summary>The shield's slow breath (1.0 → MotionBreathScale and back), only while the window is shown and motion is allowed.</summary>
+    /// <summary>
+    /// The shield's slow breath (1.0 → MotionBreathScale and back), only while the window is
+    /// shown and motion is allowed. Already breathing: left alone, so maximizing does not
+    /// make the shield jump back to its starting size.
+    /// </summary>
     private void Breathe(bool on)
     {
-        if (!on || !MotionAllowed)
+        on = on && MotionAllowed;
+        if (on == _breathing)
+        {
+            return;
+        }
+        _breathing = on;
+        if (!on)
         {
             ShieldScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleXProperty, null);
             ShieldScale.BeginAnimation(System.Windows.Media.ScaleTransform.ScaleYProperty, null);
