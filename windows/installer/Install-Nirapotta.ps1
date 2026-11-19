@@ -66,9 +66,12 @@ if ($existing) {
         -Description 'Watches Windows security settings and the security event log for Nirapotta. Everything stays on this computer.' `
         -StartupType Automatic | Out-Null
 }
-# Restart after 1 minute on the first two failures; reset the count after a day.
-& sc.exe failure $ServiceName reset= 86400 actions= restart/60000/restart/60000 | Out-Null
+# Restart after 10 seconds, then after 1 minute (twice); reset the count after a day.
+& sc.exe failure $ServiceName reset= 86400 actions= restart/10000/restart/60000/restart/60000 | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "sc.exe failure returned $LASTEXITCODE" }
+# Also when the service stops itself with an error code, not only when it crashes.
+& sc.exe failureflag $ServiceName 1 | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "sc.exe failureflag returned $LASTEXITCODE" }
 
 # 4. Start it and wait until it is running.
 Start-Service -Name $ServiceName

@@ -46,7 +46,18 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
     {
         var lastId = long.TryParse(await store.GetValueAsync(LastRecordKey(log), ct), NumberStyles.Integer, CultureInfo.InvariantCulture, out var v) ? v : 0;
         DateTimeOffset? lastTime = DateTimeOffset.TryParse(await store.GetValueAsync(LastTimeKey(log), ct), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var t) ? t : null;
-        _cursors[log] = new RecordCursor(lastId, lastTime);
+        // The logs started before this one are already calling back on thread-pool threads, and
+        // a Dictionary written by two threads at once can lose entries or throw: touch it only
+        // under the gate (found when the service stopped on a CI runner seconds after start).
+        await _gate.WaitAsync(ct);
+        try
+        {
+            _cursors[log] = new RecordCursor(lastId, lastTime);
+        }
+        finally
+        {
+            _gate.Release();
+        }
 
         var history = new EventLogQuery(log, PathType.LogName, Query(ids, " and TimeCreated[timediff(@SystemTime) <= 86400000]"));
         using (var reader = new EventLogReader(history))
@@ -64,7 +75,7 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
         watcher.EventRecordWritten += (_, args) => OnEvent(log, args);
         watcher.Enabled = true;
         _watchers.Add(watcher);
-        LogStarted(logger, log, _cursors[log].LastId);
+        LogStarted(logger, log, lastId);
     }
 
     private void OnEvent(string log, EventRecordWrittenEventArgs args)
@@ -80,8 +91,21 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
         }
         using (record)
         {
-            // The watcher calls back on a thread-pool thread; block it rather than lose ordering.
-            HandleAsync(log, record, CancellationToken.None).GetAwaiter().GetResult();
+            try
+            {
+                // The watcher calls back on a thread-pool thread; block it rather than lose ordering.
+                HandleAsync(log, record, CancellationToken.None).GetAwaiter().GetResult();
+            }
+            catch (ObjectDisposedException)
+            {
+                // The service is stopping and the gate is gone; the record is read again at start.
+            }
+#pragma warning disable CA1031 // An exception escaping a thread-pool callback ends the whole service.
+            catch (Exception error)
+#pragma warning restore CA1031
+            {
+                LogReadFailed(logger, $"{log}: {error.GetType().Name}: {error.Message}");
+            }
         }
     }
 
@@ -108,8 +132,9 @@ internal sealed partial class SecurityLogWatcher(EventStore store, SecurityEvent
             await store.SetValueAsync(LastRecordKey(log), id.ToString(CultureInfo.InvariantCulture), ct);
             await store.SetValueAsync(LastTimeKey(log), cursor.LastTime!.Value.ToString("O", CultureInfo.InvariantCulture), ct);
         }
-        catch (Exception ex) when (ex is EventLogException or System.Xml.XmlException or InvalidOperationException)
+        catch (Exception ex) when (ex is EventLogException or System.Xml.XmlException or InvalidOperationException or IOException or Microsoft.Data.Sqlite.SqliteException)
         {
+            // Not advanced: the record is read again with the history at the next start.
             LogReadFailed(logger, ex.Message);
         }
         finally

@@ -130,6 +130,19 @@ jobs:
           Start-Sleep -Seconds 10
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectTamperAlert
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # If anything above failed, show why the service stopped: its own warnings and errors
+      # (event source Nirapotta.Service), .NET crash reports and what the Service Control Manager saw.
+      - name: Service diagnostics (only after a failure)
+        if: failure()
+        shell: powershell
+        run: |
+          $since = (Get-Date).AddHours(-1)
+          Get-Service NirapottaService -ErrorAction SilentlyContinue | Format-List Name, Status, StartType
+          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Nirapotta.Service', 'Nirapotta', '.NET Runtime', 'Application Error'; StartTime = $since } -ErrorAction SilentlyContinue |
+            Select-Object -First 40 | Format-List TimeCreated, ProviderName, Id, LevelDisplayName, Message
+          Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Service Control Manager'; StartTime = $since } -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match 'Nirapotta' } | Format-List TimeCreated, Id, Message
+          exit 0
       - name: Remove test account, service, task and planted programs
         if: always()
         shell: powershell

@@ -16,6 +16,27 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        try
+        {
+            await RunAsync(stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+        }
+#pragma warning disable CA1031 // The last line of defence: whatever it was, Windows must restart us.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            LogCrashed(logger, ex);
+            // A background service that throws makes the host stop cleanly, which Windows does not
+            // count as a failure, so the installer's restart-on-failure (sc failure) never ran and
+            // the PC stayed unprotected. Ending the process with an error code lets it run.
+            Environment.Exit(1);
+        }
+    }
+
+    private async Task RunAsync(CancellationToken stoppingToken)
+    {
         var dataDir = DataDirectory.EnsureCreated();
         using var store = await EventStore.OpenAsync(Path.Combine(dataDir, "nirapotta.db"), stoppingToken);
 
@@ -43,7 +64,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         {
             await watcher.StartAsync(stoppingToken);
         }
-        catch (Exception ex) when (ex is System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is System.Diagnostics.Eventing.Reader.EventLogException or UnauthorizedAccessException or IOException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
         {
             // Without the Security log the checks and startup audit still work.
             LogWatcherFailed(logger, ex.Message);
@@ -124,6 +145,9 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Cannot watch the Security log: {Error}")]
     private static partial void LogWatcherFailed(ILogger logger, string error);
+
+    [LoggerMessage(Level = LogLevel.Critical, Message = "Nirapotta service failed and exits so Windows restarts it")]
+    private static partial void LogCrashed(ILogger logger, Exception error);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Nirapotta service stopped")]
     private static partial void LogStopped(ILogger logger);
