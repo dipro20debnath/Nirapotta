@@ -1,0 +1,75 @@
+name: Windows release
+
+# Day 16: builds the Windows setup programs and zips (x64 and ARM64) and publishes them as a
+# GitHub pre-release. Started by hand (Actions > Windows release > Run workflow). With
+# "dry run" (the default) nothing is published: the files are attached to the run instead.
+# The builds are unsigned until the code-signing certificate arrives (docs/RELEASE.md).
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 0.1.0-beta.1"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run: build and attach to the run, do not publish"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: windows
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - name: Check the version
+        run: |
+          if ($env:VERSION -notmatch '^\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$') { throw "Not a version: $env:VERSION" }
+          $tag = "windows-v$env:VERSION"
+          git fetch --tags --quiet
+          if (git tag --list $tag) { throw "Tag $tag already exists" }
+      - name: Test
+        run: dotnet test Nirapotta.Windows.slnx -c Release
+      - name: Build x64
+        run: ./release/Build-Nirapotta.ps1 -Arch x64 -Version $env:VERSION -Setup
+      - name: Build ARM64
+        run: ./release/Build-Nirapotta.ps1 -Arch arm64 -Version $env:VERSION -Setup
+      - name: Zip folders and write checksums
+        run: |
+          $out = New-Item -ItemType Directory -Force -Path ../release-files
+          Copy-Item ../dist-setup/*.exe $out
+          Compress-Archive -Path ../dist/Nirapotta -DestinationPath (Join-Path $out "Nirapotta-$env:VERSION-windows-x64.zip")
+          Compress-Archive -Path ../dist-arm64/Nirapotta -DestinationPath (Join-Path $out "Nirapotta-$env:VERSION-windows-arm64.zip")
+          Get-ChildItem $out -File | Sort-Object Name | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLowerInvariant(), $_.Name
+          } | Set-Content -Path (Join-Path $out 'SHA256SUMS.txt') -Encoding ascii
+          Get-Content (Join-Path $out 'SHA256SUMS.txt')
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nirapotta-windows-release-${{ inputs.version }}
+          path: release-files/
+      - name: Publish the pre-release
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = (Get-Content release/BETA_NOTES.md -Raw -Encoding utf8).Replace('{VERSION}', $env:VERSION)
+          Set-Content -Path ../release-notes.md -Value $notes -Encoding utf8
+          gh release create "windows-v$env:VERSION" (Get-ChildItem ../release-files -File).FullName `
+            --prerelease --target $env:GITHUB_SHA `
+            --title "Nirapotta for Windows $env:VERSION (beta)" --notes-file ../release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

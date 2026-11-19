@@ -29,3 +29,5 @@ signing.properties
 # Python
 __pycache__/
 dist/
+dist-arm64/
+dist-setup/

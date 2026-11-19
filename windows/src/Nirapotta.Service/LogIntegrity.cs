@@ -87,6 +87,29 @@ internal sealed partial class LogIntegrity(EventStore store, ILogger<LogIntegrit
         }
     }
 
+    /// <summary>
+    /// Event 1001 (LogCheckpoint.ResetEventId), written for the uninstaller when it removes the data
+    /// on purpose; the PowerShell uninstaller writes the same. False when it could not be written.
+    /// </summary>
+    public static bool WriteResetMark()
+    {
+        try
+        {
+            // Old checkpoints stay in the Application log even when the source was unregistered.
+            if (!EventLog.SourceExists(Source))
+            {
+                EventLog.CreateEventSource(Source, "Application");
+            }
+            EventLog.WriteEntry(Source, "Nirapotta event log reset: data removed by the uninstaller", EventLogEntryType.Information, LogCheckpoint.ResetEventId);
+            return true;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.Security.SecurityException or ArgumentException)
+        {
+            Console.Error.WriteLine(ex.Message);
+            return false;
+        }
+    }
+
     private LogCheckpoint? LastCheckpoint()
     {
         try

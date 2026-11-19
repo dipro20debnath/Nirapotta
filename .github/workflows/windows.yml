@@ -27,33 +27,15 @@ jobs:
       - name: The app's export format checks out with the Python reference checker
         run: python ../tools/event_chain.py verify tests/Nirapotta.Core.Tests/bin/Release/net10.0/event-export-sample.json
 
-      - name: Publish self-contained x64 build
-        run: |
-          $common = @('-c','Release','-r','win-x64','--self-contained','-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true','-p:EnableCompressionInSingleFile=true','-p:DebugType=None')
-          dotnet publish src/Nirapotta.App @common -o ../dist/Nirapotta/app
-          dotnet publish src/Nirapotta.Service @common -o ../dist/Nirapotta/service
-          Copy-Item installer/* ../dist/Nirapotta/
-          Copy-Item ../LICENSE ../dist/Nirapotta/LICENSE.txt
-          # Same format as windows/release/Sign-Nirapotta.ps1 (checkable with sha256sum -c).
-          $root = (Resolve-Path ../dist/Nirapotta).Path
-          Get-ChildItem $root -Recurse -File | Sort-Object FullName | ForEach-Object {
-            '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLowerInvariant(), $_.FullName.Substring($root.Length + 1).Replace('\', '/')
-          } | Set-Content -Path (Join-Path $root 'SHA256SUMS.txt') -Encoding ascii
-          Get-Content (Join-Path $root 'SHA256SUMS.txt')
-
+      # windows/release/Build-Nirapotta.ps1: self-contained app and service, the zip folder with
+      # the PowerShell installer, and the Inno Setup program (Day 16). The release workflow
+      # builds with the same script.
+      - name: Build x64 (zip folder and setup program)
+        run: ./release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-dev.${{ github.run_number }}" -Setup
       # Day 14: native ARM64 build for Snapdragon laptops (Windows 11 26H1 ships only on those so
-      # far). Cross-compiled here; the install test below runs the x64 build only.
-      - name: Publish self-contained ARM64 build
-        run: |
-          $common = @('-c','Release','-r','win-arm64','--self-contained','-p:PublishSingleFile=true','-p:IncludeNativeLibrariesForSelfExtract=true','-p:EnableCompressionInSingleFile=true','-p:DebugType=None')
-          dotnet publish src/Nirapotta.App @common -o ../dist-arm64/Nirapotta/app
-          dotnet publish src/Nirapotta.Service @common -o ../dist-arm64/Nirapotta/service
-          Copy-Item installer/* ../dist-arm64/Nirapotta/
-          Copy-Item ../LICENSE ../dist-arm64/Nirapotta/LICENSE.txt
-          $root = (Resolve-Path ../dist-arm64/Nirapotta).Path
-          Get-ChildItem $root -Recurse -File | Sort-Object FullName | ForEach-Object {
-            '{0}  {1}' -f (Get-FileHash -Algorithm SHA256 -Path $_.FullName).Hash.ToLowerInvariant(), $_.FullName.Substring($root.Length + 1).Replace('\', '/')
-          } | Set-Content -Path (Join-Path $root 'SHA256SUMS.txt') -Encoding ascii
+      # far). Cross-compiled here; the install tests below run the x64 build only.
+      - name: Build ARM64 (zip folder and setup program)
+        run: ./release/Build-Nirapotta.ps1 -Arch arm64 -Version "0.1.0-dev.${{ github.run_number }}" -Setup
       - uses: actions/upload-artifact@v7
         with:
           name: Nirapotta-windows-arm64
@@ -182,6 +164,76 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Uninstall-Nirapotta.ps1" -RemoveData
           if (Get-Service NirapottaService -ErrorAction SilentlyContinue) { throw 'Service still registered' }
+      # Day 16: the setup program. First over a script install (people who installed the zip
+      # update with setup), then the checks a user would notice: Settings > Apps entry, Start
+      # menu, quoted service path, restart-on-failure, and the old script uninstaller removed.
+      - name: Setup program updates a script install
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File ../dist/Nirapotta/Install-Nirapotta.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = (Get-ChildItem ../dist-setup/Nirapotta-Setup-*-x64.exe | Select-Object -First 1).FullName
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/LOG=$env:RUNNER_TEMP\setup-update.log" -Wait -PassThru
+          Get-Content "$env:RUNNER_TEMP\setup-update.log" -Tail 25
+          if ($p.ExitCode -ne 0) { throw "Setup exited with $($p.ExitCode)" }
+          Start-Sleep -Seconds 10
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $arp = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B42BEF13-DC36-4CB9-ACC2-A6392F0EEC9C}_is1'
+          Write-Host "Settings > Apps: $($arp.DisplayName) $($arp.DisplayVersion), $($arp.Publisher)"
+          if ($arp.DisplayVersion -ne "0.1.0-dev.${{ github.run_number }}") { throw "Unexpected version $($arp.DisplayVersion)" }
+          if (-not (Test-Path "$env:ProgramData\Microsoft\Windows\Start Menu\Programs\Nirapotta.lnk")) { throw 'No Start menu entry' }
+          if (Test-Path "$env:ProgramFiles\Nirapotta\Uninstall-Nirapotta.ps1") { throw 'The script uninstaller was left behind' }
+          $path = (Get-CimInstance Win32_Service -Filter "Name='NirapottaService'").PathName
+          Write-Host "Service path: $path"
+          if (-not $path.StartsWith('"')) { throw 'Service path is not quoted (unquoted service path)' }
+          $failure = (sc.exe qfailure NirapottaService) -join "`n"
+          $flag = (sc.exe qfailureflag NirapottaService) -join "`n"
+          Write-Host $failure; Write-Host $flag
+          if ($failure -notmatch 'RESTART -- Delay = 10000') { throw 'Restart-on-failure not set' }
+          if ($flag -notmatch 'TRUE') { throw 'failureflag not set' }
+      # Uninstall from the entry Settings > Apps uses, with /REMOVEDATA (what "Yes" to the
+      # question does); a fresh setup install afterwards must not be reported as tampering.
+      - name: Setup uninstaller removes everything; a clean setup install is not tampering
+        shell: powershell
+        run: |
+          $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B42BEF13-DC36-4CB9-ACC2-A6392F0EEC9C}_is1'
+          function Wait-Uninstalled {
+            # The uninstaller hands over to a copy of itself in TEMP and returns early, so wait.
+            for ($i = 0; $i -lt 60 -and ((Test-Path $key) -or (Get-Service NirapottaService -ErrorAction SilentlyContinue)); $i++) { Start-Sleep -Seconds 1 }
+            if (Test-Path $key) { throw 'Settings > Apps entry still present' }
+            if (Get-Service NirapottaService -ErrorAction SilentlyContinue) { throw 'Service still registered' }
+          }
+          $before = (Get-Date).AddSeconds(-2)
+          $uninstaller = (Get-ItemProperty $key).UninstallString.Trim('"')
+          Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REMOVEDATA' -Wait
+          Wait-Uninstalled
+          Start-Sleep -Seconds 3
+          foreach ($left in @("$env:ProgramFiles\Nirapotta", "$env:ProgramData\Nirapotta", 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\Nirapotta')) {
+            if (Test-Path $left) { throw "Left behind: $left" }
+          }
+          if ((Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run').PSObject.Properties.Name -contains 'Nirapotta') { throw 'Tray Run entry left behind' }
+          $mark = Get-WinEvent -LogName Application -FilterXPath "*[System[Provider[@Name='Nirapotta'] and (EventID=1000 or EventID=1001)]]" -MaxEvents 1
+          Write-Host "Newest Nirapotta checkpoint event: $($mark.Id) $($mark.Message)"
+          if ($mark.Id -ne 1001 -or $mark.TimeCreated -lt $before) { throw 'No new reset mark (event 1001) after uninstall with /REMOVEDATA' }
+
+          $setup = (Get-ChildItem ../dist-setup/Nirapotta-Setup-*-x64.exe | Select-Object -First 1).FullName
+          $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Setup exited with $($p.ExitCode)" }
+          Start-Sleep -Seconds 10
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectNoTamperAlert
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          # Without /REMOVEDATA the recorded events stay.
+          $uninstaller = (Get-ItemProperty $key).UninstallString.Trim('"')
+          Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait
+          Wait-Uninstalled
+          if (-not (Test-Path "$env:ProgramData\Nirapotta\nirapotta.db")) { throw 'Recorded events were deleted without /REMOVEDATA' }
+          Write-Host 'Setup installs, updates and uninstalls cleanly.'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nirapotta-windows-setup
+          path: dist-setup/
       - uses: actions/upload-artifact@v7
         with:
           name: Nirapotta-windows-x64

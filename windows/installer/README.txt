@@ -1,6 +1,9 @@
 Nirapotta for Windows (test build)
 ==================================
 
+Prefer a normal installer? Nirapotta-Setup-<version>-x64.exe (or -arm64.exe) from the
+same release does the same, adds Nirapotta to Settings > Apps and updates this one.
+
 Install
   1. Unzip this folder anywhere (for example Downloads\Nirapotta).
   2. Double-click Install.cmd and choose "Yes" when Windows asks for permission.

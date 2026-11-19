@@ -75,3 +75,13 @@ powershell -ExecutionPolicy Bypass -File windows\release\Sign-Nirapotta.ps1 -Fol
 4. ফোল্ডার zip করে GitHub release-এ দাও। CI-এর zip-এও (সই ছাড়া) `SHA256SUMS.txt` থাকে; যে কেউ `sha256sum -c SHA256SUMS.txt` দিয়ে মেলাতে পারে।
 
 CI নিজে সই করে না: SimplySign প্রতিবার মোবাইলের কোড চায়, আর চাবির নিয়ন্ত্রণ রক্ষণাবেক্ষণকারীর হাতে থাকাই নিরাপদ।
+
+### ৩. বিটা: setup প্রোগ্রাম আর GitHub pre-release (দিন ১৬)
+
+`windows/release/Build-Nirapotta.ps1` একবারে বানায় self-contained অ্যাপ ও সার্ভিস, zip-এর ফোল্ডার (PowerShell ইনস্টলারসহ), আর `-Setup` দিলে Inno Setup দিয়ে `Nirapotta-Setup-<version>-<x64|arm64>.exe`। CI প্রতি push-এ দুটো setup বানায় (`Nirapotta-windows-setup` artifact)। আসল Windows-এ CI এগুলো পরীক্ষা করে: script install-এর ওপর আপডেট, Settings > Apps-এ নাম আর সংস্করণ, Start menu, সার্ভিসের path quote করা কিনা, restart-on-failure, `/REMOVEDATA` দিয়ে আনইনস্টলের পর কিছু থেকে যায় কিনা, রিসেট চিহ্ন (ইভেন্ট ১০০১), নতুন ইনস্টলে ভুল "tampered" সতর্কতা নেই, আর `/REMOVEDATA` ছাড়া রেকর্ড থেকে যায়।
+
+Pre-release প্রকাশ: GitHub → Actions → **Windows release** → Run workflow → version (যেমন `0.1.0-beta.1`)। প্রথমে **dry run** চালু রেখে চালাও: সব ফাইল run-এর artifact-এ আসে, কিছু প্রকাশ হয় না। ঠিক থাকলে dry run বন্ধ করে আবার চালাও: `windows-v<version>` tag আর pre-release তৈরি হয়, সাথে দুটো setup, দুটো zip আর `SHA256SUMS.txt`; নোট আসে `windows/release/BETA_NOTES.md` থেকে।
+
+সার্টিফিকেট আসার পর: artifact নামিয়ে নিজের কম্পিউটারে `Sign-Nirapotta.ps1` দিয়ে exe সাইন করো, তারপর ফোল্ডার থেকে setup আবার বানাও (`ISCC` একই `/D` প্যারামিটার দিয়ে; Build-Nirapotta.ps1-এর শেষ ধাপ দেখো), আর setup ফাইলটাও সাইন করো। CI নিজে সাইন করে না (ওপরে কারণ)।
+
+হাতে চালাতে চাইলে (নিজের কম্পিউটারে): `powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch x64 -Version 0.1.0-beta.1 -Setup` (Inno Setup 6 বা 7 লাগে, jrsoftware.org)। Silent ইনস্টল: `Nirapotta-Setup-….exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`; silent আনইনস্টল: `"C:\Program Files\Nirapotta\unins000.exe" /VERYSILENT [/REMOVEDATA]`।
