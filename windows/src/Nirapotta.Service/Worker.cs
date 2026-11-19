@@ -74,7 +74,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         using var devices = new DeviceMonitor(store, loggers.CreateLogger<DeviceMonitor>());
         var deviceTask = Task.Run(() => devices.RunAsync(stoppingToken), stoppingToken);
 
-        // A scan at start (fills the signature/hash cache, so the app's first scan is quick) and
+        // A scan soon after start (fills the signature/hash cache, so the app's first scan is quick) and
         // every 30 minutes: new dangerous programs become alerts that the tray shows as toasts.
         var warmup = Task.Run(() => ScanPeriodicallyAsync(backend, stoppingToken), stoppingToken);
 
@@ -104,8 +104,15 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
     private static readonly TimeSpan ScanInterval = TimeSpan.FromMinutes(30);
 
+    // The setup program starts the service while it is still running itself, from Temp and (until
+    // it is signed) without a signature: a scan at once reported Nirapotta's own setup as a
+    // high-risk program, found in CI's log. By two minutes setup has long exited. A scan the user
+    // starts in the app is not delayed.
+    private static readonly TimeSpan FirstScanDelay = TimeSpan.FromMinutes(2);
+
     private async Task ScanPeriodicallyAsync(ServiceBackend backend, CancellationToken ct)
     {
+        await Task.Delay(FirstScanDelay, ct);
         using var timer = new PeriodicTimer(ScanInterval);
         do
         {

@@ -125,6 +125,8 @@ try {
         # Record numbers start again at 1 after clearing; events after it must still be read.
         if (-not @($alerts | Where-Object { $_.kind -eq 'logon-failures' -and $_.facts.user -eq 'nirapotta-ci-ghost' })) { $ok = $false; Write-Host '         missing: failed logons after the log was cleared' }
     }
+    # Never right: the service reporting Nirapotta's own setup program (it runs from Temp, unsigned until signing).
+    if (@($alerts | Where-Object { $_.kind -eq 'finding' -and $_.facts.subject -like '*Nirapotta-Setup-*' })) { $ok = $false; Write-Host '         false alarm: Nirapotta''s own setup program was reported' }
     if ($ExpectDeviceAlert -and $kinds -notcontains $ExpectDeviceAlert) { $ok = $false; Write-Host "         missing expected alert: $ExpectDeviceAlert" }
     if ($ExpectNoDeviceAlert -and @($kinds | Where-Object { $_ -like 'usb-*' })) { $ok = $false; Write-Host '         false alarm: devices already connected at install were reported as new' }
     if ($ExpectAlerts) {
