@@ -1,0 +1,52 @@
+{
+  "$comment": [
+    "Data for the link checker (Android and Windows): names scammers borrow in Bangladesh, link shorteners, scholarship words.",
+    "tokens: what a fake address contains (compared after folding look-alike characters: 0->o, 1->l, rn->m, ...).",
+    "Generic words are left out on purpose ('rocket', 'tap'): too many honest sites contain them.",
+    "official: the registrable domains the brand itself uses. Empty means we could not confirm it,",
+    "and the checker then only says 'check in the official app' (caution), never 'fake' (danger).",
+    "evidence: where the official domain was confirmed. 'secondary' = a third-party citation, not the",
+    "brand's own page; to be confirmed by the maintainer from the app's own links (docs/LINKS.md)."
+  ],
+  "schemaVersion": 1,
+  "brands": [
+    {
+      "id": "bkash",
+      "name": "bKash",
+      "tokens": ["bkash"],
+      "official": ["bkash.com"],
+      "evidence": "secondary: WorldFirst guide to South Asian wallets links https://www.bkash.com/en (worldfirst.com/sasia/blog/business-banking-insights/best-digital-wallets-south-asia/)"
+    },
+    {
+      "id": "nagad",
+      "name": "Nagad",
+      "tokens": ["nagad"],
+      "official": ["nagad.com.bd"],
+      "evidence": "secondary: same WorldFirst guide links https://nagad.com.bd/en"
+    },
+    {
+      "id": "rocket",
+      "name": "Rocket (Dutch-Bangla Bank)",
+      "tokens": ["dbbl", "dutchbangla"],
+      "official": ["dutchbanglabank.com"],
+      "evidence": "secondary: Taptap Send support page tells recipients to check the DBBL website (dutchbanglabank.com); Rocket brochure at dutchbanglabank.com/rocket/about.html"
+    },
+    {
+      "id": "upay",
+      "name": "Upay",
+      "tokens": ["upay"],
+      "official": [],
+      "evidence": "not confirmed"
+    },
+    {
+      "id": "cellfin",
+      "name": "CellFin (Islami Bank)",
+      "tokens": ["cellfin"],
+      "official": [],
+      "evidence": "not confirmed"
+    }
+  ],
+  "$shortenersComment": "Link-shortening services: the real destination is hidden until it is opened, and the checker never opens links.",
+  "shorteners": ["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "v.gd", "cutt.ly", "rb.gy", "t.ly", "shorturl.at", "tiny.cc", "s.id", "rebrand.ly", "buff.ly", "shorte.st", "adf.ly", "surl.li"],
+  "scholarshipWords": ["scholarship", "upobritti", "uprobitti", "stipend", "shikkhabrd", "educationboard", "eduboard"]
+}

@@ -2,9 +2,9 @@ name: Windows
 
 on:
   push:
-    paths: ["windows/**", "data/rules/**", "data/schemas/**", "data/feed-public-key.txt", "tools/event_chain.py", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/feed-public-key.txt", "tools/event_chain.py", ".github/workflows/windows.yml"]
   pull_request:
-    paths: ["windows/**", "data/rules/**", "data/schemas/**", "data/feed-public-key.txt", "tools/event_chain.py", ".github/workflows/windows.yml"]
+    paths: ["windows/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/feed-public-key.txt", "tools/event_chain.py", ".github/workflows/windows.yml"]
 
 permissions:
   contents: read

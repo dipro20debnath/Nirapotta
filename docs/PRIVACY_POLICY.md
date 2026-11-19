@@ -43,11 +43,13 @@
 |---|---|---|---|
 | থ্রেট ফিড ডাউনলোড (১২ ঘণ্টায় একবার, ফিড চালু থাকলে) | কিছু না; শুধু একটা সাইন করা ফাইলের সাধারণ HTTPS ডাউনলোড | GitHub (যেকোনো ডাউনলোডের মতো আপনার IP ঠিকানা দেখতে পায়) | অ্যাপ বা প্রোগ্রামের তালিকা, হ্যাশ, ফলাফল, লগ |
 
+**লিংক যাচাই (Windows, দিন ১৭):** পুরো কাজটা কম্পিউটারেই হয়। আপনি যে লিংক বা মেসেজ পেস্ট করেন তা কোথাও পাঠানো হয় না, খোলা হয় না, লগে বা ডেটাবেসে রাখা হয় না। শুধু ডাউনলোড করা থ্রেট ফিড আর অ্যাপের ভেতরের তালিকার সাথে মেলানো হয়।
+
 নিচের ফিচারগুলো এলে এই পাতা হালনাগাদ হবে, আর প্রতিটি কাজের আগে অ্যাপ জানাবে:
 
 | ফিচার (পরিকল্পিত) | কী পাঠানো হবে | কার কাছে | যা পাঠানো হবে না |
 |---|---|---|---|
-| লিংক যাচাই (দিন ১৭) | লিংকের হ্যাশের প্রথম কয়েকটি বাইট, পুরো লিংক নয় | Google Safe Browsing | পুরো লিংক, আপনি কে |
+| লিংক যাচাইয়ের অনলাইন অংশ (ঐচ্ছিক, পরে) | লিংকের হ্যাশের প্রথম কয়েকটি বাইট, পুরো লিংক নয় | Google Safe Browsing | পুরো লিংক, আপনি কে |
 | পাসওয়ার্ড ফাঁস যাচাই (দিন ২২) | পাসওয়ার্ডের SHA-1 হ্যাশের প্রথম ৫টি অক্ষর (k-anonymity) | Have I Been Pwned | পাসওয়ার্ড, পুরো হ্যাশ, ইমেইল |
 
 আমরা কোনো বিজ্ঞাপন SDK, অ্যানালিটিক্স, ক্র্যাশ রিপোর্টিং বা ট্র্যাকার ব্যবহার করি না।
@@ -78,4 +80,4 @@
 
 ## English summary
 
-Nirapotta checks your device's security settings and installed apps **on the device**. The Android app (0.1) sends nothing off the device: it has no internet permission. The Windows app sends none of your data; when the threat feed is on it downloads a signed file from GitHub every 12 hours (GitHub sees your IP address, as with any download). Both keep a tamper-evident event log on the device, which you can export yourself. Planned online features send only the minimum: a signed threat-feed download from GitHub, hash prefixes to Google Safe Browsing for link checks, and the first 5 characters of a SHA-1 hash to Have I Been Pwned for password checks. No ads, analytics, crash reporting or trackers. We never read messages, calls, contacts, photos, files, browsing history, passwords or keystrokes. Data stays on the device until you uninstall. Contact: **[to be added before publishing]**.
+Nirapotta checks your device's security settings and installed apps **on the device**. The Android app (0.1) sends nothing off the device: it has no internet permission. The Windows app sends none of your data; when the threat feed is on it downloads a signed file from GitHub every 12 hours (GitHub sees your IP address, as with any download). Both keep a tamper-evident event log on the device, which you can export yourself. The Windows link checker works entirely on the computer: pasted links are not sent, opened or stored. Planned online features send only the minimum: a signed threat-feed download from GitHub, hash prefixes to Google Safe Browsing for an optional online link check, and the first 5 characters of a SHA-1 hash to Have I Been Pwned for password checks. No ads, analytics, crash reporting or trackers. We never read messages, calls, contacts, photos, files, browsing history, passwords or keystrokes. Data stays on the device until you uninstall. Contact: **[to be added before publishing]**.

@@ -88,6 +88,23 @@
                 <TextBlock x:Name="AlertsNone" Text="{DynamicResource Alerts_None}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
                 <ItemsControl x:Name="Alerts" ItemTemplate="{StaticResource CardTemplate}" />
 
+                <!-- Day 17: paste a link from an SMS or chat; the service judges it without opening it. -->
+                <TextBlock Text="{DynamicResource Link_Header}" Margin="0,16,0,8" FontWeight="SemiBold" />
+                <ui:Card Padding="16">
+                    <StackPanel>
+                        <ui:TextBox x:Name="LinkInput" PlaceholderText="{DynamicResource Link_Placeholder}" MaxLength="2048"
+                                    TextWrapping="Wrap" AutomationProperties.Name="{DynamicResource Link_Header}" KeyDown="OnLinkKeyDown" />
+                        <ui:Button x:Name="LinkButton" Content="{DynamicResource Link_Check}" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnCheckLink" />
+                        <TextBlock x:Name="LinkVerdictText" Margin="0,12,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
+                                   AutomationProperties.LiveSetting="Assertive" />
+                        <TextBlock x:Name="LinkTarget" Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </ui:Card>
+                <ItemsControl x:Name="LinkFindings" Margin="0,8,0,0" ItemTemplate="{StaticResource CardTemplate}" />
+                <TextBlock x:Name="LinkAdvice" Text="{DynamicResource Link_Advice}" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"
+                           Foreground="{DynamicResource TextMutedBrush}" />
+
                 <!-- Startup audit findings first (what to remove), then the eight system checks. -->
                 <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed" />
                 <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" />

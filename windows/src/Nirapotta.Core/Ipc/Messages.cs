@@ -27,18 +27,26 @@ public static class Commands
     /// </summary>
     public const string GetEvents = "get-events";
 
-    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks, GetAlerts, GetEvents };
+    /// <summary>
+    /// Read-only: judges one pasted link (<see cref="PipeRequest.Text"/>, at most
+    /// <see cref="Links.LinkChecker.MaxInput"/> characters) against the threat list and look-alike
+    /// names. The link is never opened, stored or logged.
+    /// </summary>
+    public const string CheckLink = "check-link";
+
+    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks, GetAlerts, GetEvents, CheckLink };
 }
 
 /// <param name="After">Only for get-events: return events with a larger seq.</param>
-public sealed record PipeRequest(int Version, string Command, long After = 0);
+/// <param name="Text">Only for check-link: the pasted text.</param>
+public sealed record PipeRequest(int Version, string Command, long After = 0, string? Text = null);
 
 public sealed record ServiceStatus(string ServiceVersion, DateTimeOffset StartedAt, long EventCount);
 
 /// <param name="Id">Event id in the service's store; grows with every alert, so the tray can tell which ones it has shown.</param>
 public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time, IReadOnlyDictionary<string, string> Facts, long Id = 0);
 
-public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null, IReadOnlyList<Storage.ChainedEvent>? Events = null, Storage.ChainStatus? Chain = null)
+public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null, IReadOnlyList<Storage.ChainedEvent>? Events = null, Storage.ChainStatus? Chain = null, Links.LinkReport? Link = null)
 {
     public static PipeResponse Fail(string error) => new(false, error);
 }
@@ -56,6 +64,9 @@ public interface IServiceBackend
 
     /// <summary>A page of the chained log after <paramref name="afterSeq"/>; the chain check only when <paramref name="withCheck"/>.</summary>
     Task<(IReadOnlyList<Storage.ChainedEvent> Events, Storage.ChainStatus? Chain)> GetEventsAsync(long afterSeq, bool withCheck, CancellationToken ct);
+
+    /// <summary>The link checker with the service's current threat list (none: the report says so).</summary>
+    Links.LinkReport CheckLink(string text);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

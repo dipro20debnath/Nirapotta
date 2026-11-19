@@ -36,6 +36,36 @@ public class RequestDispatcherTests
         Assert.Equal(100, response.Assessment!.Score);
     }
 
+    [Fact]
+    public async Task CheckLinkJudgesTheTextWithoutOpeningIt()
+    {
+        var response = await Send("""{"version":1,"command":"check-link","text":"https://bkash-bonus.example/login"}""");
+        Assert.True(response.Ok);
+        Assert.Equal(Links.LinkVerdict.Danger, response.Link!.Verdict);
+        Assert.Equal("brand-impersonation", Assert.Single(response.Link.Findings).Code);
+    }
+
+    [Fact]
+    public async Task CheckLinkNeedsTextAndLimitsItsLength()
+    {
+        Assert.Equal("malformed-request", (await Send("""{"version":1,"command":"check-link"}""")).Error);
+        var tooLong = new string('a', Links.LinkChecker.MaxInput + 1);
+        Assert.Equal("malformed-request", (await Send($$"""{"version":1,"command":"check-link","text":"{{tooLong}}"}""")).Error);
+    }
+
+    [Fact]
+    public async Task LinkReportSurvivesTheWire()
+    {
+        var response = await Send("""{"version":1,"command":"check-link","text":"https://bkash.com@login-verify.example/"}""");
+        using var stream = new MemoryStream();
+        await PipeProtocol.WriteResponseAsync(stream, response, CancellationToken.None);
+        stream.Position = 0;
+        var back = await PipeProtocol.ReadResponseAsync(stream, CancellationToken.None);
+
+        Assert.Equal(Links.LinkVerdict.Danger, back!.Link!.Verdict);
+        Assert.Equal("login-verify.example", back.Link.Findings[0].Facts["host"]);
+    }
+
     [Theory]
     [InlineData("""{"version":1,"command":"run","path":"C:\\evil.exe"}""", "unknown-command")]
     [InlineData("""{"version":1,"command":"PING"}""", "unknown-command")]

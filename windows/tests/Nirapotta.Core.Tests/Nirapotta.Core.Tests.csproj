@@ -18,6 +18,8 @@
     <!-- Signed by tools/feed.py with a throwaway key: proves Python and .NET agree on the format. -->
     <None Include="Fixtures\feed\*" CopyToOutputDirectory="PreserveNewest" />
     <!-- Shared with Android and tools/event_chain.py: all three must compute the same hashes. -->
+    <!-- Shared with Android: both link checkers must give the same answers. -->
+    <None Include="..\..\..\data\links\link-cases.json" Link="Fixtures\link-cases.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\..\data\schemas\event-chain-vectors.json" Link="Fixtures\event-chain-vectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

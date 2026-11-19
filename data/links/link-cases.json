@@ -1,0 +1,448 @@
+{
+  "$comment": [
+    "Test links for the link checker, the same for Android and Windows (tests on both read this file).",
+    "verdict: what the checker concludes; codes: every finding it reports, sorted. Fake domains use",
+    "the reserved .example top-level domain. The feed for these tests lists only feedDomains."
+  ],
+  "feedDomains": [
+    "malware-host.example",
+    "evil-cdn.example"
+  ],
+  "cases": [
+    {
+      "input": "https://www.bkash.com/en",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "bKash's site"
+    },
+    {
+      "input": "bkash.com",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "no scheme typed"
+    },
+    {
+      "input": "HTTPS://WWW.BKASH.COM",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "capital letters"
+    },
+    {
+      "input": "https://bkash.com:8443/",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "with a port"
+    },
+    {
+      "input": "https://nagad.com.bd/",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "Nagad under .com.bd"
+    },
+    {
+      "input": "www.nagad.com.bd/en/",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ]
+    },
+    {
+      "input": "https://pay.nagad.com.bd/checkout",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "a subdomain of the official site"
+    },
+    {
+      "input": "https://www.dutchbanglabank.com/rocket/about.html",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "Rocket is Dutch-Bangla Bank's"
+    },
+    {
+      "input": "http://bkash.com",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "no-https",
+        "official-site"
+      ],
+      "note": "http typed: a note only"
+    },
+    {
+      "input": "Visit www.bkash.com.",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "full stop after the link"
+    },
+    {
+      "input": "(https://nagad.com.bd)",
+      "verdict": "noKnownSigns",
+      "codes": [
+        "official-site"
+      ],
+      "note": "in brackets"
+    },
+    {
+      "input": "https://bkash-bonus.example/login",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "brand name plus a word"
+    },
+    {
+      "input": "https://bkash.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "brand name, other domain"
+    },
+    {
+      "input": "https://www.bkash.com.verify-account.example/",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "official name used as a subdomain"
+    },
+    {
+      "input": "https://bkash.com.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ]
+    },
+    {
+      "input": "https://nagad.com.bd.secure-login.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ]
+    },
+    {
+      "input": "https://nagadd.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "contains the name"
+    },
+    {
+      "input": "https://bka5h-reward.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "5 for s"
+    },
+    {
+      "input": "https://b-k-a-s-h.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "hyphens between letters"
+    },
+    {
+      "input": "https://nagacl.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "cl for d"
+    },
+    {
+      "input": "https://xn--bksh-63d.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation",
+        "international-letters"
+      ],
+      "note": "Cyrillic а in bkаsh"
+    },
+    {
+      "input": "https://dbbl-rocket-update.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "Rocket's bank by its short name"
+    },
+    {
+      "input": "https://my-dbbl.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ]
+    },
+    {
+      "input": "https://dutchbangla-bank-bd.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ]
+    },
+    {
+      "input": "প্রিয় গ্রাহক, আপনার bKash অ্যাকাউন্ট বন্ধ হবে। এখনই যান: https://bkash-kyc.example/verify",
+      "verdict": "danger",
+      "codes": [
+        "brand-impersonation"
+      ],
+      "note": "link inside a Bengali SMS"
+    },
+    {
+      "input": "https://bksah.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-typo"
+      ],
+      "note": "swapped letters"
+    },
+    {
+      "input": "https://bkassh.example/pin",
+      "verdict": "danger",
+      "codes": [
+        "brand-typo"
+      ],
+      "note": "extra letter"
+    },
+    {
+      "input": "https://naagad.example",
+      "verdict": "danger",
+      "codes": [
+        "brand-typo"
+      ],
+      "note": "extra letter"
+    },
+    {
+      "input": "https://bash.example",
+      "verdict": "noKnownSigns",
+      "codes": [],
+      "note": "missing letter: not flagged (too many honest words)"
+    },
+    {
+      "input": "https://nagar.example",
+      "verdict": "noKnownSigns",
+      "codes": [],
+      "note": "changed letter: not flagged ('nagar' is a common word)"
+    },
+    {
+      "input": "https://rocket.example",
+      "verdict": "noKnownSigns",
+      "codes": [],
+      "note": "generic words are not brand names"
+    },
+    {
+      "input": "https://upay-gift.example",
+      "verdict": "caution",
+      "codes": [
+        "brand-unconfirmed"
+      ],
+      "note": "Upay: official site not confirmed"
+    },
+    {
+      "input": "https://cellfin-bonus.example",
+      "verdict": "caution",
+      "codes": [
+        "brand-unconfirmed"
+      ]
+    },
+    {
+      "input": "https://bkash.com@login-verify.example/",
+      "verdict": "danger",
+      "codes": [
+        "userinfo-trick"
+      ],
+      "note": "the part before @ is not where it goes"
+    },
+    {
+      "input": "https://bit.ly/3abcXYZ",
+      "verdict": "caution",
+      "codes": [
+        "shortener"
+      ]
+    },
+    {
+      "input": "tinyurl.com/bkash-prize",
+      "verdict": "caution",
+      "codes": [
+        "shortener"
+      ],
+      "note": "words in the path are not judged"
+    },
+    {
+      "input": "https://t.co/abc",
+      "verdict": "caution",
+      "codes": [
+        "shortener"
+      ]
+    },
+    {
+      "input": "https://login-verify.example/bkash.apk",
+      "verdict": "danger",
+      "codes": [
+        "app-download"
+      ],
+      "note": "APK from an unknown site"
+    },
+    {
+      "input": "https://files.example/Scholarship%20Form.APK",
+      "verdict": "danger",
+      "codes": [
+        "app-download"
+      ],
+      "note": "encoded name, capital letters"
+    },
+    {
+      "input": "https://bkash.com.verify.example/bkash.apk",
+      "verdict": "danger",
+      "codes": [
+        "app-download",
+        "brand-impersonation"
+      ]
+    },
+    {
+      "input": "https://www.bkash.com/app/bkash.apk",
+      "verdict": "caution",
+      "codes": [
+        "app-download-official",
+        "official-site"
+      ],
+      "note": "even the real company's APK: Play Store is safer"
+    },
+    {
+      "input": "http://192.168.10.5/bkash",
+      "verdict": "caution",
+      "codes": [
+        "ip-address",
+        "no-https"
+      ]
+    },
+    {
+      "input": "https://192.168.1.1:8080/login",
+      "verdict": "caution",
+      "codes": [
+        "ip-address"
+      ]
+    },
+    {
+      "input": "https://[2001:db8::1]/",
+      "verdict": "caution",
+      "codes": [
+        "ip-address"
+      ],
+      "note": "IPv6"
+    },
+    {
+      "input": "https://malware-host.example/payload",
+      "verdict": "danger",
+      "codes": [
+        "feed-listed"
+      ]
+    },
+    {
+      "input": "https://cdn.evil-cdn.example/x",
+      "verdict": "danger",
+      "codes": [
+        "feed-listed"
+      ],
+      "note": "a subdomain of a listed domain"
+    },
+    {
+      "input": "https://scholarship-2026-bd.example/apply",
+      "verdict": "caution",
+      "codes": [
+        "scholarship-not-gov"
+      ]
+    },
+    {
+      "input": "https://upobritti-apply.example",
+      "verdict": "caution",
+      "codes": [
+        "scholarship-not-gov"
+      ]
+    },
+    {
+      "input": "https://educationboard.gov.bd",
+      "verdict": "noKnownSigns",
+      "codes": [],
+      "note": ".gov.bd is for government only"
+    },
+    {
+      "input": "https://stipend.shed.gov.bd/",
+      "verdict": "noKnownSigns",
+      "codes": []
+    },
+    {
+      "input": "https://xn--80ak6aa92e.com",
+      "verdict": "caution",
+      "codes": [
+        "international-letters"
+      ],
+      "note": "аррӏе in Cyrillic"
+    },
+    {
+      "input": "https://www.google.com",
+      "verdict": "noKnownSigns",
+      "codes": []
+    },
+    {
+      "input": "https://github.com/dipro20debnath/Nirapotta",
+      "verdict": "noKnownSigns",
+      "codes": []
+    },
+    {
+      "input": "example.com",
+      "verdict": "noKnownSigns",
+      "codes": []
+    },
+    {
+      "input": "Hello, no link here",
+      "verdict": "notALink",
+      "codes": []
+    },
+    {
+      "input": "someone@gmail.com",
+      "verdict": "notALink",
+      "codes": [],
+      "note": "an e-mail address"
+    },
+    {
+      "input": "",
+      "verdict": "notALink",
+      "codes": []
+    },
+    {
+      "input": "javascript:alert(1)",
+      "verdict": "notALink",
+      "codes": []
+    },
+    {
+      "input": "ftp://files.example/x",
+      "verdict": "notALink",
+      "codes": [],
+      "note": "not a web link"
+    },
+    {
+      "input": "Call 01700000000 for your prize",
+      "verdict": "notALink",
+      "codes": []
+    }
+  ]
+}

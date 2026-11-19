@@ -15,6 +15,8 @@ internal sealed class FakeBackend(ServiceStatus status, IReadOnlyList<CheckResul
     public Task<IReadOnlyList<AlertDto>> GetAlertsAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<AlertDto>>([new AlertDto("admin-added", "High", DateTimeOffset.UnixEpoch, new Dictionary<string, string> { ["member"] = "x" })]);
 
+    public Links.LinkReport CheckLink(string text) => new Links.LinkChecker(Links.LinkRules.LoadEmbedded()).Check(text);
+
     public Task<(IReadOnlyList<Storage.ChainedEvent> Events, Storage.ChainStatus? Chain)> GetEventsAsync(long afterSeq, bool withCheck, CancellationToken ct)
     {
         var e = new Storage.ChainedEvent(1, "t", "service.started", "info", "m", Storage.EventChain.Genesis, Storage.EventChain.Hash(1, "t", "service.started", "info", "m", Storage.EventChain.Genesis));

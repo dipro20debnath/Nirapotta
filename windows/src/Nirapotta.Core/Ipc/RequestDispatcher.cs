@@ -54,6 +54,8 @@ public sealed class RequestDispatcher(IServiceBackend backend)
             Commands.GetAlerts => new PipeResponse(true, Alerts: await backend.GetAlertsAsync(ct).ConfigureAwait(false)),
             Commands.GetEvents when request.After < 0 => PipeResponse.Fail("malformed-request"),
             Commands.GetEvents => await EventsAsync(request.After, ct).ConfigureAwait(false),
+            Commands.CheckLink when request.Text is null || request.Text.Length > Links.LinkChecker.MaxInput => PipeResponse.Fail("malformed-request"),
+            Commands.CheckLink => new PipeResponse(true, Link: backend.CheckLink(request.Text)),
             _ => PipeResponse.Fail("unknown-command"),
         };
     }

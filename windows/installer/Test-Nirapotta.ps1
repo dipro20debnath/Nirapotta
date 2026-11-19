@@ -53,11 +53,12 @@ if ($service) {
 }
 
 # 2. Pipe round trip: 4-byte little-endian length + UTF-8 JSON (docs/ARCHITECTURE.md)
-function Invoke-Nirapotta([string]$Command, [long]$After = 0) {
+function Invoke-Nirapotta([string]$Command, [long]$After = 0, [string]$Text) {
     $pipe = New-Object System.IO.Pipes.NamedPipeClientStream('.', 'Nirapotta.Service.v1', [System.IO.Pipes.PipeDirection]::InOut)
     try {
         $pipe.Connect(5000)
-        $request = [System.Text.Encoding]::UTF8.GetBytes('{"version":1,"command":"' + $Command + '","after":' + $After + '}')
+        $textJson = if ($Text) { ',"text":' + (ConvertTo-Json $Text) } else { '' }
+        $request = [System.Text.Encoding]::UTF8.GetBytes('{"version":1,"command":"' + $Command + '","after":' + $After + $textJson + '}')
         $pipe.Write([BitConverter]::GetBytes([int]$request.Length), 0, 4)
         $pipe.Write($request, 0, $request.Length)
         $pipe.Flush()
@@ -96,6 +97,15 @@ try {
     }
 } catch {
     Report 'Security checks' $false $_.Exception.Message
+}
+
+# 3b. Link checker (Day 17): the service judges a pasted link without opening it.
+try {
+    $response = Invoke-Nirapotta 'check-link' -Text 'https://bkash-bonus.example/login'
+    $codes = @($response.link.findings | ForEach-Object { $_.code }) -join ','
+    Report 'Link checker' ([bool]$response.ok -and $response.link.verdict -eq 'Danger' -and $codes -eq 'brand-impersonation') ("fake bKash link: {0} ({1}), threat list used: {2}" -f $response.link.verdict, $codes, $response.link.feedChecked)
+} catch {
+    Report 'Link checker' $false $_.Exception.Message
 }
 
 # 4. Security-log alerts from the last 7 days

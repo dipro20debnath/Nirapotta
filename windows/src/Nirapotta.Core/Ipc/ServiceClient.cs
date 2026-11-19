@@ -56,7 +56,14 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         return chain is null ? null : (all, chain);
     }
 
-    public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct, long after = 0)
+    /// <summary>Null when the service cannot be reached.</summary>
+    public async Task<Links.LinkReport?> TryCheckLinkAsync(string text, CancellationToken ct)
+    {
+        var response = await SendAsync(Commands.CheckLink, ct, text: text).ConfigureAwait(false);
+        return response is { Ok: true } ? response.Link : null;
+    }
+
+    public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct, long after = 0, string? text = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(ConnectTimeout + PipeHostTimeout);
@@ -68,7 +75,7 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
             {
                 return null;
             }
-            await PipeProtocol.WriteRequestAsync(client, new PipeRequest(PipeProtocol.ProtocolVersion, command, after), timeout.Token).ConfigureAwait(false);
+            await PipeProtocol.WriteRequestAsync(client, new PipeRequest(PipeProtocol.ProtocolVersion, command, after, text), timeout.Token).ConfigureAwait(false);
             return await PipeProtocol.ReadResponseAsync(client, timeout.Token).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or OperationCanceledException or InvalidDataException or System.Text.Json.JsonException)

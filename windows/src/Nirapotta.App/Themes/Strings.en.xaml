@@ -153,4 +153,46 @@
     <sys:String x:Key="Alert_malware-action">Defender acted on ‘{0}’: {1}.</sys:String>
     <sys:String x:Key="Alert_realtime-disabled_Title">Defender real-time protection was turned off</sys:String>
     <sys:String x:Key="Alert_realtime-disabled">Someone or something turned off Defender's real-time protection, which malware often does first. If it was not you, turn it back on in Windows Security now.</sys:String>
+
+    <!-- Day 17: link checker (codes from Nirapotta.Core.Links.LinkChecker; data/links). -->
+    <sys:String x:Key="Link_Header">Check a link</sys:String>
+    <sys:String x:Key="Link_Placeholder">Paste a link or a whole message (SMS, WhatsApp, Messenger)</sys:String>
+    <sys:String x:Key="Link_Check">Check link</sys:String>
+    <sys:String x:Key="Link_Verdict_Danger">Do not open this link.</sys:String>
+    <sys:String x:Key="Link_Verdict_Caution">Be careful with this link.</sys:String>
+    <sys:String x:Key="Link_Verdict_NoKnownSigns">No known warning signs. That does not prove the link is safe.</sys:String>
+    <sys:String x:Key="Link_Verdict_NotALink">No web link found in this text.</sys:String>
+    <sys:String x:Key="Link_ServiceDown">Could not check: the Nirapotta service is not running.</sys:String>
+    <sys:String x:Key="Link_Target">It goes to: {0}. The link was not opened.</sys:String>
+    <sys:String x:Key="Link_TargetNoFeed">It goes to: {0}. The link was not opened. The list of known dangerous sites is not available yet, so only the address itself was checked.</sys:String>
+    <sys:String x:Key="Link_Advice">Whatever the result: bKash, Nagad and banks never ask for your PIN or OTP by link, SMS or phone call.</sys:String>
+    <sys:String x:Key="Link_Severity_High">Danger</sys:String>
+    <sys:String x:Key="Link_Severity_Medium">Caution</sys:String>
+    <sys:String x:Key="Link_Severity_Low">Note</sys:String>
+    <sys:String x:Key="Link_official-site_Title">Known official site</sys:String>
+    <sys:String x:Key="Link_official-site">This is {0}'s known website ({1}).</sys:String>
+    <sys:String x:Key="Link_brand-impersonation_Title">Uses a company's name</sys:String>
+    <sys:String x:Key="Link_brand-impersonation">The address uses the name {0}, but {0}'s website is {1}. This one is {2}: a different site.</sys:String>
+    <sys:String x:Key="Link_brand-typo_Title">Misspelt company name</sys:String>
+    <sys:String x:Key="Link_brand-typo">‘{2}’ looks like {0}'s name with a letter swapped or added. {0}'s website is {1}.</sys:String>
+    <sys:String x:Key="Link_brand-unconfirmed_Title">Uses a company's name</sys:String>
+    <sys:String x:Key="Link_brand-unconfirmed">The address ({1}) uses the name {0}. We could not confirm {0}'s official website, so open {0} from its own app instead of this link.</sys:String>
+    <sys:String x:Key="Link_userinfo-trick_Title">Hidden destination</sys:String>
+    <sys:String x:Key="Link_userinfo-trick">The link shows ‘{0}’ first, but it opens {1}. Everything before the @ sign is only decoration.</sys:String>
+    <sys:String x:Key="Link_no-https_Title">Not encrypted</sys:String>
+    <sys:String x:Key="Link_no-https">The link starts with http://, not https://. Do not type passwords or PINs on such a page.</sys:String>
+    <sys:String x:Key="Link_ip-address_Title">A number instead of a name</sys:String>
+    <sys:String x:Key="Link_ip-address">The link goes to a bare number address ({0}) instead of a website name. Real companies do not send such links.</sys:String>
+    <sys:String x:Key="Link_feed-listed_Title">Known dangerous site</sys:String>
+    <sys:String x:Key="Link_feed-listed">{0} is on abuse.ch's list of sites that spread malware.</sys:String>
+    <sys:String x:Key="Link_international-letters_Title">Letters from other alphabets</sys:String>
+    <sys:String x:Key="Link_international-letters">The address contains letters from other alphabets. It shows as ‘{0}’ but is really {1}; such letters can imitate a familiar name.</sys:String>
+    <sys:String x:Key="Link_shortener_Title">Short link</sys:String>
+    <sys:String x:Key="Link_shortener">{0} is a link shortener: the real destination stays hidden until it is opened. Ask the sender for the full address, or open the service from its own app.</sys:String>
+    <sys:String x:Key="Link_scholarship-not-gov_Title">Scholarship on a non-government site</sys:String>
+    <sys:String x:Key="Link_scholarship-not-gov">The address mentions ‘{0}’, but {1} is not a government (.gov.bd) or education (.edu.bd) site, where government scholarships and stipends are handled. Fake scholarship links have spread harmful apps to students.</sys:String>
+    <sys:String x:Key="Link_app-download_Title">Downloads an app</sys:String>
+    <sys:String x:Key="Link_app-download">This link downloads an Android app file (APK). Fake bKash and scholarship apps spread this way. Install apps only from Play Store.</sys:String>
+    <sys:String x:Key="Link_app-download-official_Title">Downloads an app</sys:String>
+    <sys:String x:Key="Link_app-download-official">This link downloads an app file from {0}'s site. Installing from Play Store is still safer.</sys:String>
 </ResourceDictionary>

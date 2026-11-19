@@ -107,6 +107,31 @@ internal static class CheckPresenter
         return new CheckView(high ? "✕" : "!", S($"Alert_{a.Kind}_Title"), when, SafeFormat(culture, S($"Alert_{a.Kind}"), args), brush);
     }
 
+    /// <summary>One link-checker finding: title, how serious, and what it means for this link.</summary>
+    public static CheckView PresentLink(Nirapotta.Core.Links.LinkFinding f, Func<string, object> resource, System.Globalization.CultureInfo culture)
+    {
+        string S(string key) => resource(key) as string ?? key;
+        string F(string key) => f.Facts.TryGetValue(key, out var v) && v.Length > 0 ? v : "?";
+        var (icon, status, brushKey) = f.Severity switch
+        {
+            Nirapotta.Core.Links.LinkSeverity.High => ("✕", "Link_Severity_High", "BandCriticalBrush"),
+            Nirapotta.Core.Links.LinkSeverity.Medium => ("!", "Link_Severity_Medium", "BandNeedsAttentionBrush"),
+            _ => ("i", "Link_Severity_Low", "BandGoodBrush"),
+        };
+        object[] args = f.Code switch
+        {
+            "official-site" or "brand-unconfirmed" => [F("brand"), F("domain")],
+            "brand-impersonation" or "brand-typo" => [F("brand"), F("official"), F("domain")],
+            "userinfo-trick" or "international-letters" => [F("shown"), F("host")],
+            "shortener" or "feed-listed" => [F("domain")],
+            "ip-address" => [F("host")],
+            "app-download-official" => [F("brand")],
+            "scholarship-not-gov" => [F("word"), F("domain")],
+            _ => [],
+        };
+        return new CheckView(icon, S($"Link_{f.Code}_Title"), S(status), SafeFormat(culture, S($"Link_{f.Code}"), args), resource(brushKey) as Brush ?? Brushes.Gray);
+    }
+
     /// <summary>string.Format that shows the raw text instead of throwing when a translation asks for more values than given.</summary>
     private static string SafeFormat(System.Globalization.CultureInfo culture, string format, object[] args)
     {

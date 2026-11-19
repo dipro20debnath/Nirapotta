@@ -82,6 +82,55 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    private async void OnCheckLink(object sender, RoutedEventArgs e) => await CheckLinkAsync();
+
+    private async void OnLinkKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            e.Handled = true;
+            await CheckLinkAsync();
+        }
+    }
+
+    /// <summary>The service checks it (it has the threat list); the link is never opened, stored or logged.</summary>
+    private async Task CheckLinkAsync()
+    {
+        var text = LinkInput.Text.Trim();
+        if (text.Length == 0 || !LinkButton.IsEnabled)
+        {
+            return;
+        }
+        LinkButton.IsEnabled = false;
+        try
+        {
+            var report = await _service.TryCheckLinkAsync(text, CancellationToken.None);
+            var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+            var (verdictKey, brushKey) = report?.Verdict switch
+            {
+                null => ("Link_ServiceDown", "TextMutedBrush"),
+                Core.Links.LinkVerdict.Danger => ("Link_Verdict_Danger", "BandCriticalBrush"),
+                Core.Links.LinkVerdict.Caution => ("Link_Verdict_Caution", "BandNeedsAttentionBrush"),
+                Core.Links.LinkVerdict.NoKnownSigns => ("Link_Verdict_NoKnownSigns", "BandGoodBrush"),
+                _ => ("Link_Verdict_NotALink", "TextMutedBrush"),
+            };
+            LinkVerdictText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, verdictKey);
+            LinkVerdictText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brushKey);
+            LinkVerdictText.Visibility = Visibility.Visible;
+            var hasHost = report?.Host is { Length: > 0 };
+            LinkTarget.Text = hasHost
+                ? string.Format(culture, (string)FindResource(report!.FeedChecked ? "Link_Target" : "Link_TargetNoFeed"), report.Host)
+                : "";
+            LinkTarget.Visibility = hasHost ? Visibility.Visible : Visibility.Collapsed;
+            LinkFindings.ItemsSource = report?.Findings.Select(f => CheckPresenter.PresentLink(f, FindResource, culture)).ToList();
+            LinkAdvice.Visibility = hasHost ? Visibility.Visible : Visibility.Collapsed;
+        }
+        finally
+        {
+            LinkButton.IsEnabled = true;
+        }
+    }
+
     private async Task RefreshAlertsAsync()
     {
         var alerts = await _service.TryGetAlertsAsync(CancellationToken.None);

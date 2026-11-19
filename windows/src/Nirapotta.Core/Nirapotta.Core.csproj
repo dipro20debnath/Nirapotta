@@ -9,6 +9,8 @@
     <!-- Detection rules are shared data (data/rules); docs/ARCHITECTURE.md explains the format. -->
     <EmbeddedResource Include="..\..\..\data\rules\windows.json" LogicalName="Nirapotta.Rules.windows.json" Link="Rules\windows.json" />
     <!-- Public key for the signed threat feed; empty until the maintainer generates one (docs/RUNNING.md). -->
+    <!-- Link checker data (brands, shorteners), shared with Android; docs/LINKS.md. -->
+    <EmbeddedResource Include="..\..\..\data\links\link-rules.json" LogicalName="Nirapotta.Links.link-rules.json" Link="Links\link-rules.json" />
     <EmbeddedResource Include="..\..\..\data\feed-public-key.txt" LogicalName="Nirapotta.Feed.public-key.txt" Link="Feed\public-key.txt" />
   </ItemGroup>
   <ItemGroup>

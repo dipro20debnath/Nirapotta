@@ -81,5 +81,21 @@ public class StringTableTests
             Assert.Contains($"Alert_{kind}", s.Keys);
             Assert.Contains($"Alert_{kind}_Title", s.Keys);
         }
+        foreach (var code in Links.LinkChecker.Codes)
+        {
+            Assert.Contains($"Link_{code}", s.Keys);
+            Assert.Contains($"Link_{code}_Title", s.Keys);
+        }
+    }
+
+    [Fact]
+    public void EveryLinkCodeInTheSharedCasesIsKnown()
+    {
+        var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "link-cases.json"));
+        using var doc = System.Text.Json.JsonDocument.Parse(text);
+        var used = doc.RootElement.GetProperty("cases").EnumerateArray()
+            .SelectMany(c => c.GetProperty("codes").EnumerateArray().Select(x => x.GetString()!)).ToHashSet();
+        Assert.Subset(Links.LinkChecker.Codes.ToHashSet(), used);
+        Assert.Equal(Links.LinkChecker.Codes.Count, used.Count); // every code has at least one test link
     }
 }
