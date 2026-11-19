@@ -102,6 +102,10 @@ Filename: "{app}\App\Nirapotta.exe"; Description: "{cm:OpenNow}"; Flags: postins
 Type: files; Name: "{app}\Uninstall-Nirapotta.ps1"
 
 [UninstallDelete]
+; After an update of a script install, App and Service were made by the script, not by setup,
+; and setup removes only folders it made. Found by CI: two empty folders stayed behind.
+Type: dirifempty; Name: "{app}\App"
+Type: dirifempty; Name: "{app}\Service"
 Type: dirifempty; Name: "{app}"
 
 [Code]
