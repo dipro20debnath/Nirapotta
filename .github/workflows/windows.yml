@@ -198,18 +198,25 @@ jobs:
         shell: powershell
         run: |
           $key = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{B42BEF13-DC36-4CB9-ACC2-A6392F0EEC9C}_is1'
+          $appDir = "$env:ProgramFiles\Nirapotta"
           function Wait-Uninstalled {
-            # The uninstaller hands over to a copy of itself in TEMP and returns early, so wait.
-            for ($i = 0; $i -lt 60 -and ((Test-Path $key) -or (Get-Service NirapottaService -ErrorAction SilentlyContinue)); $i++) { Start-Sleep -Seconds 1 }
+            # The uninstaller hands over to a copy of itself in TEMP and returns early, and removes
+            # its own files last, so wait for all three.
+            for ($i = 0; $i -lt 90 -and ((Test-Path $key) -or (Test-Path $appDir) -or (Get-Service NirapottaService -ErrorAction SilentlyContinue)); $i++) { Start-Sleep -Seconds 1 }
             if (Test-Path $key) { throw 'Settings > Apps entry still present' }
             if (Get-Service NirapottaService -ErrorAction SilentlyContinue) { throw 'Service still registered' }
+            if (Test-Path $appDir) {
+              Get-ChildItem $appDir -Recurse -Force | Format-Table FullName, Length, LastWriteTime -AutoSize | Out-String -Width 200 | Write-Host
+              throw "Left behind after 90 s: $appDir"
+            }
+            Write-Host "Uninstalled after about $i s"
           }
           $before = (Get-Date).AddSeconds(-2)
           $uninstaller = (Get-ItemProperty $key).UninstallString.Trim('"')
           Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REMOVEDATA' -Wait
           Wait-Uninstalled
           Start-Sleep -Seconds 3
-          foreach ($left in @("$env:ProgramFiles\Nirapotta", "$env:ProgramData\Nirapotta", 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\Nirapotta')) {
+          foreach ($left in @("$env:ProgramData\Nirapotta", 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\Nirapotta')) {
             if (Test-Path $left) { throw "Left behind: $left" }
           }
           if ((Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run').PSObject.Properties.Name -contains 'Nirapotta') { throw 'Tray Run entry left behind' }
