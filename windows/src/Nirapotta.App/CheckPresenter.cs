@@ -102,6 +102,8 @@ internal static class CheckPresenter
             "malware-action" => [F("threat"), F("action")],
             "realtime-disabled" => [],
             "log-tampered" => [F("seq")],
+            "usb-keyboard" or "usb-storage" or "usb-network" => [F("name"), F("id")],
+            "usb-combo" => [F("name"), F("other")],
             _ => [F("user")],
         };
         return new CheckView(high ? "✕" : "!", S($"Alert_{a.Kind}_Title"), when, SafeFormat(culture, S($"Alert_{a.Kind}"), args), brush);

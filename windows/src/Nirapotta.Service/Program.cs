@@ -7,6 +7,17 @@ if (args is ["--reset-mark"])
     return LogIntegrity.WriteResetMark() ? 0 : 1;
 }
 
+// What the device monitor sees (for bug reports and CI): one line per keyboard, USB drive and
+// USB network adapter, with the identity it remembers.
+if (args is ["--devices"])
+{
+    foreach (var d in DeviceMonitor.Snapshot())
+    {
+        Console.WriteLine($"{d.Kind,-9} {Nirapotta.Core.Devices.DeviceTracker.Identity(d)}  {d.Name}");
+    }
+    return 0;
+}
+
 // Runs as a LocalSystem Windows service in production (it needs to read the
 // Security event log), and as a plain console app when started from a terminal.
 var builder = Host.CreateApplicationBuilder(args);

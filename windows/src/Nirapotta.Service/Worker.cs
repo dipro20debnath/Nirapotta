@@ -70,6 +70,10 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             LogWatcherFailed(logger, ex.Message);
         }
 
+        // Day 18: new keyboards, USB drives and USB network adapters (DeviceMonitor).
+        using var devices = new DeviceMonitor(store, loggers.CreateLogger<DeviceMonitor>());
+        var deviceTask = Task.Run(() => devices.RunAsync(stoppingToken), stoppingToken);
+
         // A scan at start (fills the signature/hash cache, so the app's first scan is quick) and
         // every 30 minutes: new dangerous programs become alerts that the tray shows as toasts.
         var warmup = Task.Run(() => ScanPeriodicallyAsync(backend, stoppingToken), stoppingToken);
@@ -92,6 +96,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             await Quietly(feedTask);
             await Quietly(integrity);
             await Quietly(warmup);
+            await Quietly(deviceTask);
             await store.AppendAsync("service.stopped", Severity.Info, "Nirapotta service stopped", ct: CancellationToken.None);
             LogStopped(logger);
         }

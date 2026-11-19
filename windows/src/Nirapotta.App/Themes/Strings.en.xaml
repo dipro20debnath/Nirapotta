@@ -154,6 +154,16 @@
     <sys:String x:Key="Alert_realtime-disabled_Title">Defender real-time protection was turned off</sys:String>
     <sys:String x:Key="Alert_realtime-disabled">Someone or something turned off Defender's real-time protection, which malware often does first. If it was not you, turn it back on in Windows Security now.</sys:String>
 
+    <!-- Day 18: new devices (Nirapotta.Core.Devices.DeviceTracker). -->
+    <sys:String x:Key="Alert_usb-keyboard_Title">New keyboard connected</sys:String>
+    <sys:String x:Key="Alert_usb-keyboard">‘{0}’ ({1}) is a keyboard this computer has not seen before. If you just plugged in a keyboard, a mouse receiver, a presenter or a security key, that is fine. If you plugged in something else (a USB drive, a charging cable, a gadget), unplug it now: devices that pretend to be keyboards can type commands by themselves.</sys:String>
+    <sys:String x:Key="Alert_usb-combo_Title">A keyboard came with a drive or network adapter</sys:String>
+    <sys:String x:Key="Alert_usb-combo">‘{0}’ (a keyboard) appeared together with ‘{1}’. Attack sticks and cables look exactly like this: a drive that also types. If you did not plug in a keyboard, unplug the device, then run a full scan in Windows Security.</sys:String>
+    <sys:String x:Key="Alert_usb-storage_Title">New USB drive</sys:String>
+    <sys:String x:Key="Alert_usb-storage">‘{0}’ was connected for the first time. Do not open files from a drive you do not know, especially .exe, .lnk or .bat files.</sys:String>
+    <sys:String x:Key="Alert_usb-network_Title">New network adapter over USB</sys:String>
+    <sys:String x:Key="Alert_usb-network">‘{0}’ ({1}) was connected for the first time. Phone USB tethering does this too. If you did not connect one, unplug it: a USB network device can redirect your internet traffic.</sys:String>
+
     <!-- Day 17: link checker (codes from Nirapotta.Core.Links.LinkChecker; data/links). -->
     <sys:String x:Key="Link_Header">Check a link</sys:String>
     <sys:String x:Key="Link_Placeholder">Paste a link or a whole message (SMS, WhatsApp, Messenger)</sys:String>

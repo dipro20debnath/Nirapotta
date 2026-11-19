@@ -19,6 +19,10 @@ param(
     [switch]$ExpectNoTamperAlert,
     # CI only: the workflow cleared the Security log, then failed logons for 'nirapotta-ci-ghost'.
     [switch]$ExpectAfterLogCleared,
+    # CI only: the workflow made the service forget the devices it knew; require this alert (e.g. usb-keyboard).
+    [string]$ExpectDeviceAlert,
+    # CI only: a fresh install must remember the devices already there, not report them.
+    [switch]$ExpectNoDeviceAlert,
     # Write the chained event log here (same format as the app's export) for tools/event_chain.py.
     # Windows PowerShell 5.1 only: PowerShell 7 turns timestamps into dates and the hashes no longer match.
     [string]$ExportTo
@@ -121,6 +125,8 @@ try {
         # Record numbers start again at 1 after clearing; events after it must still be read.
         if (-not @($alerts | Where-Object { $_.kind -eq 'logon-failures' -and $_.facts.user -eq 'nirapotta-ci-ghost' })) { $ok = $false; Write-Host '         missing: failed logons after the log was cleared' }
     }
+    if ($ExpectDeviceAlert -and $kinds -notcontains $ExpectDeviceAlert) { $ok = $false; Write-Host "         missing expected alert: $ExpectDeviceAlert" }
+    if ($ExpectNoDeviceAlert -and @($kinds | Where-Object { $_ -like 'usb-*' })) { $ok = $false; Write-Host '         false alarm: devices already connected at install were reported as new' }
     if ($ExpectAlerts) {
         $expected = @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')
         # A program planted after the service started becomes a "finding" alert at the next scan.

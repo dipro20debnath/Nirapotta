@@ -154,6 +154,16 @@
     <sys:String x:Key="Alert_realtime-disabled_Title">Defender-এর রিয়েল-টাইম সুরক্ষা বন্ধ হয়েছে</sys:String>
     <sys:String x:Key="Alert_realtime-disabled">কেউ বা কোনো প্রোগ্রাম Defender-এর রিয়েল-টাইম সুরক্ষা বন্ধ করেছে। ম্যালওয়্যার প্রায়ই প্রথমে এটাই করে। আপনি না করে থাকলে এখনই Windows Security থেকে চালু করুন।</sys:String>
 
+    <!-- Day 18: new devices (Nirapotta.Core.Devices.DeviceTracker). -->
+    <sys:String x:Key="Alert_usb-keyboard_Title">নতুন কীবোর্ড লাগানো হয়েছে</sys:String>
+    <sys:String x:Key="Alert_usb-keyboard">‘{0}’ ({1}) এমন একটি কীবোর্ড, যা এই কম্পিউটারে আগে লাগানো হয়নি। আপনি এইমাত্র কীবোর্ড, মাউসের রিসিভার, প্রেজেন্টার বা সিকিউরিটি কী লাগিয়ে থাকলে ঠিক আছে। অন্য কিছু (পেনড্রাইভ, চার্জিং কেবল, কোনো গ্যাজেট) লাগিয়ে থাকলে এখনই খুলে ফেলুন: কীবোর্ড সেজে থাকা ডিভাইস নিজে থেকেই কমান্ড টাইপ করতে পারে।</sys:String>
+    <sys:String x:Key="Alert_usb-combo_Title">ড্রাইভ বা নেটওয়ার্কের সাথে একটি কীবোর্ডও এসেছে</sys:String>
+    <sys:String x:Key="Alert_usb-combo">‘{0}’ (কীবোর্ড) এসেছে ‘{1}’-এর সাথে একই সময়ে। আক্রমণের জন্য বানানো পেনড্রাইভ আর কেবল ঠিক এভাবেই দেখা দেয়: এমন ড্রাইভ, যা টাইপও করে। আপনি কীবোর্ড না লাগিয়ে থাকলে ডিভাইসটি খুলে ফেলুন, তারপর Windows Security-তে Full scan চালান।</sys:String>
+    <sys:String x:Key="Alert_usb-storage_Title">নতুন USB ড্রাইভ</sys:String>
+    <sys:String x:Key="Alert_usb-storage">‘{0}’ প্রথমবার লাগানো হয়েছে। অচেনা ড্রাইভের ফাইল খুলবেন না, বিশেষ করে .exe, .lnk বা .bat ফাইল।</sys:String>
+    <sys:String x:Key="Alert_usb-network_Title">USB দিয়ে নতুন নেটওয়ার্ক অ্যাডাপ্টার</sys:String>
+    <sys:String x:Key="Alert_usb-network">‘{0}’ ({1}) প্রথমবার লাগানো হয়েছে। ফোনের USB tethering চালু করলেও এমন হয়। আপনি না লাগিয়ে থাকলে খুলে ফেলুন: USB নেটওয়ার্ক ডিভাইস আপনার ইন্টারনেট ট্রাফিক অন্যদিকে ঘুরিয়ে দিতে পারে।</sys:String>
+
     <!-- Day 17: link checker (codes from Nirapotta.Core.Links.LinkChecker; data/links). -->
     <sys:String x:Key="Link_Header">লিংক যাচাই</sys:String>
     <sys:String x:Key="Link_Placeholder">লিংক বা পুরো মেসেজ (SMS, WhatsApp, Messenger) এখানে পেস্ট করুন</sys:String>
