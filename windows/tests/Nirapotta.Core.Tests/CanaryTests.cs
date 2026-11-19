@@ -33,7 +33,12 @@ public sealed class CanaryTests : IDisposable
     {
         var docs = Folder("Documents");
         var path = CanaryFiles.Place([docs])[0];
-        File.WriteAllBytes(path, [1, 2, 3]);
+        // In place, as ransomware does (re-creating a hidden file is refused on Windows).
+        using (var f = new FileStream(path, FileMode.Open, FileAccess.Write))
+        {
+            f.SetLength(0);
+            f.Write([1, 2, 3]);
+        }
 
         CanaryFiles.Place([docs]);
 
