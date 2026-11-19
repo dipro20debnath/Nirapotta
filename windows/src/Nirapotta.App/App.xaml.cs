@@ -23,9 +23,18 @@ public partial class App : Application
 
     public static new App Current => (App)Application.Current;
 
+    /// <summary>"--canary on" / "--canary off": the ransomware early warning without the window (CI, scripts).</summary>
+    public const string CanaryArgument = "--canary";
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        var canary = Array.FindIndex(e.Args, a => string.Equals(a, CanaryArgument, StringComparison.OrdinalIgnoreCase));
+        if (canary >= 0)
+        {
+            Shutdown(RunCanaryCommand(canary + 1 < e.Args.Length ? e.Args[canary + 1] : ""));
+            return;
+        }
         var trayOnly = e.Args.Contains(TrayArgument, StringComparer.OrdinalIgnoreCase);
         _instance = new Mutex(initiallyOwned: true, InstanceName, out var first);
         _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
@@ -53,6 +62,18 @@ public partial class App : Application
         {
             ShowMain();
         }
+    }
+
+    private static int RunCanaryCommand(string what)
+    {
+        var service = new Nirapotta.Core.Ipc.ServiceClient(ServerVerifier.IsGenuineService);
+        // Off the UI thread: the pipe calls are async and this runs before any window exists.
+        return what.ToLowerInvariant() switch
+        {
+            "on" => Task.Run(() => CanarySetup.TurnOnAsync(service, CancellationToken.None)).GetAwaiter().GetResult() is { Outcome: CanarySetup.Outcome.On, Count: > 0 } ? 0 : 1,
+            "off" => Task.Run(() => CanarySetup.TurnOffAsync(service, CancellationToken.None)).GetAwaiter().GetResult() == CanarySetup.Outcome.Off ? 0 : 1,
+            _ => 2,
+        };
     }
 
     /// <summary>Brings the open window forward, or opens onboarding or the main window.</summary>

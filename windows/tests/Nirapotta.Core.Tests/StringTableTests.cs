@@ -77,7 +77,7 @@ public class StringTableTests
         Assert.All(TrayKeys, key => Assert.Contains(key, s.Keys));
         foreach (var kind in new[] { "logon-failures", "account-created", "admin-added", "rdp-added", "account-locked",
                      "suspicious-service", "new-service", "suspicious-task", "new-task", "malware-detected", "malware-action", "realtime-disabled", "finding", "log-tampered", "security-log-cleared",
-                     "usb-keyboard", "usb-combo", "usb-storage", "usb-network" })
+                     "usb-keyboard", "usb-combo", "usb-storage", "usb-network", "ransomware-canary", "canary-deleted" })
         {
             Assert.Contains($"Alert_{kind}", s.Keys);
             Assert.Contains($"Alert_{kind}_Title", s.Keys);

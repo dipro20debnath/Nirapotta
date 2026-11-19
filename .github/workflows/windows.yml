@@ -138,6 +138,33 @@ jobs:
           Start-Sleep -Seconds 10
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectDeviceAlert $expect
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Day 19: turn the ransomware early warning on with the app's own code (no window), then do
+      # what ransomware does to two decoys: encrypt one in place, rename one with a new extension.
+      # Turning it off afterwards must remove the rest without an alarm.
+      - name: Ransomware early warning notices encrypted and renamed decoys
+        shell: powershell
+        run: |
+          $app = "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe"
+          $p = Start-Process -FilePath $app -ArgumentList '--canary', 'on' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "--canary on exited with $($p.ExitCode)" }
+          $docs = [Environment]::GetFolderPath('MyDocuments')
+          $txt = Join-Path $docs '!Nirapotta-decoy-do-not-edit.txt'
+          $pdf = Join-Path $docs '!Nirapotta-decoy-do-not-edit.pdf'
+          Get-ChildItem -Force $docs, ([Environment]::GetFolderPath('MyPictures')), ([Environment]::GetFolderPath('DesktopDirectory')) -Filter '!Nirapotta-decoy*' -ErrorAction SilentlyContinue |
+            Format-Table FullName, Attributes, Length -AutoSize | Out-String -Width 200 | Write-Host
+          if (-not (Test-Path $txt) -or -not (Test-Path $pdf)) { throw 'Decoys were not placed in Documents' }
+          [IO.File]::SetAttributes($pdf, 'Normal'); [IO.File]::WriteAllBytes($pdf, [byte[]](1..200))
+          [IO.File]::SetAttributes($txt, 'Normal'); Rename-Item -LiteralPath $txt -NewName ((Split-Path -Leaf $txt) + '.locked')
+          Start-Sleep -Seconds 5
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectCanaryAlert
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $p = Start-Process -FilePath $app -ArgumentList '--canary', 'off' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "--canary off exited with $($p.ExitCode)" }
+          Remove-Item -LiteralPath ($txt + '.locked') -Force -ErrorAction SilentlyContinue
+          if (Get-ChildItem -Force ([Environment]::GetFolderPath('MyPictures')), ([Environment]::GetFolderPath('DesktopDirectory')) -Filter '!Nirapotta-decoy*' -ErrorAction SilentlyContinue) { throw 'Decoys left after turning the early warning off' }
+          Start-Sleep -Seconds 3
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectNoCanaryDeleted
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # If anything above failed, show why the service stopped: its own warnings and errors
       # (event source Nirapotta.Service), .NET crash reports and what the Service Control Manager saw.
       - name: Service diagnostics (only after a failure)

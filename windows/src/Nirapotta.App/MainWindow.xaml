@@ -105,6 +105,17 @@
                 <TextBlock x:Name="LinkAdvice" Text="{DynamicResource Link_Advice}" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"
                            Foreground="{DynamicResource TextMutedBrush}" />
 
+                <!-- Day 19: ransomware early warning. The app places decoys as the user; the service watches them. -->
+                <TextBlock Text="{DynamicResource Canary_Header}" Margin="0,16,0,8" FontWeight="SemiBold" />
+                <ui:Card Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Canary_Explain}" TextWrapping="Wrap" LineHeight="22" />
+                        <TextBlock x:Name="CanaryStatus" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                                   AutomationProperties.LiveSetting="Polite" />
+                        <ui:Button x:Name="CanaryButton" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnCanaryToggle" />
+                    </StackPanel>
+                </ui:Card>
+
                 <!-- Startup audit findings first (what to remove), then the eight system checks. -->
                 <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed" />
                 <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" />

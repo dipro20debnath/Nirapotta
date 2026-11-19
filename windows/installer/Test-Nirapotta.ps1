@@ -23,6 +23,10 @@ param(
     [string]$ExpectDeviceAlert,
     # CI only: a fresh install must remember the devices already there, not report them.
     [switch]$ExpectNoDeviceAlert,
+    # CI only: the workflow encrypted one decoy and renamed another; require both ransomware alerts.
+    [switch]$ExpectCanaryAlert,
+    # CI only: the early warning was turned off; removing its decoys must not raise an alarm.
+    [switch]$ExpectNoCanaryDeleted,
     # Write the chained event log here (same format as the app's export) for tools/event_chain.py.
     # Windows PowerShell 5.1 only: PowerShell 7 turns timestamps into dates and the hashes no longer match.
     [string]$ExportTo
@@ -128,6 +132,13 @@ try {
     # Never right: the service reporting Nirapotta's own setup program (it runs from Temp, unsigned until signing).
     if (@($alerts | Where-Object { $_.kind -eq 'finding' -and $_.facts.subject -like '*Nirapotta-Setup-*' })) { $ok = $false; Write-Host '         false alarm: Nirapotta''s own setup program was reported' }
     if ($ExpectDeviceAlert -and $kinds -notcontains $ExpectDeviceAlert) { $ok = $false; Write-Host "         missing expected alert: $ExpectDeviceAlert" }
+    if ($ExpectCanaryAlert) {
+        $how = @($alerts | Where-Object { $_.kind -eq 'ransomware-canary' } | ForEach-Object { $_.facts.how })
+        foreach ($h in @('changed', 'renamed')) {
+            if ($how -notcontains $h) { $ok = $false; Write-Host "         missing expected alert: ransomware-canary ($h)" }
+        }
+    }
+    if ($ExpectNoCanaryDeleted -and $kinds -contains 'canary-deleted') { $ok = $false; Write-Host '         false alarm: turning the early warning off reported a deleted decoy' }
     if ($ExpectNoDeviceAlert -and @($kinds | Where-Object { $_ -like 'usb-*' })) { $ok = $false; Write-Host '         false alarm: devices already connected at install were reported as new' }
     if ($ExpectAlerts) {
         $expected = @('account-created', 'admin-added', 'logon-failures', 'suspicious-service', 'suspicious-task')

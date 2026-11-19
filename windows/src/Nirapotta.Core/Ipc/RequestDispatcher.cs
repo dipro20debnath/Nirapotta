@@ -21,6 +21,12 @@ public sealed class RequestDispatcher(IServiceBackend backend)
         return new PipeResponse(true, Events: events, Chain: chain);
     }
 
+    // Six decoys of up to 260 characters, with room to spare.
+    private const int CanaryTextLimit = 4096;
+
+    private static List<string> Lines(string text) =>
+        text.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).Take(Canary.Canary.MaxWatched).ToList();
+
     public async Task<PipeResponse> DispatchAsync(ReadOnlyMemory<byte> raw, CancellationToken ct)
     {
         PipeRequest? request;
@@ -56,6 +62,9 @@ public sealed class RequestDispatcher(IServiceBackend backend)
             Commands.GetEvents => await EventsAsync(request.After, ct).ConfigureAwait(false),
             Commands.CheckLink when request.Text is null || request.Text.Length > Links.LinkChecker.MaxInput => PipeResponse.Fail("malformed-request"),
             Commands.CheckLink => new PipeResponse(true, Link: backend.CheckLink(request.Text)),
+            Commands.CanaryAdd or Commands.CanaryRemove when request.Text is null || request.Text.Length > CanaryTextLimit => PipeResponse.Fail("malformed-request"),
+            Commands.CanaryAdd => new PipeResponse(true, Paths: await backend.AddCanariesAsync(Lines(request.Text), ct).ConfigureAwait(false)),
+            Commands.CanaryRemove => new PipeResponse(true, Paths: await backend.RemoveCanariesAsync(Lines(request.Text), ct).ConfigureAwait(false)),
             _ => PipeResponse.Fail("unknown-command"),
         };
     }

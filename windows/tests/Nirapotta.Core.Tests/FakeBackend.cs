@@ -15,6 +15,21 @@ internal sealed class FakeBackend(ServiceStatus status, IReadOnlyList<CheckResul
     public Task<IReadOnlyList<AlertDto>> GetAlertsAsync(CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<AlertDto>>([new AlertDto("admin-added", "High", DateTimeOffset.UnixEpoch, new Dictionary<string, string> { ["member"] = "x" })]);
 
+    public List<string> Canaries { get; } = [];
+
+    public Task<IReadOnlyList<string>> AddCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct)
+    {
+        var ok = paths.Where(Canary.Canary.IsAcceptablePath).ToList();
+        Canaries.AddRange(ok);
+        return Task.FromResult<IReadOnlyList<string>>(ok);
+    }
+
+    public Task<IReadOnlyList<string>> RemoveCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct)
+    {
+        var gone = paths.Where(p => Canaries.Remove(p)).ToList();
+        return Task.FromResult<IReadOnlyList<string>>(gone);
+    }
+
     public Links.LinkReport CheckLink(string text) => new Links.LinkChecker(Links.LinkRules.LoadEmbedded()).Check(text);
 
     public Task<(IReadOnlyList<Storage.ChainedEvent> Events, Storage.ChainStatus? Chain)> GetEventsAsync(long afterSeq, bool withCheck, CancellationToken ct)

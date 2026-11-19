@@ -26,6 +26,7 @@ public partial class MainWindow : FluentWindow
         Loaded += async (_, _) =>
         {
             Breathe(true);
+            ShowCanary(CanarySetup.Placed > 0 ? await CanarySetup.ResyncAsync(_service, CancellationToken.None) : 0);
             await RefreshServiceStatusAsync();
             await RefreshAlertsAsync();
         };
@@ -79,6 +80,39 @@ public partial class MainWindow : FluentWindow
         finally
         {
             ScanButton.IsEnabled = true;
+        }
+    }
+
+    private void ShowCanary(int watched, string? messageKey = null, string? error = null)
+    {
+        var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+        var on = CanarySetup.Placed > 0;
+        CanaryStatus.Text = messageKey is not null
+            ? string.Format(culture, (string)FindResource(messageKey), error ?? "")
+            : on ? string.Format(culture, (string)FindResource("Canary_StatusOn"), watched) : (string)FindResource("Canary_StatusOff");
+        CanaryButton.SetResourceReference(ContentProperty, on ? "Canary_TurnOff" : "Canary_TurnOn");
+        CanaryButton.Appearance = on ? Wpf.Ui.Controls.ControlAppearance.Secondary : Wpf.Ui.Controls.ControlAppearance.Primary;
+    }
+
+    private async void OnCanaryToggle(object sender, RoutedEventArgs e)
+    {
+        CanaryButton.IsEnabled = false;
+        try
+        {
+            if (CanarySetup.Placed > 0)
+            {
+                var off = await CanarySetup.TurnOffAsync(_service, CancellationToken.None);
+                ShowCanary(0, off switch { CanarySetup.Outcome.ServiceDown => "Canary_ServiceDown", CanarySetup.Outcome.Blocked => "Canary_Blocked", _ => null });
+            }
+            else
+            {
+                var (outcome, count, error) = await CanarySetup.TurnOnAsync(_service, CancellationToken.None);
+                ShowCanary(count, outcome switch { CanarySetup.Outcome.ServiceDown => "Canary_ServiceDown", CanarySetup.Outcome.Blocked => "Canary_Blocked", _ => null }, error);
+            }
+        }
+        finally
+        {
+            CanaryButton.IsEnabled = true;
         }
     }
 

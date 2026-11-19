@@ -54,6 +54,15 @@ public class RequestDispatcherTests
     }
 
     [Fact]
+    public async Task CanaryAddTakesOnlyDecoyPaths()
+    {
+        var response = await Send("""{"version":1,"command":"canary-add","text":"C:\\Users\\a\\Documents\\!Nirapotta-decoy-do-not-edit.txt\nC:\\Windows\\System32\\config\\SAM\n"}""");
+        Assert.True(response.Ok);
+        Assert.Equal([@"C:\Users\a\Documents\!Nirapotta-decoy-do-not-edit.txt"], response.Paths!);
+        Assert.Equal("malformed-request", (await Send("""{"version":1,"command":"canary-remove"}""")).Error);
+    }
+
+    [Fact]
     public async Task LinkReportSurvivesTheWire()
     {
         var response = await Send("""{"version":1,"command":"check-link","text":"https://bkash.com@login-verify.example/"}""");

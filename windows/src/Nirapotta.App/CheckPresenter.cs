@@ -104,6 +104,7 @@ internal static class CheckPresenter
             "log-tampered" => [F("seq")],
             "usb-keyboard" or "usb-storage" or "usb-network" => [F("name"), F("id")],
             "usb-combo" => [F("name"), F("other")],
+            "ransomware-canary" or "canary-deleted" => [F("path"), F("newName")],
             _ => [F("user")],
         };
         return new CheckView(high ? "✕" : "!", S($"Alert_{a.Kind}_Title"), when, SafeFormat(culture, S($"Alert_{a.Kind}"), args), brush);

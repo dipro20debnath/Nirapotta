@@ -53,7 +53,11 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         using var feed = new FeedUpdater(store, dataDir, loggers.CreateLogger<FeedUpdater>());
         var feedTask = feed.RunAsync(stoppingToken);
         var engine = new RiskEngine(RuleSet.LoadEmbedded());
-        using var backend = new ServiceBackend(store, probe, autoruns, processes, feed, engine, version, startedAt);
+        // Day 19: ransomware early warning (decoys the app placed); loaded before the pipe opens.
+        using var canaries = new CanaryMonitor(store, loggers.CreateLogger<CanaryMonitor>());
+        await canaries.LoadAsync(stoppingToken);
+        var canaryTask = Task.Run(() => canaries.RunAsync(stoppingToken), stoppingToken);
+        using var backend = new ServiceBackend(store, probe, autoruns, processes, feed, canaries, engine, version, startedAt);
         var dispatcher = new RequestDispatcher(backend);
         // New services and tasks are judged with the same rules as the startup audit.
         var analyzer = new SecurityEventAnalyzer(
@@ -97,6 +101,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             await Quietly(integrity);
             await Quietly(warmup);
             await Quietly(deviceTask);
+            await Quietly(canaryTask);
             await store.AppendAsync("service.stopped", Severity.Info, "Nirapotta service stopped", ct: CancellationToken.None);
             LogStopped(logger);
         }

@@ -19,6 +19,7 @@ internal sealed class ServiceBackend(
     AutorunCollector autoruns,
     ProcessCollector processes,
     FeedUpdater feed,
+    CanaryMonitor canaries,
     RiskEngine engine,
     string version,
     DateTimeOffset startedAt) : IServiceBackend, IDisposable
@@ -26,6 +27,10 @@ internal sealed class ServiceBackend(
     public void Dispose() => _findingsGate.Dispose();
 
     private readonly Nirapotta.Core.Links.LinkRules _linkRules = Nirapotta.Core.Links.LinkRules.LoadEmbedded();
+
+    public Task<IReadOnlyList<string>> AddCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct) => canaries.AddAsync(paths, ct);
+
+    public Task<IReadOnlyList<string>> RemoveCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct) => canaries.RemoveAsync(paths, ct);
 
     /// <summary>Nothing is stored or logged: what people paste can be private.</summary>
     public Nirapotta.Core.Links.LinkReport CheckLink(string text)

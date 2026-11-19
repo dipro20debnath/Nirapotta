@@ -63,6 +63,16 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         return response is { Ok: true } ? response.Link : null;
     }
 
+    /// <summary>The decoys the service now watches, or null when it cannot be reached.</summary>
+    public async Task<IReadOnlyList<string>?> TryAddCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct)
+    {
+        var response = await SendAsync(Commands.CanaryAdd, ct, text: string.Join('\n', paths)).ConfigureAwait(false);
+        return response is { Ok: true } ? response.Paths ?? [] : null;
+    }
+
+    public async Task<bool> TryRemoveCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct) =>
+        await SendAsync(Commands.CanaryRemove, ct, text: string.Join('\n', paths)).ConfigureAwait(false) is { Ok: true };
+
     public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct, long after = 0, string? text = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

@@ -205,4 +205,18 @@
     <sys:String x:Key="Link_app-download">This link downloads an Android app file (APK). Fake bKash and scholarship apps spread this way. Install apps only from Play Store.</sys:String>
     <sys:String x:Key="Link_app-download-official_Title">Downloads an app</sys:String>
     <sys:String x:Key="Link_app-download-official">This link downloads an app file from {0}'s site. Installing from Play Store is still safer.</sys:String>
+
+    <!-- Day 19: ransomware early warning (Nirapotta.Core.Canary). -->
+    <sys:String x:Key="Alert_ransomware-canary_Title">Possible ransomware: a decoy file was changed</sys:String>
+    <sys:String x:Key="Alert_ransomware-canary">Something changed Nirapotta's decoy file ‘{0}’ (now ‘{1}’). Programs that lock files for ransom do exactly this. Now: turn off Wi-Fi or unplug the network cable, close programs you do not recognise, and if more files keep changing, shut the computer down. Do not pay anyone. Then run a full scan in Windows Security and check your backups.</sys:String>
+    <sys:String x:Key="Alert_canary-deleted_Title">A decoy file was deleted</sys:String>
+    <sys:String x:Key="Alert_canary-deleted">Nirapotta's decoy file ‘{0}’ was deleted. If you deleted it, turn the ransomware early warning off and on again to put it back. If not, check that your own files still open.</sys:String>
+    <sys:String x:Key="Canary_Header">Ransomware early warning</sys:String>
+    <sys:String x:Key="Canary_Explain">Nirapotta puts 6 small hidden decoy files in your Documents, Pictures and Desktop and watches them. Ransomware changes every file it reaches; when it touches a decoy you get an alert at once. The decoys only hold an explanation and are never sent anywhere. This warns early, it does not stop ransomware, so keep backups.</sys:String>
+    <sys:String x:Key="Canary_TurnOn">Turn on</sys:String>
+    <sys:String x:Key="Canary_TurnOff">Turn off</sys:String>
+    <sys:String x:Key="Canary_StatusOn">On: {0} decoy files are watched.</sys:String>
+    <sys:String x:Key="Canary_StatusOff">Off.</sys:String>
+    <sys:String x:Key="Canary_Blocked">Windows did not let Nirapotta write or remove the decoys ({0}). If Controlled folder access is on, your folders are already protected against ransomware.</sys:String>
+    <sys:String x:Key="Canary_ServiceDown">The Nirapotta service is not running, so the decoys cannot be watched.</sys:String>
 </ResourceDictionary>

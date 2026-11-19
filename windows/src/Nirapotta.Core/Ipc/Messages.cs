@@ -34,7 +34,17 @@ public static class Commands
     /// </summary>
     public const string CheckLink = "check-link";
 
-    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks, GetAlerts, GetEvents, CheckLink };
+    /// <summary>
+    /// Ransomware early warning: watch these decoys (<see cref="PipeRequest.Text"/>, one path a
+    /// line). Only full local paths with a decoy name and exactly the decoy content are taken; the
+    /// answer lists the ones now watched. The service only reads them.
+    /// </summary>
+    public const string CanaryAdd = "canary-add";
+
+    /// <summary>Stop watching these decoys (one path a line), before the app deletes them.</summary>
+    public const string CanaryRemove = "canary-remove";
+
+    internal static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal) { Ping, GetStatus, GetSecurityChecks, GetAlerts, GetEvents, CheckLink, CanaryAdd, CanaryRemove };
 }
 
 /// <param name="After">Only for get-events: return events with a larger seq.</param>
@@ -46,7 +56,7 @@ public sealed record ServiceStatus(string ServiceVersion, DateTimeOffset Started
 /// <param name="Id">Event id in the service's store; grows with every alert, so the tray can tell which ones it has shown.</param>
 public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time, IReadOnlyDictionary<string, string> Facts, long Id = 0);
 
-public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null, IReadOnlyList<Storage.ChainedEvent>? Events = null, Storage.ChainStatus? Chain = null, Links.LinkReport? Link = null)
+public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null, IReadOnlyList<Storage.ChainedEvent>? Events = null, Storage.ChainStatus? Chain = null, Links.LinkReport? Link = null, IReadOnlyList<string>? Paths = null)
 {
     public static PipeResponse Fail(string error) => new(false, error);
 }
@@ -67,6 +77,12 @@ public interface IServiceBackend
 
     /// <summary>The link checker with the service's current threat list (none: the report says so).</summary>
     Links.LinkReport CheckLink(string text);
+
+    /// <summary>Starts watching the acceptable decoys among <paramref name="paths"/>; returns those now watched.</summary>
+    Task<IReadOnlyList<string>> AddCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct);
+
+    /// <summary>Stops watching these decoys; returns those that were watched.</summary>
+    Task<IReadOnlyList<string>> RemoveCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct);
 }
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase, UseStringEnumConverter = true)]

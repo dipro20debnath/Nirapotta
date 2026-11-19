@@ -205,4 +205,18 @@
     <sys:String x:Key="Link_app-download">এই লিংকে একটি Android অ্যাপ ফাইল (APK) নামে। ভুয়া bKash আর বৃত্তির অ্যাপ এভাবেই ছড়ায়। অ্যাপ শুধু Play Store থেকে নিন।</sys:String>
     <sys:String x:Key="Link_app-download-official_Title">অ্যাপ ডাউনলোড</sys:String>
     <sys:String x:Key="Link_app-download-official">এই লিংকে {0}-এর সাইট থেকে একটি অ্যাপ ফাইল নামে। তবু Play Store থেকে নেওয়াই বেশি নিরাপদ।</sys:String>
+
+    <!-- Day 19: ransomware early warning (Nirapotta.Core.Canary). -->
+    <sys:String x:Key="Alert_ransomware-canary_Title">সম্ভাব্য র‍্যানসমওয়্যার: একটি ফাঁদ-ফাইল বদলানো হয়েছে</sys:String>
+    <sys:String x:Key="Alert_ransomware-canary">কিছু একটা নিরাপত্তার ফাঁদ-ফাইল ‘{0}’ বদলে দিয়েছে (এখন ‘{1}’)। মুক্তিপণের জন্য ফাইল আটকে দেওয়া প্রোগ্রাম ঠিক এটাই করে। এখনই: Wi-Fi বন্ধ করুন বা নেটওয়ার্ক কেবল খুলে ফেলুন, অচেনা প্রোগ্রাম বন্ধ করুন, আর আরও ফাইল বদলাতে থাকলে কম্পিউটার বন্ধ করে দিন। কাউকে টাকা দেবেন না। তারপর Windows Security-তে Full scan চালান আর ব্যাকআপ দেখে নিন।</sys:String>
+    <sys:String x:Key="Alert_canary-deleted_Title">একটি ফাঁদ-ফাইল মুছে ফেলা হয়েছে</sys:String>
+    <sys:String x:Key="Alert_canary-deleted">নিরাপত্তার ফাঁদ-ফাইল ‘{0}’ মুছে ফেলা হয়েছে। আপনি মুছে থাকলে র‍্যানসমওয়্যার আগাম সতর্কতা একবার বন্ধ করে আবার চালু করুন, ফাইলটি ফিরে আসবে। আপনি না মুছে থাকলে দেখে নিন আপনার নিজের ফাইলগুলো ঠিকমতো খুলছে কিনা।</sys:String>
+    <sys:String x:Key="Canary_Header">র‍্যানসমওয়্যার আগাম সতর্কতা</sys:String>
+    <sys:String x:Key="Canary_Explain">নিরাপত্তা আপনার Documents, Pictures আর Desktop-এ ৬টি ছোট লুকানো ফাঁদ-ফাইল রাখে আর পাহারা দেয়। র‍্যানসমওয়্যার যে ফাইল পায় সেটাই বদলে দেয়; ফাঁদে হাত দিলেই সাথে সাথে সতর্কতা আসে। ফাঁদে শুধু একটা ব্যাখ্যা লেখা থাকে, কোথাও পাঠানো হয় না। এটা আগে জানায়, আটকায় না, তাই ব্যাকআপ রাখুন।</sys:String>
+    <sys:String x:Key="Canary_TurnOn">চালু করুন</sys:String>
+    <sys:String x:Key="Canary_TurnOff">বন্ধ করুন</sys:String>
+    <sys:String x:Key="Canary_StatusOn">চালু: {0}টি ফাঁদ-ফাইল পাহারায় আছে।</sys:String>
+    <sys:String x:Key="Canary_StatusOff">বন্ধ।</sys:String>
+    <sys:String x:Key="Canary_Blocked">Windows নিরাপত্তাকে ফাঁদ-ফাইল লিখতে বা সরাতে দেয়নি ({0})। Controlled folder access চালু থাকলে আপনার ফোল্ডার আগেই র‍্যানসমওয়্যার থেকে সুরক্ষিত।</sys:String>
+    <sys:String x:Key="Canary_ServiceDown">নিরাপত্তার সার্ভিস চালু নেই, তাই ফাঁদ-ফাইল পাহারা দেওয়া যাচ্ছে না।</sys:String>
 </ResourceDictionary>
