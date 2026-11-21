@@ -253,4 +253,8 @@
     <!-- Day 20: tip of the day (data/lessons). -->
     <sys:String x:Key="Tip_Header">Tip of the day</sys:String>
     <sys:String x:Key="Tip_Next">Next tip</sys:String>
+
+    <!-- Day 22: simple mode switch on the main window. -->
+    <sys:String x:Key="Simple_Mode">Simple mode</sys:String>
+    <sys:String x:Key="Simple_Mode_Body">Larger text, and only what needs attention: checks that are fine and technical parts are hidden.</sys:String>
 </ResourceDictionary>

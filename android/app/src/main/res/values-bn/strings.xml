@@ -210,4 +210,7 @@
     <!-- Day 20: tip of the day (data/lessons). -->
     <string name="tip_header">আজকের টিপ</string>
     <string name="tip_next">পরের টিপ</string>
+    <!-- Day 22: simple mode switch on the home screen. -->
+    <string name="simple_mode">সহজ মোড</string>
+    <string name="simple_mode_body">বড় লেখা, শুধু সবচেয়ে জরুরি জিনিস।</string>
 </resources>

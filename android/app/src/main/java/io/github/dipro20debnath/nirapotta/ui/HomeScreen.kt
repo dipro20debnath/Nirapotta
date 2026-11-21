@@ -19,6 +19,9 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -67,6 +70,8 @@ fun HomeScreen(
     onExportLog: () -> Unit = {},
     onCopyDiagnostics: () -> Unit = {},
     onCheckLink: () -> Unit = {},
+    simpleMode: Boolean = false,
+    onSimpleModeChange: (Boolean) -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -112,7 +117,9 @@ fun HomeScreen(
             OutlinedButton(onClick = onCheckLink, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.home_link_check))
             }
-            if (log != null) LogCard(log, onExportLog)
+            // Day 22, simple mode: the score, the top problems, the scan, link check and the tip;
+            // the technical parts (log export, diagnostics) wait until it is turned off.
+            if (log != null && !simpleMode) LogCard(log, onExportLog)
             Text(
                 stringResource(R.string.home_privacy),
                 style = MaterialTheme.typography.bodySmall,
@@ -128,7 +135,17 @@ fun HomeScreen(
                 } catch (_: android.content.ActivityNotFoundException) {
                 }
             }) { Text(stringResource(R.string.home_email_breach)) }
-            TextButton(onClick = onCopyDiagnostics) { Text(stringResource(R.string.diag_copy)) }
+            if (!simpleMode) TextButton(onClick = onCopyDiagnostics) { Text(stringResource(R.string.diag_copy)) }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().toggleable(value = simpleMode, role = Role.Switch, onValueChange = onSimpleModeChange),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.simple_mode), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(R.string.simple_mode_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Switch(checked = simpleMode, onCheckedChange = null)
+            }
         }
     }
 }

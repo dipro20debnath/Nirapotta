@@ -253,4 +253,8 @@
     <!-- Day 20: tip of the day (data/lessons). -->
     <sys:String x:Key="Tip_Header">আজকের টিপ</sys:String>
     <sys:String x:Key="Tip_Next">পরের টিপ</sys:String>
+
+    <!-- Day 22: simple mode switch on the main window. -->
+    <sys:String x:Key="Simple_Mode">সহজ মোড</sys:String>
+    <sys:String x:Key="Simple_Mode_Body">বড় লেখা, আর শুধু যা দেখা দরকার: ঠিক থাকা চেক আর প্রযুক্তিগত অংশ লুকানো থাকে।</sys:String>
 </ResourceDictionary>

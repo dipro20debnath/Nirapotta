@@ -210,4 +210,7 @@
     <!-- Day 20: tip of the day (data/lessons). -->
     <string name="tip_header">Tip of the day</string>
     <string name="tip_next">Next tip</string>
+    <!-- Day 22: simple mode switch on the home screen. -->
+    <string name="simple_mode">Simple mode</string>
+    <string name="simple_mode_body">Larger text, only the most important things.</string>
 </resources>

@@ -168,6 +168,8 @@ class MainActivity : AppCompatActivity() {
                         onExportLog = { exportLog.launch("nirapotta-log-${java.time.LocalDate.now()}.json") },
                         onCopyDiagnostics = { copyDiagnostics(current, inventoryState, logStatus) },
                         onCheckLink = { linkText = null; showLinkCheck = true },
+                        simpleMode = current.simpleMode,
+                        onSimpleModeChange = { enabled -> scope.launch { settingsRepository.setSimpleMode(enabled) } },
                     )
                 }
             }

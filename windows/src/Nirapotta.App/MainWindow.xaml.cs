@@ -24,6 +24,8 @@ public partial class MainWindow : FluentWindow
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
         ShowTip();
+        SimpleToggle.IsChecked = App.Current.Settings.SimpleMode;
+        ApplySimpleMode();
         Loaded += async (_, _) =>
         {
             Breathe(true);
@@ -70,8 +72,10 @@ public partial class MainWindow : FluentWindow
             AutorunSummary.Visibility = Visibility.Visible;
             Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language)).ToList();
 
-            // Most worrying checks first.
+            // Most worrying checks first; simple mode shows only those that need attention.
+            _lastChecks = scan.Checks;
             Results.ItemsSource = scan.Checks
+                .Where(c => !App.Current.Settings.SimpleMode || c.Status is CheckStatus.Fail or CheckStatus.Warning)
                 .OrderBy(c => c.Status switch { CheckStatus.Fail => 0, CheckStatus.Warning => 1, CheckStatus.Unknown => 2, CheckStatus.NotApplicable => 3, _ => 4 })
                 .Select(c => CheckPresenter.Present(c, FindResource, culture)).ToList();
             ShowFixes(scan.Checks);
@@ -85,6 +89,30 @@ public partial class MainWindow : FluentWindow
         {
             ScanButton.IsEnabled = true;
         }
+    }
+
+    private IReadOnlyList<CheckResult> _lastChecks = [];
+
+    /// <summary>Day 22: simple mode hides the technical parts and the checks that are fine.</summary>
+    private void ApplySimpleMode()
+    {
+        var simple = App.Current.Settings.SimpleMode;
+        ExportButton.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+        ServiceStatusText.Visibility = simple ? Visibility.Collapsed : Visibility.Visible;
+        if (_lastChecks.Count > 0)
+        {
+            var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+            Results.ItemsSource = _lastChecks
+                .Where(c => !simple || c.Status is CheckStatus.Fail or CheckStatus.Warning)
+                .OrderBy(c => c.Status switch { CheckStatus.Fail => 0, CheckStatus.Warning => 1, CheckStatus.Unknown => 2, CheckStatus.NotApplicable => 3, _ => 4 })
+                .Select(c => CheckPresenter.Present(c, FindResource, culture)).ToList();
+        }
+    }
+
+    private void OnSimpleModeToggled(object sender, RoutedEventArgs e)
+    {
+        App.Current.UpdateSettings(App.Current.Settings with { SimpleMode = SimpleToggle.IsChecked == true });
+        ApplySimpleMode();
     }
 
     private static readonly Lazy<Core.Lessons.LessonBook> Lessons = new(Core.Lessons.LessonBook.LoadEmbedded);
