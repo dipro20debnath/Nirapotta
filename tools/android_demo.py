@@ -33,7 +33,6 @@ LINK_BUTTON = r"^(Check a link or message|লিংক বা মেসেজ �
 LINK_FIELD = r"^(Link or message|লিংক বা মেসেজ)$"
 CHECK = r"^(Check|যাচাই করুন)$"
 DANGER = r"(Do not open this link\.|এই লিংক খুলবেন না।)"
-RESCAN = r"^(Scan again|আবার স্ক্যান করুন)$"
 APP_LIST = r"^(Installed apps|ইনস্টল করা অ্যাপ)$"
 SCAM_LINK = "https://bkash-bonus.example/login"
 # Android 13's software video encoder on the emulator takes up to about 2000 px; this keeps the
@@ -121,7 +120,8 @@ def demo(d: e2e.Device, lang: str) -> Path:
         d.wait_for(e2e.HOME)
         time.sleep(2)
         d.tap(e2e.SCAN, scroll=True)
-        d.wait_for(RESCAN, timeout=120)  # the scan is done when its button says "Scan again"
+        # The scan is done when the findings appear; on a tall screen the first is in view.
+        d.wait_for(e2e.FAKE, timeout=120)
         time.sleep(1.5)
         fake = scroll_to(d, e2e.FAKE, swipes=12)
         print(f"found {fake.text!r}")
