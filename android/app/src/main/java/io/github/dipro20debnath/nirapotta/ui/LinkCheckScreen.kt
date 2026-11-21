@@ -23,8 +23,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
@@ -50,6 +53,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 import io.github.dipro20debnath.nirapotta.core.designsystem.color
@@ -108,7 +112,10 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
             modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(Spacing.xl),
             verticalArrangement = Arrangement.spacedBy(Spacing.l),
         ) {
-            TextButton(onClick = onBack) { Text(stringResource(R.string.inv_back_home)) }
+            TextButton(onClick = onBack) {
+                Mark("‹ ", spoken = null)
+                Text(stringResource(R.string.inv_back_home))
+            }
             Text(stringResource(R.string.link_header), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
             // Day 23: the instruction sits above the box; a long label wrapped at 200% text and
             // its second line ran over the box's border.
@@ -127,18 +134,19 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
             ) {
                 Text(stringResource(R.string.link_check))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
+            // Day 27: the same height when one label wraps (English at 360 dp).
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
                 OutlinedButton(
                     onClick = { pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.qr_from_picture)) }
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) { Text(stringResource(R.string.qr_from_picture), textAlign = TextAlign.Center) }
                 OutlinedButton(
                     onClick = {
                         photo.parentFile?.mkdirs()
                         takePhoto.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", photo))
                     },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.qr_take_photo)) }
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                ) { Text(stringResource(R.string.qr_take_photo), textAlign = TextAlign.Center) }
             }
             if (qrMissing) Text(stringResource(R.string.qr_not_found), style = MaterialTheme.typography.bodyMedium)
             qr?.takeIf { it !is QrContent.Link }?.let { QrCard(it) }
