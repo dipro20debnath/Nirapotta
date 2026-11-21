@@ -27,6 +27,23 @@ class DumpTest(unittest.TestCase):
         self.assertIsNone(e2e.find([e2e.Node("Next, open the app", "", (0, 0, 1, 1))], e2e.NEXT))
 
 
+class AnrTest(unittest.TestCase):
+    def nodes(self, title):
+        return [e2e.Node(title, "", (0, 0, 100, 40)), e2e.Node("Close app", "", (0, 50, 100, 90)), e2e.Node("Wait", "", (0, 100, 100, 140))]
+
+    def test_another_apps_dialog_is_waited_out(self):
+        wait = e2e.foreign_anr(self.nodes("Pixel Launcher isn't responding"))
+        self.assertEqual("Wait", wait.text)
+        self.assertIsNone(e2e.own_anr(self.nodes("Pixel Launcher isn't responding")))
+
+    def test_our_own_dialog_is_a_failure(self):
+        self.assertIsNone(e2e.foreign_anr(self.nodes("Nirapotta isn't responding")))
+        self.assertEqual("Nirapotta isn't responding", e2e.own_anr(self.nodes("Nirapotta isn't responding")))
+
+    def test_no_dialog(self):
+        self.assertIsNone(e2e.foreign_anr([e2e.Node("Get started", "", (0, 0, 1, 1))]))
+
+
 class BatteryParseTest(unittest.TestCase):
     def test_durations(self):
         self.assertEqual(1234, e2e.duration_ms("1s 234ms"))

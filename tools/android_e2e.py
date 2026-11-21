@@ -81,6 +81,25 @@ def find(nodes: list[Node], pattern: str) -> Node | None:
     return None
 
 
+ANR = r"(isn't responding|সাড়া দিচ্ছে না)"
+ANR_WAIT = r"^(Wait|অপেক্ষা করুন)$"
+OWN_APP = r"(Nirapotta|নিরাপত্তা)"
+
+
+def foreign_anr(nodes: list[Node]) -> Node | None:
+    """The "Wait" button of another app's "isn't responding" dialog (a slow emulator's launcher
+    does this), which a person would press. Nirapotta's own dialog is a real failure: see own_anr."""
+    anr = find(nodes, ANR)
+    if anr is None or re.search(OWN_APP, anr.text or ""):
+        return None
+    return find(nodes, ANR_WAIT)
+
+
+def own_anr(nodes: list[Node]) -> str | None:
+    anr = find(nodes, ANR)
+    return anr.text if anr is not None and re.search(OWN_APP, anr.text or "") else None
+
+
 class Device:
     def __init__(self, out: Path):
         sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
@@ -124,7 +143,17 @@ class Device:
         deadline = time.time() + timeout
         swipes = 0
         while time.time() < deadline:
-            node = find(self.nodes(), pattern)
+            nodes = self.nodes()
+            wait = foreign_anr(nodes)
+            if wait is not None:
+                print(f"another app is not responding: {find(nodes, ANR).text!r}; pressing Wait")
+                self.shell("input", "tap", *map(str, wait.center))
+                time.sleep(2)
+                continue
+            if mine := own_anr(nodes):
+                self.screenshot("anr")
+                raise AssertionError(f"Nirapotta is not responding: {mine}")
+            node = find(nodes, pattern)
             if node:
                 return node
             if scroll:
