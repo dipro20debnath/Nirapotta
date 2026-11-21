@@ -205,4 +205,6 @@
 
     <!-- Day 20: opens the Settings screen for a weak phone setting (ui/DeviceFix.kt). -->
     <string name="score_fix">Fix this in Settings (then scan again)</string>
+    <!-- Day 22: opens Have I Been Pwned in the browser; the app sends nothing. -->
+    <string name="home_email_breach">Has your e-mail leaked? Open haveibeenpwned.com</string>
 </resources>

@@ -24,6 +24,9 @@ jobs:
         run: dotnet build Nirapotta.Windows.slnx -c Release
       - name: Test
         run: dotnet test Nirapotta.Windows.slnx -c Release --no-build
+        env:
+          # Day 22: also ask the real Pwned Passwords service (the dev container cannot reach it).
+          NIRAPOTTA_LIVE: "1"
       - name: The app's export format checks out with the Python reference checker
         run: python ../tools/event_chain.py verify tests/Nirapotta.Core.Tests/bin/Release/net10.0/event-export-sample.json
 

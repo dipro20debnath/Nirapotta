@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -115,6 +116,15 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             PrivacyPolicyLink()
+            // Day 22: e-mail breaches on Have I Been Pwned's own site, in the browser. The app has no
+            // internet permission and sends nothing; a password check would need one, so it is Windows only.
+            val context = LocalContext.current
+            TextButton(onClick = {
+                try {
+                    context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, "https://haveibeenpwned.com/".toUri()))
+                } catch (_: android.content.ActivityNotFoundException) {
+                }
+            }) { Text(stringResource(R.string.home_email_breach)) }
             TextButton(onClick = onCopyDiagnostics) { Text(stringResource(R.string.diag_copy)) }
         }
     }

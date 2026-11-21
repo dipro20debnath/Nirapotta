@@ -362,4 +362,51 @@ public partial class MainWindow : FluentWindow
         App.SwitchWindow(this, new OnboardingWindow(startStep: 2));
 
     private void OnPrivacyPolicy(object sender, RoutedEventArgs e) => App.OpenPrivacyPolicy();
+
+    // One client for the app's life; the check sends only a 5-character hash prefix.
+    private static readonly System.Net.Http.HttpClient PwnedHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
+
+    private async void OnPwnedCheck(object sender, RoutedEventArgs e) => await CheckPwnedAsync();
+
+    private async void OnPwnedKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter)
+        {
+            e.Handled = true;
+            await CheckPwnedAsync();
+        }
+    }
+
+    private async Task CheckPwnedAsync()
+    {
+        var password = PwnedInput.Password;
+        if (password.Length == 0 || !PwnedButton.IsEnabled)
+        {
+            return;
+        }
+        PwnedButton.IsEnabled = false;
+        try
+        {
+            var count = await Core.Passwords.PwnedPasswords.CheckAsync(PwnedHttp, password, CancellationToken.None);
+            PwnedInput.Clear(); // never kept
+            var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+            var (key, brush) = count switch
+            {
+                null => ("Pwned_Unreachable", "TextMutedBrush"),
+                0 => ("Pwned_NotFound", "BandGoodBrush"),
+                _ => ("Pwned_Found", "BandCriticalBrush"),
+            };
+            PwnedResult.Text = string.Format(culture, (string)FindResource(key), (count ?? 0).ToString("N0", culture));
+            PwnedResult.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brush);
+            PwnedResult.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            PwnedButton.IsEnabled = true;
+        }
+    }
+
+    /// <summary>E-mail breaches: the user types the address on Have I Been Pwned's own site; Nirapotta sends nothing.</summary>
+    private void OnPwnedEmail(object sender, RoutedEventArgs e) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://haveibeenpwned.com/") { UseShellExecute = true });
 }

@@ -205,4 +205,6 @@
 
     <!-- Day 20: opens the Settings screen for a weak phone setting (ui/DeviceFix.kt). -->
     <string name="score_fix">সেটিংসে ঠিক করুন (তারপর আবার স্ক্যান করুন)</string>
+    <!-- Day 22: opens Have I Been Pwned in the browser; the app sends nothing. -->
+    <string name="home_email_breach">আপনার ইমেইল ফাঁস হয়েছে কিনা: haveibeenpwned.com খুলুন</string>
 </resources>

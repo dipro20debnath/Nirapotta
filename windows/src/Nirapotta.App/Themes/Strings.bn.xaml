@@ -240,4 +240,13 @@
     <sys:String x:Key="Fix_Partly">কিছু সেটিং বদলানো যায়নি; নিচের চেকগুলোতে দেখা যাচ্ছে কোনগুলো। Windows Security থেকে নিজে বদলাতে পারেন।</sys:String>
     <sys:String x:Key="Fix_Cancelled">কিছুই বদলানো হয়নি: অনুমতি দেওয়া হয়নি।</sys:String>
     <sys:String x:Key="Fix_Missing">নিরাপত্তার যে অংশ সেটিং বদলায় সেটা পাওয়া যায়নি। দয়া করে নিরাপত্তা আবার ইনস্টল করুন।</sys:String>
+
+    <!-- Day 22: Pwned Passwords (Nirapotta.Core.Passwords). -->
+    <sys:String x:Key="Pwned_Header">পাসওয়ার্ড কি ফাঁস হয়েছে?</sys:String>
+    <sys:String x:Key="Pwned_Explain">একটা পাসওয়ার্ড লিখে দেখুন সেটা কোনো জানা ডেটা-ফাঁসে আছে কিনা (Have I Been Pwned)। পাসওয়ার্ড পাঠানো বা রাখা হয় না: এর হ্যাশের শুধু প্রথম ৫টি অক্ষর এই কম্পিউটারের বাইরে যায়, মেলানো হয় এখানেই।</sys:String>
+    <sys:String x:Key="Pwned_Check">পাসওয়ার্ড যাচাই করুন</sys:String>
+    <sys:String x:Key="Pwned_Found">এই পাসওয়ার্ড ফাঁস হওয়া তালিকায় {0} বার আছে। কোথাও আর ব্যবহার করবেন না; যেখানে ব্যবহার করেছেন, সেখানে বদলে ফেলুন।</sys:String>
+    <sys:String x:Key="Pwned_NotFound">জানা ফাঁসের তালিকায় পাওয়া যায়নি। তবু একই পাসওয়ার্ড একাধিক জায়গায় ব্যবহার করবেন না।</sys:String>
+    <sys:String x:Key="Pwned_Unreachable">Have I Been Pwned-এ পৌঁছানো গেল না (ইন্টারনেট?), তাই যাচাই হয়নি।</sys:String>
+    <sys:String x:Key="Pwned_EmailLink">আপনার ইমেইল ফাঁস হয়েছে কিনা: haveibeenpwned.com খুলুন</sys:String>
 </ResourceDictionary>

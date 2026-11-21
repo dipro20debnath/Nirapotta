@@ -37,10 +37,11 @@
 
 **Android (০.১):** কিছুই বাইরে পাঠায় না; অ্যাপের ইন্টারনেট পারমিশনই নেই। লিংক যাচাই আর QR পড়া (দিন ১৭–১৮) ফোনেই হয়। QR-এর জন্য ক্যামেরা পারমিশন লাগে না: আপনি গ্যালারি থেকে ছবি বেছে দেন, বা ফোনের নিজের ক্যামেরা অ্যাপ ছবি তোলে। তোলা ছবি পড়ার সাথে সাথে মুছে ফেলা হয়।
 
-**Windows (০.১):** আপনার কোনো তথ্য পাঠায় না। শুধু একটা কাজে ইন্টারনেটে যায়:
+**Windows (০.১):** আপনার কোনো তথ্য পাঠায় না। শুধু এই কাজগুলোতে ইন্টারনেটে যায়:
 
 | কাজ | কী পাঠানো হয় | কার কাছে | যা পাঠানো হয় না |
 |---|---|---|---|
+| পাসওয়ার্ড ফাঁস যাচাই (দিন ২২, আপনি চাপলে) | পাসওয়ার্ডের SHA-1 হ্যাশের প্রথম ৫টি অক্ষর (k-anonymity, padding সহ) | Have I Been Pwned (Cloudflare-এর মাধ্যমে; আপনার IP ঠিকানা দেখতে পায়) | পাসওয়ার্ড, পুরো হ্যাশ, ইমেইল; পাসওয়ার্ড কোথাও রাখা হয় না |
 | থ্রেট ফিড ডাউনলোড (১২ ঘণ্টায় একবার, ফিড চালু থাকলে) | কিছু না; শুধু একটা সাইন করা ফাইলের সাধারণ HTTPS ডাউনলোড | GitHub (যেকোনো ডাউনলোডের মতো আপনার IP ঠিকানা দেখতে পায়) | অ্যাপ বা প্রোগ্রামের তালিকা, হ্যাশ, ফলাফল, লগ |
 
 **র‍্যানসমওয়্যার আগাম সতর্কতা (Windows, দিন ১৯, আপনি চালু করলে):** অ্যাপ আপনার Documents, Pictures আর Desktop-এ ৬টি ছোট লুকানো ফাঁদ-ফাইল লেখে, যাতে শুধু একটা ব্যাখ্যা থাকে। সার্ভিস শুধু ওই ফাইলগুলোর ঠিকানা মনে রাখে আর সেগুলো পাহারা দেয়; আপনার অন্য কোনো ফাইল পড়ে না, কিছু পাঠায় না। বন্ধ করলে ফাঁদগুলো মুছে যায়।
@@ -52,13 +53,12 @@
 | ফিচার (পরিকল্পিত) | কী পাঠানো হবে | কার কাছে | যা পাঠানো হবে না |
 |---|---|---|---|
 | লিংক যাচাইয়ের অনলাইন অংশ (ঐচ্ছিক, পরে) | লিংকের হ্যাশের প্রথম কয়েকটি বাইট, পুরো লিংক নয় | Google Safe Browsing | পুরো লিংক, আপনি কে |
-| পাসওয়ার্ড ফাঁস যাচাই (দিন ২২) | পাসওয়ার্ডের SHA-1 হ্যাশের প্রথম ৫টি অক্ষর (k-anonymity) | Have I Been Pwned | পাসওয়ার্ড, পুরো হ্যাশ, ইমেইল |
 
 আমরা কোনো বিজ্ঞাপন SDK, অ্যানালিটিক্স, ক্র্যাশ রিপোর্টিং বা ট্র্যাকার ব্যবহার করি না।
 
 ## ৪. যা আমরা কখনো পড়ি না
 
-আপনার মেসেজ, কল লগ, কন্টাক্ট, ছবি, ফাইল, ব্রাউজারের ইতিহাস, পাসওয়ার্ড, PIN বা কীবোর্ডে যা টাইপ করেন। অ্যাপ নিজে Accessibility, SMS বা ডিভাইস অ্যাডমিন পারমিশন চায় না।
+আপনার মেসেজ, কল লগ, কন্টাক্ট, ছবি, ফাইল, ব্রাউজারের ইতিহাস, পাসওয়ার্ড, PIN বা কীবোর্ডে যা টাইপ করেন। ব্যতিক্রম শুধু আপনি নিজে যা দেন: যাচাইয়ের জন্য পেস্ট করা লিংক বা মেসেজ, বেছে দেওয়া QR-এর ছবি, আর Windows-এর পাসওয়ার্ড যাচাইয়ে লেখা পাসওয়ার্ড। এগুলো সাথে সাথে যাচাই হয়, কোথাও রাখা হয় না। অ্যাপ নিজে Accessibility, SMS বা ডিভাইস অ্যাডমিন পারমিশন চায় না।
 
 ## ৫. কতদিন রাখা হয়
 
@@ -82,4 +82,4 @@
 
 ## English summary
 
-Nirapotta checks your device's security settings and installed apps **on the device**. The Android app (0.1) sends nothing off the device: it has no internet permission. The Windows app sends none of your data; when the threat feed is on it downloads a signed file from GitHub every 12 hours (GitHub sees your IP address, as with any download). Both keep a tamper-evident event log on the device, which you can export yourself. The Windows link checker works entirely on the computer: pasted links are not sent, opened or stored. The optional ransomware early warning writes six small decoy files to your Documents, Pictures and Desktop and watches only those; turning it off deletes them. Planned online features send only the minimum: a signed threat-feed download from GitHub, hash prefixes to Google Safe Browsing for an optional online link check, and the first 5 characters of a SHA-1 hash to Have I Been Pwned for password checks. No ads, analytics, crash reporting or trackers. We never read messages, calls, contacts, photos, files, browsing history, passwords or keystrokes. Data stays on the device until you uninstall. Contact: **[to be added before publishing]**.
+Nirapotta checks your device's security settings and installed apps **on the device**. The Android app (0.1) sends nothing off the device: it has no internet permission. The Windows app sends none of your data; when the threat feed is on it downloads a signed file from GitHub every 12 hours (GitHub sees your IP address, as with any download). Both keep a tamper-evident event log on the device, which you can export yourself. The Windows link checker works entirely on the computer: pasted links are not sent, opened or stored. The optional ransomware early warning writes six small decoy files to your Documents, Pictures and Desktop and watches only those; turning it off deletes them. When you check a password in the Windows app, only the first 5 characters of its SHA-1 hash go to Have I Been Pwned; the password itself is never sent or kept. Planned: hash prefixes to Google Safe Browsing for an optional online link check. No ads, analytics, crash reporting or trackers. We never read messages, calls, contacts, photos, files, browsing history, passwords or keystrokes, except what you hand over yourself to be checked (a pasted link or message, a QR picture, a password typed into the password check), which is checked at once and not kept. Data stays on the device until you uninstall. Contact: **[to be added before publishing]**.

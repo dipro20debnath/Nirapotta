@@ -240,4 +240,13 @@
     <sys:String x:Key="Fix_Partly">Some settings could not be changed; the checks below show which. You can change them by hand in Windows Security.</sys:String>
     <sys:String x:Key="Fix_Cancelled">Nothing was changed: permission was not given.</sys:String>
     <sys:String x:Key="Fix_Missing">The part of Nirapotta that makes the changes was not found. Please reinstall Nirapotta.</sys:String>
+
+    <!-- Day 22: Pwned Passwords (Nirapotta.Core.Passwords). -->
+    <sys:String x:Key="Pwned_Header">Has a password leaked?</sys:String>
+    <sys:String x:Key="Pwned_Explain">Type a password to see whether it is in a known data breach (Have I Been Pwned). The password is not sent or kept: only the first 5 characters of its hash leave this computer, and the matching is done here.</sys:String>
+    <sys:String x:Key="Pwned_Check">Check password</sys:String>
+    <sys:String x:Key="Pwned_Found">This password appears {0} times in leaked lists. Do not use it anywhere; change it wherever you used it.</sys:String>
+    <sys:String x:Key="Pwned_NotFound">Not found in known breaches. Still, do not use the same password in more than one place.</sys:String>
+    <sys:String x:Key="Pwned_Unreachable">Could not reach Have I Been Pwned (internet?), so nothing was checked.</sys:String>
+    <sys:String x:Key="Pwned_EmailLink">Has your e-mail leaked? Open haveibeenpwned.com</sys:String>
 </ResourceDictionary>
