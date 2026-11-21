@@ -17,7 +17,7 @@ CAPABILITIES = {"Accessibility", "DeviceAdmin", "NotificationListener", "Overlay
 LOCATIONS = {"RunKey", "StartupFolder", "ScheduledTask", "Service", "Process"}
 SIGNATURES = {"Unknown", "Valid", "NotSigned", "Invalid", "Untrusted"}
 FOLDERS = {"temp", "downloads", "userprofile", "programdata", "programfiles", "windows"}
-CHECKS = {"antivirus", "defender", "firewall", "windows-version", "windows-update", "bitlocker", "uac", "secure-boot"}
+CHECKS = {"antivirus", "defender", "firewall", "windows-version", "windows-update", "bitlocker", "uac", "secure-boot", "controlled-folders"}
 STATUSES = {"Pass", "Warning", "Fail", "NotApplicable", "Unknown"}
 
 
