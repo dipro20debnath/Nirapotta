@@ -141,13 +141,16 @@ def demo(d: e2e.Device, lang: str) -> Path:
         time.sleep(3)
         scroll_to(d, SIGNER)
         time.sleep(4)
-        # Back the way a person would: the top button says where it goes ("Installed apps",
-        # then "Home"); on the home screen there is none.
-        for _ in range(3):
+        # Back to the home screen with Android's Back key (the app list handles it); only while an
+        # app-list screen is showing (its top button reads "Installed apps" or "Home"), so Back
+        # never leaves the app.
+        for _ in range(4):
             back = e2e.find(d.nodes(), TOP_BACK)
             if not back:
                 break
-            tap_node(d, back, pause=1.5)
+            print(f"back from the screen whose top button says {back.text!r}")
+            d.shell("input", "keyevent", "KEYCODE_BACK")
+            time.sleep(2)
         tap_node(d, scroll_either(d, LINK_BUTTON), pause=2)
         d.tap(LINK_FIELD)
         d.shell("input", "text", SCAM_LINK)
