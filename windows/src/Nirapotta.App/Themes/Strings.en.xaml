@@ -257,4 +257,11 @@
     <!-- Day 22: simple mode switch on the main window. -->
     <sys:String x:Key="Simple_Mode">Simple mode</sys:String>
     <sys:String x:Key="Simple_Mode_Body">Larger text, and only what needs attention: checks that are fine and technical parts are hidden.</sys:String>
+    <!-- Day 23: names Narrator reads for the title bar buttons and the lists of cards. -->
+    <sys:String x:Key="A11y_Minimize">Minimize</sys:String>
+    <sys:String x:Key="A11y_Maximize">Maximize</sys:String>
+    <sys:String x:Key="A11y_Close">Close</sys:String>
+    <sys:String x:Key="A11y_LinkFindings">What was found in the link</sys:String>
+    <sys:String x:Key="A11y_StartupFindings">Startup programs to look at</sys:String>
+    <sys:String x:Key="A11y_Checks">Windows security checks</sys:String>
 </ResourceDictionary>

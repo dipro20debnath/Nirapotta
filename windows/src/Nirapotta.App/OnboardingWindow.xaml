@@ -18,7 +18,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}" />
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource AppTitle}">
             <Grid Margin="32,8,32,16" MaxWidth="440">
 
                 <!-- Step 1: welcome -->

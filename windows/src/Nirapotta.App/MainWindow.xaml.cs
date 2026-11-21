@@ -15,6 +15,7 @@ public partial class MainWindow : FluentWindow
     public MainWindow()
     {
         InitializeComponent();
+        Loaded += (_, _) => WindowA11y.NameTitleBarButtons(this);
         SystemThemeWatcher.Watch(this);
         var mayScan = App.Current.Settings.MayScan;
         NoConsentPanel.Visibility = mayScan ? Visibility.Collapsed : Visibility.Visible;

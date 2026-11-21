@@ -102,6 +102,7 @@ try {
     $headingProperty = [System.Windows.Automation.AutomationProperty]::LookupById(30173)
     $named = @('Button', 'CheckBox', 'RadioButton', 'Edit', 'Hyperlink', 'ComboBox', 'ListItem', 'MenuItem', 'Slider', 'TabItem')
     $rows = New-Object System.Collections.Generic.List[string]
+    $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
     $headings = 0
     foreach ($e in $elements) {
         $c = $e.Current
@@ -112,17 +113,26 @@ try {
         if ($isHeading) { $headings++ }
         $rows.Add((@($type, $c.Name, $c.IsKeyboardFocusable, $c.IsOffscreen, $(if ($isHeading) { "heading $level" } else { '' })) -join "`t"))
         if ($c.IsOffscreen -or -not $c.IsEnabled) { continue }
+        $parent = $walker.GetParent($e)
+        $parentType = ''
+        if ($parent) { $parentType = $parent.Current.ControlType.ProgrammaticName -replace '^ControlType\.', '' }
+        # A scrollbar's own page areas: not reachable by keyboard, and Narrator scrolls the pane
+        # itself (scroll pattern), so they need no name of their own.
+        if ($parentType -eq 'ScrollBar' -and -not $c.IsKeyboardFocusable) { continue }
         $interactive = $c.IsKeyboardFocusable -or ($named -contains $type)
         if ($interactive -and [string]::IsNullOrWhiteSpace($c.Name)) {
             $failures.Add("no name: $type (AutomationId '$($c.AutomationId)', class $($c.ClassName))")
         }
         # Only signs or punctuation, no letter or digit in any script.
         if (-not [string]::IsNullOrWhiteSpace($c.Name) -and $c.Name -notmatch '[\p{L}\p{N}]') {
-            $failures.Add("name is only a sign: '$($c.Name)' ($type)")
+            $codes = ($c.Name.ToCharArray() | ForEach-Object { 'U+{0:X4}' -f [int]$_ }) -join ' '
+            $failures.Add("name is only a sign: $codes ($type, class $($c.ClassName), in $parentType '$($parent.Current.Name)' $($parent.Current.AutomationId))")
         }
     }
     if ($headings -eq 0) { $failures.Add('no headings') }
     [System.IO.File]::WriteAllLines((Join-Path $Out "$tag-elements.tsv"), $rows, (New-Object System.Text.UTF8Encoding $true))
+    # Also in the log: control type, name (non-ASCII as code points), focusable, off screen, heading.
+    foreach ($row in $rows) { Write-Host ("  " + [regex]::Replace($row, '[^\x20-\x7E\t]', { param($m) 'U+{0:X4}' -f [int][char]$m.Value })) }
     Write-Host "$tag`: $($elements.Count) elements in Narrator's view, $headings headings"
 
     # Screenshot of the window, and the colour check.

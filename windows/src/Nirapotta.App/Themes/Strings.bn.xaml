@@ -257,4 +257,11 @@
     <!-- Day 22: simple mode switch on the main window. -->
     <sys:String x:Key="Simple_Mode">সহজ মোড</sys:String>
     <sys:String x:Key="Simple_Mode_Body">বড় লেখা, আর শুধু যা দেখা দরকার: ঠিক থাকা চেক আর প্রযুক্তিগত অংশ লুকানো থাকে।</sys:String>
+    <!-- Day 23: names Narrator reads for the title bar buttons and the lists of cards. -->
+    <sys:String x:Key="A11y_Minimize">ছোট করুন</sys:String>
+    <sys:String x:Key="A11y_Maximize">বড় করুন</sys:String>
+    <sys:String x:Key="A11y_Close">বন্ধ করুন</sys:String>
+    <sys:String x:Key="A11y_LinkFindings">লিংকে যা পাওয়া গেছে</sys:String>
+    <sys:String x:Key="A11y_StartupFindings">যে স্টার্টআপ প্রোগ্রাম দেখে নেওয়া দরকার</sys:String>
+    <sys:String x:Key="A11y_Checks">Windows-এর নিরাপত্তা চেক</sys:String>
 </ResourceDictionary>

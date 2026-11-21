@@ -14,6 +14,7 @@ public partial class OnboardingWindow : FluentWindow
     public OnboardingWindow(int startStep = 0)
     {
         InitializeComponent();
+        Loaded += (_, _) => WindowA11y.NameTitleBarButtons(this);
         SystemThemeWatcher.Watch(this);
         _draft = App.Current.Settings;
         LangBangla.IsChecked = _draft.Language != UserSettings.English;

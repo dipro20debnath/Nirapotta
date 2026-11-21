@@ -40,7 +40,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}" />
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Home_Title}">
             <StackPanel Margin="32,16,32,32" MaxWidth="440">
                 <!-- Day 23: headings, so Narrator users can jump between sections (H in scan mode). -->
                 <TextBlock Text="{DynamicResource Home_Title}" FontSize="24" FontWeight="SemiBold"
@@ -99,7 +99,7 @@
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Fix_Header}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
                         <TextBlock Text="{DynamicResource Fix_Intro}" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
-                        <ItemsControl x:Name="FixList" Margin="0,8,0,0">
+                        <ItemsControl x:Name="FixList" Margin="0,8,0,0" Focusable="False" AutomationProperties.Name="{DynamicResource Fix_Header}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <DockPanel Margin="0,2">
@@ -119,7 +119,8 @@
                 <TextBlock x:Name="AlertsHeader" Text="{DynamicResource Alerts_Header}" Margin="0,16,0,8" FontWeight="SemiBold" Visibility="Collapsed"
                            AutomationProperties.HeadingLevel="Level2" />
                 <TextBlock x:Name="AlertsNone" Text="{DynamicResource Alerts_None}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
-                <ItemsControl x:Name="Alerts" ItemTemplate="{StaticResource CardTemplate}" />
+                <ItemsControl x:Name="Alerts" ItemTemplate="{StaticResource CardTemplate}" Focusable="False"
+                              AutomationProperties.Name="{DynamicResource Alerts_Header}" />
 
                 <!-- Day 17: paste a link from an SMS or chat; the service judges it without opening it. -->
                 <TextBlock Text="{DynamicResource Link_Header}" Margin="0,16,0,8" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
@@ -134,7 +135,8 @@
                                    Foreground="{DynamicResource TextMutedBrush}" />
                     </StackPanel>
                 </ui:Card>
-                <ItemsControl x:Name="LinkFindings" Margin="0,8,0,0" ItemTemplate="{StaticResource CardTemplate}" />
+                <ItemsControl x:Name="LinkFindings" Margin="0,8,0,0" ItemTemplate="{StaticResource CardTemplate}" Focusable="False"
+                              AutomationProperties.Name="{DynamicResource A11y_LinkFindings}" />
                 <TextBlock x:Name="LinkAdvice" Text="{DynamicResource Link_Advice}" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"
                            Foreground="{DynamicResource TextMutedBrush}" />
 
@@ -166,10 +168,12 @@
                 <!-- Startup audit findings first (what to remove), then the eight system checks. -->
                 <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
                            AutomationProperties.HeadingLevel="Level2" />
-                <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" />
+                <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" Focusable="False"
+                              AutomationProperties.Name="{DynamicResource A11y_StartupFindings}" />
 
                 <!-- Results: icon + status word + colour, then what happened and what to do. -->
-                <ItemsControl x:Name="Results" Margin="0,16,0,0" ItemTemplate="{StaticResource CardTemplate}" />
+                <ItemsControl x:Name="Results" Margin="0,16,0,0" ItemTemplate="{StaticResource CardTemplate}" Focusable="False"
+                              AutomationProperties.Name="{DynamicResource A11y_Checks}" />
 
                 <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Text="{DynamicResource Home_ServiceChecking}" />
