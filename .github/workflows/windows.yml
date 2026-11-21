@@ -486,7 +486,7 @@ jobs:
           Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
           $out = Join-Path $env:RUNNER_TEMP 'signed'
           try {
-            powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-signtest.${{ github.run_number }}" -Setup -SignThumbprint $cert.Thumbprint -OutputRoot $out
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-signtest.${{ github.run_number }}" -Setup -SignThumbprint $cert.Thumbprint -OutputRoot $out
             if ($LASTEXITCODE -ne 0) { throw "Signed build failed with $LASTEXITCODE" }
             $folder = Join-Path $out 'dist\Nirapotta'
             $wrong = @(Get-Content (Join-Path $folder 'SHA256SUMS.txt') | Where-Object {
