@@ -27,5 +27,21 @@ class DumpTest(unittest.TestCase):
         self.assertIsNone(e2e.find([e2e.Node("Next, open the app", "", (0, 0, 1, 1))], e2e.NEXT))
 
 
+class BatteryParseTest(unittest.TestCase):
+    def test_durations(self):
+        self.assertEqual(1234, e2e.duration_ms("1s 234ms"))
+        self.assertEqual(123000, e2e.duration_ms("2m 3s"))
+        self.assertEqual(56, e2e.duration_ms("56ms"))
+
+    def test_cpu_line(self):
+        stats = "  u0a190:\n    Total cpu time: u=1s 20ms s=310ms \n    Job io.github...: 4s realtime (5 times)"
+        self.assertEqual(1330, e2e.cpu_ms(stats))
+        self.assertIsNone(e2e.cpu_ms("nothing here"))
+
+    def test_job_id(self):
+        dump = "  JOB #u0a190/7: 1a2b3c io.github.dipro20debnath.nirapotta/androidx.work.impl.background.systemjob.SystemJobService"
+        self.assertEqual(["7"], e2e.JOB_LINE.findall(dump))
+
+
 if __name__ == "__main__":
     unittest.main()

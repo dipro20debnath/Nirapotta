@@ -6,7 +6,8 @@ onboarding, gives consent, scans, and requires that the dummy is flagged as a po
 fake. With --risky (Day 24), it also installs the dummy "Screen helper (Nirapotta test)",
 turns its do-nothing accessibility service on as a user would in Settings, and requires
 the scan to call it an app from outside Play that controls the screen (rule AND-004).
-Fails if the app crashes. Works with the release (R8) build, which is the point: R8
+Then (Day 25) forces the 15-minute background check five times and reads its CPU cost from
+Android's battery statistics. Fails if the app crashes. Works with the release (R8) build, which is the point: R8
 problems only show when the app runs. Used by .github/workflows/android.yml.
 
   android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-fakemfs-debug.apk \
@@ -156,6 +157,48 @@ class Device:
         return "\n".join(line for line in log.splitlines() if PACKAGE in line or "FATAL" in line)
 
 
+# "Total cpu time: u=1s 234ms s=56ms" in dumpsys batterystats; times may carry h/m/s/ms parts.
+CPU_LINE = re.compile(r"Total cpu time: u=(?P<u>[0-9hms ]+?) s=(?P<s>[0-9hms ]+?)(?:\s|$)")
+JOB_LINE = re.compile(r"JOB #u\d+a\d+/(\d+): \S+ " + re.escape(PACKAGE) + r"/androidx\.work\.impl\.background\.systemjob\.SystemJobService")
+
+
+def duration_ms(text: str) -> int:
+    """'1s 234ms' -> 1234; '2m 3s' -> 123000."""
+    total = 0
+    for value, unit in re.findall(r"(\d+)(ms|h|m|s)", text):
+        total += int(value) * {"ms": 1, "s": 1000, "m": 60_000, "h": 3_600_000}[unit]
+    return total
+
+
+def cpu_ms(batterystats: str) -> int | None:
+    m = CPU_LINE.search(batterystats)
+    return duration_ms(m.group("u")) + duration_ms(m.group("s")) if m else None
+
+
+def background_cost(d: "Device", runs: int = 5) -> dict | None:
+    """Day 25: Android's own accounting of what the 15-minute new-app check costs. Forces the
+    WorkManager job a few times after resetting battery statistics and reads the app's CPU time.
+    The emulator's CPU is faster than a phone's: read it as an order of magnitude."""
+    jobs = JOB_LINE.findall(d.shell("dumpsys", "jobscheduler", check=False))
+    if not jobs:
+        print("background check: no WorkManager job found; not measured")
+        return None
+    job = jobs[0]
+    d.shell("am", "force-stop", PACKAGE)
+    d.shell("dumpsys", "batterystats", "--reset", check=False)
+    for _ in range(runs):
+        d.shell("cmd", "jobscheduler", "run", "-f", PACKAGE, job, check=False)
+        time.sleep(6)
+    stats = d.shell("dumpsys", "batterystats", PACKAGE, check=False)
+    total = cpu_ms(stats)
+    if total is None:
+        print("background check: no CPU line in batterystats; not measured")
+        return None
+    result = {"runs": runs, "cpu_ms_total": total, "cpu_ms_per_run": round(total / runs)}
+    print(f"background check: {runs} forced runs, app CPU {total} ms in total, about {result['cpu_ms_per_run']} ms each")
+    return result
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--app", required=True)
@@ -201,7 +244,17 @@ def main(argv: list[str] | None = None) -> int:
     if crashes or not d.alive():
         print(crashes or "the app is no longer running", file=sys.stderr)
         return 1
-    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged" if a.risky else "") + ", log intact, no crash")
+    # After the crash check: measuring stops the app first (am force-stop).
+    cost = background_cost(d)
+    # Generous: the check normally finds no new app and only reads install dates.
+    if cost and cost["cpu_ms_per_run"] > 2000:
+        print(f"background check too costly: {cost}", file=sys.stderr)
+        return 1
+    crashes = d.crashes()
+    if crashes:
+        print("crashed during the background check:\n" + crashes, file=sys.stderr)
+        return 1
+    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged" if a.risky else "") + ", log intact, background check measured, no crash")
     return 0
 
 
