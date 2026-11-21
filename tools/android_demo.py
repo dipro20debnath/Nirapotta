@@ -19,6 +19,7 @@ started by hand).
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 import time
@@ -103,6 +104,17 @@ def scroll_either(d: e2e.Device, pattern: str) -> e2e.Node:
         return scroll_to(d, pattern, down=False, swipes=14)
 
 
+def top_back(d: e2e.Device, nodes: list[e2e.Node] | None = None) -> e2e.Node | None:
+    """The app's own back button at the top of an app-list screen, by its visible text only:
+    the Pixel 6 profile's navigation bar has a Home button whose description is "Home" too
+    (run 54 took it for ours and pressed Back on the home screen)."""
+    rx = re.compile(TOP_BACK)
+    for n in (d.nodes() if nodes is None else nodes):
+        if n.text and rx.search(n.text) and n.center[1] < d.height * 0.25:
+            return n
+    return None
+
+
 def tap_node(d: e2e.Device, node: e2e.Node, pause: float = 2.0) -> None:
     print(f"tap  {node.text or node.desc!r}")
     d.shell("input", "tap", *map(str, node.center))
@@ -179,7 +191,7 @@ def demo(d: e2e.Device, lang: str) -> Path:
         # app-list screen is showing (its top button reads "Installed apps" or "Home"), so Back
         # never leaves the app.
         for _ in range(4):
-            back = e2e.find(d.nodes(), TOP_BACK)
+            back = top_back(d)
             if not back:
                 break
             print(f"back from the screen whose top button says {back.text!r}")
@@ -189,7 +201,7 @@ def demo(d: e2e.Device, lang: str) -> Path:
             deadline = time.time() + 12
             while time.time() < deadline:
                 time.sleep(1)
-                now = e2e.find(d.nodes(), TOP_BACK)
+                now = top_back(d)
                 if not now or now.text != back.text:
                     break
         print("now on screen:", [n.text for n in d.nodes() if n.text][:8])
