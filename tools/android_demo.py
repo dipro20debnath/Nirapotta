@@ -208,7 +208,14 @@ def main(argv: list[str] | None = None) -> int:
     a = p.parse_args(argv)
 
     d = e2e.Device(a.out)
-    print(f"screen {d.width}x{d.height}")
+    # Draw a 720 x 1600 screen at 280 dpi: the same layout as the Pixel 6 (411 dp wide), with
+    # 44% of the pixels for the software renderer. In run 50, the full 1080 x 2400 under
+    # recording kept Android's own system process from responding.
+    d.shell("wm", "size", "720x1600")
+    d.shell("wm", "density", "280")
+    d.width, d.height = 720, 1600
+    time.sleep(3)
+    print(f"screen {d.width}x{d.height} (wm size override)")
     print(d.run("install", "-r", "-g", a.app).strip())
     print(d.run("install", "-r", a.fixture).strip())
     if a.risky:
