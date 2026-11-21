@@ -10,7 +10,7 @@
     <sys:String x:Key="Home_NoConsent">Scanning is off because you did not give consent.</sys:String>
     <sys:String x:Key="Home_ReviewConsent">Review consent</sys:String>
     <sys:String x:Key="Home_ServiceChecking">Checking the monitoring service…</sys:String>
-    <sys:String x:Key="Home_ServiceDown">The monitoring service is not running. Run Install.cmd again or restart the computer.</sys:String>
+    <sys:String x:Key="Home_ServiceDown">The monitoring service is not running. Restart the computer; if it still does not run, install Nirapotta again (the setup program, or Install.cmd if you used the zip).</sys:String>
     <sys:String x:Key="Home_ServiceUp">Monitoring service running · version {0} · {1} events recorded</sys:String>
     <sys:String x:Key="Home_NotAntivirus">Everything is checked on this computer. Nirapotta is not an antivirus; it works alongside Windows Defender.</sys:String>
     <sys:String x:Key="Onb_Welcome_Title">Welcome to Nirapotta</sys:String>

@@ -10,7 +10,7 @@
     <sys:String x:Key="Home_NoConsent">আপনি সম্মতি দেননি, তাই স্ক্যান বন্ধ আছে।</sys:String>
     <sys:String x:Key="Home_ReviewConsent">সম্মতির পাতা আবার দেখুন</sys:String>
     <sys:String x:Key="Home_ServiceChecking">পর্যবেক্ষণ সার্ভিসের অবস্থা দেখা হচ্ছে…</sys:String>
-    <sys:String x:Key="Home_ServiceDown">পর্যবেক্ষণ সার্ভিস চলছে না। Install.cmd আবার চালান বা কম্পিউটার রিস্টার্ট দিন।</sys:String>
+    <sys:String x:Key="Home_ServiceDown">পর্যবেক্ষণ সার্ভিস চলছে না। কম্পিউটার রিস্টার্ট দিন; তাতেও না চললে নিরাপত্তা আবার ইনস্টল করুন (setup প্রোগ্রাম, বা zip থেকে হলে Install.cmd)।</sys:String>
     <sys:String x:Key="Home_ServiceUp">পর্যবেক্ষণ সার্ভিস চলছে · সংস্করণ {0} · {1}টি ইভেন্ট রেকর্ড হয়েছে</sys:String>
     <sys:String x:Key="Home_NotAntivirus">সব যাচাই এই কম্পিউটারেই হয়। Nirapotta অ্যান্টিভাইরাস নয়; এটি Windows Defender-এর পাশে কাজ করে।</sys:String>
     <sys:String x:Key="Onb_Welcome_Title">নিরাপত্তায় স্বাগতম</sys:String>
