@@ -202,4 +202,7 @@
     <string name="qr_sms_title">Text message</string>
     <string name="qr_sms">This QR prepares an SMS to %1$s: “%2$s”. Short numbers can charge money for an SMS; check before sending.</string>
     <string name="qr_text_title">Text in the QR</string>
+
+    <!-- Day 20: opens the Settings screen for a weak phone setting (ui/DeviceFix.kt). -->
+    <string name="score_fix">Fix this in Settings (then scan again)</string>
 </resources>

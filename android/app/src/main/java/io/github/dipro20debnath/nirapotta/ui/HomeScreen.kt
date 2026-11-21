@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -144,7 +145,13 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
-        for (f in a.findings.take(HOME_FINDINGS)) FindingCard(f) { f.app?.let { onOpenApp(it.packageName) } }
+        val context = LocalContext.current
+        for (f in a.findings.take(HOME_FINDINGS)) {
+            val flag = f.rule.match.device
+            FindingCard(f, onFix = if (f.app == null && DeviceFix.canFix(flag)) ({ DeviceFix.open(context, flag!!) }) else null) {
+                f.app?.let { onOpenApp(it.packageName) }
+            }
+        }
     }
     OutlinedButton(onClick = onOpenList, modifier = Modifier.fillMaxWidth()) {
         Text(pluralStringResource(R.plurals.score_open_list, done.apps.size, done.apps.size))
@@ -153,7 +160,7 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
 
 /** What happened → why it matters → what to do (docs/WIREFRAMES.md). */
 @Composable
-private fun FindingCard(f: Finding, onOpen: () -> Unit) {
+private fun FindingCard(f: Finding, onFix: (() -> Unit)? = null, onOpen: () -> Unit) {
     val lang = LocalConfiguration.current.locales[0].language
     val band = when (f.rule.level) {
         Severity.Critical -> ScoreBand.Critical
@@ -170,6 +177,8 @@ private fun FindingCard(f: Finding, onOpen: () -> Unit) {
                 Text(f.rule.why.get(lang), style = MaterialTheme.typography.bodyMedium)
                 Text(f.rule.fix.get(lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (f.app != null) TextButton(onClick = onOpen) { Text(stringResource(R.string.score_details)) }
+                // Day 20: straight to the Settings screen that fixes it; scan again afterwards.
+                if (onFix != null) TextButton(onClick = onFix) { Text(stringResource(R.string.score_fix)) }
             }
         }
     }

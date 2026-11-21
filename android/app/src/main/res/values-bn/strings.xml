@@ -202,4 +202,7 @@
     <string name="qr_sms_title">SMS</string>
     <string name="qr_sms">এই QR %1$s নম্বরে একটা SMS তৈরি করে: “%2$s”। ছোট নম্বরে SMS পাঠালে টাকা কাটতে পারে; পাঠানোর আগে দেখে নিন।</string>
     <string name="qr_text_title">QR-এর ভেতরের লেখা</string>
+
+    <!-- Day 20: opens the Settings screen for a weak phone setting (ui/DeviceFix.kt). -->
+    <string name="score_fix">সেটিংসে ঠিক করুন (তারপর আবার স্ক্যান করুন)</string>
 </resources>
