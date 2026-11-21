@@ -60,6 +60,12 @@ class BatteryParseTest(unittest.TestCase):
         self.assertEqual(1290, e2e.checkin_cpu_ms(checkin, "10192"))
         self.assertIsNone(e2e.checkin_cpu_ms(checkin, "10500"))
 
+    def test_proc_cpu_ticks(self):
+        # pid (comm) state ppid pgrp session tty tpgid flags minflt cminflt majflt cmajflt utime stime ...
+        stat = "4321 (io.github.dipro20debnath.nirapotta) S 300 300 0 0 -1 1077952832 9000 0 12 0 57 23 0 0 10 -10 30"
+        self.assertEqual(80, e2e.proc_cpu_ticks(stat))
+        self.assertIsNone(e2e.proc_cpu_ticks(""))
+
     def test_app_uid(self):
         self.assertEqual("10192", e2e.app_uid("package:io.github.dipro20debnath.nirapotta uid:10192\n"))
         self.assertIsNone(e2e.app_uid("package:other.app uid:10001"))

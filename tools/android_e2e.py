@@ -230,6 +230,16 @@ def checkin_cpu_ms(checkin: str, uid: str) -> int | None:
     return None
 
 
+def proc_cpu_ticks(stat: str) -> int | None:
+    """utime + stime (fields 14 and 15, clock ticks of 10 ms) from /proc/<pid>/stat. The
+    process name in brackets may hold spaces, so count from after the closing bracket."""
+    _, _, rest = stat.rpartition(")")
+    fields = rest.split()
+    if len(fields) < 13 or not fields[11].isdigit() or not fields[12].isdigit():
+        return None
+    return int(fields[11]) + int(fields[12])
+
+
 def app_uid(package_list: str) -> str | None:
     """'package:io.github... uid:10192' from 'cmd package list packages -U <package>'."""
     m = re.search(r"package:" + re.escape(PACKAGE) + r"\s+uid:(\d+)", package_list)
@@ -252,21 +262,35 @@ def background_cost(d: "Device", runs: int = 5) -> dict | None:
         print(f"background check: JobScheduler would not run job {namespace}:{job}; not measured")
         return None
     d.shell("am", "force-stop", PACKAGE)
+    # Battery statistics only count while on battery; the emulator says it is charging.
+    d.shell("dumpsys", "battery", "unplug", check=False)
     d.shell("dumpsys", "batterystats", "--reset", check=False)
-    for _ in range(runs):
+    d.shell(*run, check=False)  # starts the app's process; measured from here on
+    time.sleep(6)
+    pid = d.shell("pidof", PACKAGE, check=False).strip().split(" ")[0]
+    ticks_before = proc_cpu_ticks(d.shell("cat", f"/proc/{pid}/stat", check=False)) if pid else None
+    for _ in range(runs - 1):
         d.shell(*run, check=False)
         time.sleep(6)
+    same_pid = pid and d.shell("pidof", PACKAGE, check=False).strip().split(" ")[0] == pid
+    ticks_after = proc_cpu_ticks(d.shell("cat", f"/proc/{pid}/stat", check=False)) if same_pid else None
+    proc_ms = (ticks_after - ticks_before) * 10 if ticks_before is not None and ticks_after is not None else None
     uid = app_uid(d.shell("cmd", "package", "list", "packages", "-U", PACKAGE, check=False))
     checkin = d.shell("dumpsys", "batterystats", "--checkin", check=False)
-    total = checkin_cpu_ms(checkin, uid) if uid else None
-    if total is None:
-        total = cpu_ms(d.shell("dumpsys", "batterystats", PACKAGE, check=False))
-    if total is None:
-        ours = [line for line in checkin.splitlines() if uid and f",{uid}," in line][:10]
-        print(f"background check: no CPU figure for uid {uid}; not measured. Checkin lines for the uid:", *ours, sep="\n  ")
+    d.shell("dumpsys", "battery", "reset", check=False)
+    stats_ms = checkin_cpu_ms(checkin, uid) if uid else None
+    if stats_ms is None:
+        stats_ms = cpu_ms(d.shell("dumpsys", "batterystats", PACKAGE, check=False))
+    if stats_ms is not None:
+        result = {"runs": runs, "source": "batterystats", "cpu_ms_total": stats_ms, "cpu_ms_per_run": round(stats_ms / runs)}
+    elif proc_ms is not None:
+        # The process's own CPU counter, over the last runs - 1 runs (the first started the process).
+        result = {"runs": runs - 1, "source": "/proc", "cpu_ms_total": proc_ms, "cpu_ms_per_run": round(proc_ms / (runs - 1))}
+    else:
+        print(f"background check: no CPU figure (uid {uid}, pid {pid}, {len(checkin.splitlines())} checkin lines); not measured")
         return None
-    result = {"runs": runs, "cpu_ms_total": total, "cpu_ms_per_run": round(total / runs)}
-    print(f"background check: {runs} forced runs, app CPU {total} ms in total, about {result['cpu_ms_per_run']} ms each")
+    extra = f"; the process's own counter says {proc_ms} ms over {runs - 1} runs" if proc_ms is not None and result["source"] != "/proc" else ""
+    print(f"background check: {result['runs']} forced runs, app CPU {result['cpu_ms_total']} ms in total ({result['source']}), about {result['cpu_ms_per_run']} ms each{extra}")
     return result
 
 
