@@ -90,7 +90,17 @@ def scroll_to(d: e2e.Device, pattern: str, after: str | None = None, down: bool 
         if hit and d.height * 0.08 < hit.center[1] < d.height * 0.85:
             return hit
         swipe_page(d, down)
-    raise AssertionError(f"not found while scrolling: {pattern}")
+    visible = [n.text for n in d.nodes() if n.text]
+    raise AssertionError(f"not found while scrolling {'down' if down else 'up'}: {pattern}\nOn screen: {visible[:30]}")
+
+
+def scroll_either(d: e2e.Device, pattern: str) -> e2e.Node:
+    """Down first (where a finished scan puts the buttons, below the findings), then back up."""
+    try:
+        return scroll_to(d, pattern, down=True, swipes=10)
+    except AssertionError as first:
+        print(f"not below ({first}); looking above")
+        return scroll_to(d, pattern, down=False, swipes=14)
 
 
 def tap_node(d: e2e.Device, node: e2e.Node, pause: float = 2.0) -> None:
@@ -138,7 +148,7 @@ def demo(d: e2e.Device, lang: str) -> Path:
             if not back:
                 break
             tap_node(d, back, pause=1.5)
-        tap_node(d, scroll_to(d, LINK_BUTTON, down=False, swipes=12), pause=2)
+        tap_node(d, scroll_either(d, LINK_BUTTON), pause=2)
         d.tap(LINK_FIELD)
         d.shell("input", "text", SCAM_LINK)
         time.sleep(1.5)
