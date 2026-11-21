@@ -155,6 +155,24 @@ def tap_until(d: e2e.Device, pattern: str, then: str, timeout: float = 30, then_
     raise AssertionError("unreachable")
 
 
+def wait_for_scan(d: e2e.Device, limit: float = 240) -> e2e.Node:
+    """The scan is done when the findings appear. Look only every 8 s: each screen dump costs
+    the emulator CPU, and in runs 50 and 55 constant dumps kept a recorded scan from finishing."""
+    deadline = time.time() + limit
+    while time.time() < deadline:
+        time.sleep(8)
+        nodes = d.nodes()
+        wait = e2e.foreign_anr(nodes)
+        if wait is not None:
+            d.shell("input", "tap", *map(str, wait.center))
+            continue
+        hit = e2e.find(nodes, e2e.FAKE)
+        if hit:
+            return hit
+    visible = [n.text for n in d.nodes() if n.text]
+    raise AssertionError(f"the scan did not finish within {limit:.0f}s\nOn screen: {visible[:20]}")
+
+
 def keyboard_shown(d: e2e.Device) -> bool:
     return "mInputShown=true" in d.shell("dumpsys", "input_method", check=False)
 
@@ -174,8 +192,8 @@ def demo(d: e2e.Device, lang: str) -> Path:
         time.sleep(3.5)  # the consent page: what is checked and what is not
         tap_until(d, e2e.AGREE, e2e.HOME)
         time.sleep(2)
-        # The scan is done when the findings appear; on a tall screen the first is in view.
-        tap_until(d, e2e.SCAN, e2e.FAKE, then_timeout=120)
+        tap_node(d, steady(d, e2e.SCAN), pause=1.0)
+        wait_for_scan(d)
         time.sleep(1.5)
         fake = scroll_to(d, e2e.FAKE, swipes=12)
         print(f"found {fake.text!r}")
@@ -245,6 +263,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"screen {d.width}x{d.height} (wm size override)")
     print(d.run("install", "-r", "-g", a.app).strip())
     print(d.run("install", "-r", a.fixture).strip())
+    # Compiled ahead of time, as Android does on a phone over the first days (and Play's cloud
+    # profiles do at install); the emulator under recording is slow enough without the JIT.
+    print("compile:", d.shell("cmd", "package", "compile", "-m", "speed", "-f", e2e.PACKAGE, check=False).strip())
     if a.risky:
         print(d.run("install", "-r", a.risky).strip())
         d.shell("settings", "put", "secure", "enabled_accessibility_services", e2e.RISKY_SERVICE)
