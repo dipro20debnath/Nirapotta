@@ -49,7 +49,7 @@ public class StringTableTests
     {
         var s = Load(lang);
         foreach (var id in new[] { SecurityChecks.Antivirus, SecurityChecks.Defender, SecurityChecks.Firewall,
-                     SystemChecks.WindowsVersion, SystemChecks.WindowsUpdate, SystemChecks.BitLocker, SystemChecks.Uac, SystemChecks.SecureBoot, SecurityChecks.ControlledFolders })
+                     SystemChecks.WindowsVersion, SystemChecks.WindowsUpdate, SystemChecks.BitLocker, SystemChecks.Uac, SystemChecks.SecureBoot, SecurityChecks.ControlledFolders, SecurityChecks.DefenderExclusions })
         {
             Assert.Contains($"Check_{id}_Title", s.Keys);
             Assert.Contains($"Check_{id}_Unknown", s.Keys);

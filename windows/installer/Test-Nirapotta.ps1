@@ -29,6 +29,8 @@ param(
     [switch]$ExpectNoCanaryDeleted,
     # CI only (Day 24): Defender found the EICAR test file; require the malware alert built from its event 1116.
     [switch]$ExpectMalwareAlert,
+    # CI only (Day 26): a check's status, e.g. 'defender-exclusions=Fail' or 'defender-exclusions!=Fail'.
+    [string[]]$ExpectCheckStatus = @(),
     # Write the chained event log here (same format as the app's export) for tools/event_chain.py.
     # Windows PowerShell 5.1 only: PowerShell 7 turns timestamps into dates and the hashes no longer match.
     [string]$ExportTo
@@ -92,13 +94,20 @@ try {
     $response = Invoke-Nirapotta 'get-security-checks'
     $checks = @($response.checks)
     $a = $response.assessment
-    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 9 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} running programs, {4} findings" -f $checks.Count, $a.score, $a.autorunCount, $a.processCount, @($a.findings).Count)
+    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 10 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} running programs, {4} findings" -f $checks.Count, $a.score, $a.autorunCount, $a.processCount, @($a.findings).Count)
     foreach ($c in $checks) {
         $facts = ($c.facts.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
         Write-Host ("         {0,-10} {1,-13} {2}" -f $c.id, $c.status, $facts)
     }
     foreach ($f in @($a.findings)) {
         Write-Host ("         {0} {1,-8} {2} {3}" -f $f.ruleId, $f.severity, $f.checkId, $f.subject)
+    }
+    foreach ($expect in $ExpectCheckStatus) {
+        if ($expect -notmatch '^([\w-]+)(!?=)(\w+)$') { Report 'Expected check' $false "cannot read '$expect'"; continue }
+        $id = $Matches[1]; $not = $Matches[2] -eq '!='; $want = $Matches[3]
+        $got = @($checks | Where-Object { $_.id -eq $id } | ForEach-Object { $_.status })[0]
+        $ok = if ($not) { $got -and $got -ne $want } else { $got -eq $want }
+        Report "Check $id" $ok ("is {0}, expected {1}{2}" -f $got, $(if ($not) { 'not ' } else { '' }), $want)
     }
     if ($ExpectFindings) {
         $ids = @($a.findings | ForEach-Object { $_.ruleId })

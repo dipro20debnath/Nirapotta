@@ -47,6 +47,7 @@ internal static class CheckPresenter
             SecurityChecks.Defender when r.Status == CheckStatus.NotApplicable => [Fact("products") is { Length: > 0 } p ? p : S("Check_OtherAntivirus")],
             SecurityChecks.Defender => [Fact("signatureAgeDays") is { Length: > 0 } a ? a : "?"],
             SecurityChecks.Firewall => [Fact("disabledProfiles")],
+            SecurityChecks.DefenderExclusions => [Fact("items"), Fact("count")],
             SystemChecks.WindowsVersion => [Fact("version"), FormatDate(Fact("endDate"), culture)],
             SystemChecks.WindowsUpdate => [Fact("daysSince")],
             _ => [Fact("products")],

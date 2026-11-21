@@ -439,6 +439,22 @@
     "check": "controlled-folders",
     "status": "Warning"
    }
+  },
+  {
+   "id": "WIN-116",
+   "severity": "high",
+   "match": {
+    "check": "defender-exclusions",
+    "status": "Fail"
+   }
+  },
+  {
+   "id": "WIN-117",
+   "severity": "medium",
+   "match": {
+    "check": "defender-exclusions",
+    "status": "Warning"
+   }
   }
  ]
 }

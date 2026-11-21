@@ -227,6 +227,15 @@
     <sys:String x:Key="Check_controlled-folders_Warning_audit">Controlled folder access only records (audit mode); it does not block anything yet.</sys:String>
     <sys:String x:Key="Check_controlled-folders_NotApplicable">Another antivirus is active; Controlled folder access belongs to Microsoft Defender.</sys:String>
     <sys:String x:Key="Check_controlled-folders_Unknown">Could not read Controlled folder access.</sys:String>
+    <!-- Day 26: Defender's exclusions ({0} = what is excluded, {1} = how many exclusions in all). -->
+    <sys:String x:Key="Check_defender-exclusions_Title">What Defender does not scan</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Pass">Defender scans everything that matters ({1} specific exclusions).</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Fail_drive">Defender skips a whole drive: {0}. Anything on it, malware included, is never scanned. If you did not add this, remove it in Windows Security → Virus &amp; threat protection settings → Exclusions; malware adds exclusions like this to hide.</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Fail_extension">Defender skips a type of program: {0}. Any such file runs unscanned. Remove it in Windows Security → Virus &amp; threat protection settings → Exclusions.</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Fail_process">Defender does not look at what this program runs: {0}. Malware uses such programs to run hidden code. Remove it in Windows Security → Virus &amp; threat protection settings → Exclusions.</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Warning_broad-folder">Defender skips a folder that downloads and other programs write to: {0}. Exclude only the exact folder that needs it, in Windows Security → Virus &amp; threat protection settings → Exclusions.</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_NotApplicable">Another antivirus is active; these exclusions belong to Microsoft Defender.</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Unknown">Could not read Defender's exclusions.</sys:String>
     <sys:String x:Key="Fix_Header">Fix these settings</sys:String>
     <sys:String x:Key="Fix_Intro">Nirapotta can change these for you. Windows asks for administrator permission first; if you say no, nothing changes.</sys:String>
     <sys:String x:Key="Fix_firewall">Turn on Windows Firewall for every network (Domain, Private, Public).</sys:String>

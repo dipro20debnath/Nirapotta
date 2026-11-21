@@ -227,6 +227,15 @@
     <sys:String x:Key="Check_controlled-folders_Warning_audit">Controlled folder access শুধু লিখে রাখছে (audit mode), এখনো কিছু আটকাচ্ছে না।</sys:String>
     <sys:String x:Key="Check_controlled-folders_NotApplicable">অন্য একটি অ্যান্টিভাইরাস চালু আছে; Controlled folder access শুধু Microsoft Defender-এর।</sys:String>
     <sys:String x:Key="Check_controlled-folders_Unknown">Controlled folder access-এর অবস্থা পড়া যায়নি।</sys:String>
+    <!-- Day 26: Defender's exclusions ({0} = what is excluded, {1} = how many exclusions in all). -->
+    <sys:String x:Key="Check_defender-exclusions_Title">Defender যা স্ক্যান করে না</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Pass">দরকারি সব কিছু Defender স্ক্যান করে ({1}টি নির্দিষ্ট বাদ)।</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Fail_drive">Defender পুরো একটা ড্রাইভ বাদ রাখছে: {0}। সেখানে যা আছে, ম্যালওয়্যারসহ, কখনো স্ক্যান হয় না। আপনি নিজে না দিয়ে থাকলে Windows Security → Virus &amp; threat protection settings → Exclusions থেকে মুছে দিন; ম্যালওয়্যার লুকাতে এমন বাদ যোগ করে।</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Fail_extension">Defender এক ধরনের প্রোগ্রাম বাদ রাখছে: {0}। এমন যেকোনো ফাইল স্ক্যান ছাড়াই চলে। Windows Security → Virus &amp; threat protection settings → Exclusions থেকে মুছে দিন।</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Fail_process">এই প্রোগ্রাম যা চালায় Defender তা দেখে না: {0}। ম্যালওয়্যার এমন প্রোগ্রাম দিয়েই লুকানো কোড চালায়। Windows Security → Virus &amp; threat protection settings → Exclusions থেকে মুছে দিন।</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Warning_broad-folder">Defender এমন ফোল্ডার বাদ রাখছে যেখানে ডাউনলোড আর অন্য প্রোগ্রাম ফাইল রাখে: {0}। যে ফোল্ডারটার সত্যিই দরকার শুধু সেটাই বাদ দিন, Windows Security → Virus &amp; threat protection settings → Exclusions-এ।</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_NotApplicable">অন্য একটি অ্যান্টিভাইরাস চালু আছে; এই বাদ দেওয়ার তালিকা শুধু Microsoft Defender-এর।</sys:String>
+    <sys:String x:Key="Check_defender-exclusions_Unknown">Defender কী বাদ রাখছে তা পড়া যায়নি।</sys:String>
     <sys:String x:Key="Fix_Header">এই সেটিংগুলো ঠিক করুন</sys:String>
     <sys:String x:Key="Fix_Intro">নিরাপত্তা এগুলো আপনার হয়ে বদলে দিতে পারে। আগে Windows Administrator অনুমতি চাইবে; আপনি না বললে কিছুই বদলাবে না।</sys:String>
     <sys:String x:Key="Fix_firewall">সব নেটওয়ার্কে (Domain, Private, Public) Windows Firewall চালু করা।</sys:String>

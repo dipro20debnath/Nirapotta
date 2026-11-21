@@ -120,4 +120,98 @@ public class SecurityChecksTests
     [Fact]
     public void FirewallUnknownWithoutProfiles() =>
         Assert.Equal(CheckStatus.Unknown, SecurityChecks.EvaluateFirewall(null, null).Status);
+
+    // Day 26: Defender's exclusions. The CI runner image excludes C:\ and D:\ (seen in the EICAR test).
+    private static DefenderExclusionList Ex(string[]? paths = null, string[]? extensions = null, string[]? processes = null) =>
+        new(paths ?? [], extensions ?? [], processes ?? []);
+
+    [Fact]
+    public void WholeDrivesExcludedFail()
+    {
+        var r = SecurityChecks.EvaluateDefenderExclusions(Ex([@"C:\", @"D:\"]), null, [Defender]);
+        Assert.Equal(CheckStatus.Fail, r.Status);
+        Assert.Equal("drive", r.Facts["reason"]);
+        Assert.Equal(@"C:\, D:\", r.Facts["items"]);
+    }
+
+    [Theory]
+    [InlineData(@"C:")]
+    [InlineData(@"c:\*")]
+    [InlineData(@"E:/")]
+    [InlineData(@"*")]
+    public void WholeDriveSpellings(string path) => Assert.True(SecurityChecks.IsWholeDrive(path));
+
+    [Theory]
+    [InlineData(@"C:\Games\Steam")]
+    [InlineData(@"C:\Users\me\Downloads\tool")]
+    public void SpecificFoldersAreNotWholeDrives(string path) => Assert.False(SecurityChecks.IsWholeDrive(path));
+
+    [Theory]
+    [InlineData(".exe")]
+    [InlineData("*.ps1")]
+    [InlineData("DLL")]
+    public void ProgramTypesExcludedFail(string extension)
+    {
+        var r = SecurityChecks.EvaluateDefenderExclusions(Ex(extensions: [extension]), null, [Defender]);
+        Assert.Equal(CheckStatus.Fail, r.Status);
+        Assert.Equal("extension", r.Facts["reason"]);
+    }
+
+    [Theory]
+    [InlineData("powershell.exe")]
+    [InlineData(@"C:\Windows\System32\mshta.exe")]
+    [InlineData("RUNDLL32.EXE")]
+    public void ScriptHostsExcludedFail(string process)
+    {
+        var r = SecurityChecks.EvaluateDefenderExclusions(Ex(processes: [process]), null, [Defender]);
+        Assert.Equal(CheckStatus.Fail, r.Status);
+        Assert.Equal("process", r.Facts["reason"]);
+    }
+
+    [Theory]
+    [InlineData(@"%TEMP%")]
+    [InlineData(@"C:\Users\me\Downloads")]
+    [InlineData(@"C:\Users\me\AppData\")]
+    [InlineData(@"C:\Users")]
+    [InlineData(@"C:\ProgramData\*")]
+    public void BroadFoldersWarn(string path)
+    {
+        var r = SecurityChecks.EvaluateDefenderExclusions(Ex([path]), null, [Defender]);
+        Assert.Equal(CheckStatus.Warning, r.Status);
+        Assert.Equal("broad-folder", r.Facts["reason"]);
+    }
+
+    [Fact]
+    public void SpecificExclusionsPass()
+    {
+        var r = SecurityChecks.EvaluateDefenderExclusions(Ex([@"C:\Games\Steam", @"D:\code\build"], [".iso"], ["game.exe"]), null, [Defender]);
+        Assert.Equal(CheckStatus.Pass, r.Status);
+        Assert.Equal("4", r.Facts["count"]);
+    }
+
+    [Fact]
+    public void NoExclusionsPass() =>
+        Assert.Equal(CheckStatus.Pass, SecurityChecks.EvaluateDefenderExclusions(Ex(), null, [Defender]).Status);
+
+    [Fact]
+    public void ExclusionsUnreadableIsUnknown() =>
+        Assert.Equal(CheckStatus.Unknown, SecurityChecks.EvaluateDefenderExclusions(null, null, [Defender]).Status);
+
+    [Fact]
+    public void ExclusionsDoNotApplyWithAnotherAntivirus()
+    {
+        var other = new WscProduct("Other AV", DefenderOnCurrent);
+        Assert.Equal(CheckStatus.NotApplicable, SecurityChecks.EvaluateDefenderExclusions(Ex([@"C:\"]), null, [other]).Status);
+        var passive = new DefenderStatus(true, true, 0, true, "Passive Mode");
+        Assert.Equal(CheckStatus.NotApplicable, SecurityChecks.EvaluateDefenderExclusions(Ex([@"C:\"]), passive, [Defender]).Status);
+    }
+
+    [Fact]
+    public void TheWorstExclusionIsReported()
+    {
+        // A drive beats a broad folder; only three items are listed.
+        var r = SecurityChecks.EvaluateDefenderExclusions(Ex([@"%TEMP%", @"C:\", @"D:\", @"E:\", @"F:\"]), null, [Defender]);
+        Assert.Equal("drive", r.Facts["reason"]);
+        Assert.Equal(@"C:\, D:\, E:\, ...", r.Facts["items"]);
+    }
 }

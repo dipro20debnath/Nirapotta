@@ -44,6 +44,9 @@ public sealed record DefenderStatus(
     bool? TamperProtected,
     string? RunningMode);
 
+/// <summary>Defender's exclusion lists from MSFT_MpPreference: what it does not scan.</summary>
+public sealed record DefenderExclusionList(IReadOnlyList<string> Paths, IReadOnlyList<string> Extensions, IReadOnlyList<string> Processes);
+
 /// <summary>From MSFT_NetFirewallProfile: Domain, Private or Public.</summary>
 public sealed record FirewallProfile(string Name, bool Enabled);
 
@@ -59,6 +62,21 @@ public static class SecurityChecks
 
     /// <summary>Defender's Controlled folder access (ransomware protection for Documents, Pictures, Desktop...).</summary>
     public const string ControlledFolders = "controlled-folders";
+
+    /// <summary>Day 26: what Defender skips. Whole drives or program types excluded leave it blind (found in the EICAR test).</summary>
+    public const string DefenderExclusions = "defender-exclusions";
+
+    // Program and script types: excluding one lets any such file run unscanned.
+    private static readonly HashSet<string> ProgramExtensions = new(StringComparer.OrdinalIgnoreCase)
+        { "exe", "dll", "scr", "com", "msi", "ps1", "psm1", "bat", "cmd", "vbs", "vbe", "js", "jse", "wsf", "hta", "lnk", "jar" };
+
+    // Programs that run other code: excluding one lets whatever they run go unscanned.
+    private static readonly HashSet<string> ScriptHosts = new(StringComparer.OrdinalIgnoreCase)
+        { "powershell.exe", "pwsh.exe", "cmd.exe", "wscript.exe", "cscript.exe", "mshta.exe", "rundll32.exe", "regsvr32.exe", "msiexec.exe", "explorer.exe", "svchost.exe", "conhost.exe" };
+
+    // Broad folders that any program the user runs can write to (the folder itself, not one inside it).
+    private static readonly string[] BroadFolders =
+        [@"\temp", "%temp%", "%tmp%", @"\downloads", @"\appdata", "%appdata%", "%localappdata%", "%userprofile%", @"\users\public", @"\desktop", @"\programdata", @"\users"];
 
     /// <summary>Definitions older than this many days are a warning, and fail at <see cref="SignatureFailDays"/>.</summary>
     public const int SignatureWarnDays = 3;
@@ -157,6 +175,76 @@ public static class SecurityChecks
     /// changes only, 4 audit disk changes only. Off is Windows' default, so it is a warning, not a fail.
     /// Only Defender has it: with another antivirus active it does not apply.
     /// </summary>
+    /// <summary>
+    /// Fail: a whole drive, a program type (.exe, .ps1...) or a script host (powershell.exe...)
+    /// is excluded, so Defender is blind to it; malware adds such exclusions to hide. Warning: a broad
+    /// folder anyone's programs can write to (Temp, Downloads, AppData...). Pass: none, or only
+    /// specific folders (a game's, a developer's build folder). Not offered as a fix: an exclusion
+    /// may be one the user needs, so the text says where to look.
+    /// </summary>
+    public static CheckResult EvaluateDefenderExclusions(DefenderExclusionList? exclusions, DefenderStatus? status, IReadOnlyList<WscProduct>? avProducts)
+    {
+        var thirdParty = avProducts?.Any(p => p.Enabled && !p.IsDefender) == true;
+        var passive = status?.RunningMode?.Contains("Passive", StringComparison.OrdinalIgnoreCase) == true;
+        if (thirdParty || passive)
+        {
+            return CheckResult.Of(DefenderExclusions, CheckStatus.NotApplicable);
+        }
+        if (exclusions is null)
+        {
+            return CheckResult.Of(DefenderExclusions, CheckStatus.Unknown);
+        }
+        var paths = exclusions.Paths.Select(p => p.Trim()).Where(p => p.Length > 0).ToList();
+        var count = (paths.Count + exclusions.Extensions.Count + exclusions.Processes.Count).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        var drives = paths.Where(IsWholeDrive).ToList();
+        var extensions = exclusions.Extensions.Where(e => ProgramExtensions.Contains(e.Trim().TrimStart('*').TrimStart('.'))).ToList();
+        var processes = exclusions.Processes.Where(p => ScriptHosts.Contains(FileName(p))).ToList();
+        if (drives.Count > 0)
+        {
+            return CheckResult.Of(DefenderExclusions, CheckStatus.Fail, ("reason", "drive"), ("items", Items(drives)), ("count", count));
+        }
+        if (extensions.Count > 0)
+        {
+            return CheckResult.Of(DefenderExclusions, CheckStatus.Fail, ("reason", "extension"), ("items", Items(extensions)), ("count", count));
+        }
+        if (processes.Count > 0)
+        {
+            return CheckResult.Of(DefenderExclusions, CheckStatus.Fail, ("reason", "process"), ("items", Items(processes)), ("count", count));
+        }
+        var broad = paths.Where(IsBroadFolder).ToList();
+        if (broad.Count > 0)
+        {
+            return CheckResult.Of(DefenderExclusions, CheckStatus.Warning, ("reason", "broad-folder"), ("items", Items(broad)), ("count", count));
+        }
+        return CheckResult.Of(DefenderExclusions, CheckStatus.Pass, ("count", count));
+    }
+
+    /// <summary>"C:", "C:\", "C:\*", or a lone wildcard: everything on a drive.</summary>
+    public static bool IsWholeDrive(string path)
+    {
+        var p = path.Trim().TrimEnd('*').TrimEnd('\\', '/');
+        return p.Length == 0 || (p.Length == 2 && char.IsAsciiLetter(p[0]) && p[1] == ':');
+    }
+
+    /// <summary>The broad folder itself (C:\Users\me\Downloads), not a specific folder inside it (...\Downloads\game).</summary>
+    public static bool IsBroadFolder(string path)
+    {
+        var p = path.Trim().TrimEnd('*').TrimEnd('\\', '/').ToLowerInvariant();
+        return BroadFolders.Any(b => p.EndsWith(b, StringComparison.Ordinal));
+    }
+
+    // Path.GetFileName only splits on '/' when this code is tested on Linux.
+    private static string FileName(string path)
+    {
+        var p = path.Trim();
+        var cut = p.LastIndexOfAny(['\\', '/']);
+        return cut >= 0 ? p[(cut + 1)..] : p;
+    }
+
+    private static string Items(List<string> items) =>
+        string.Join(", ", items.Take(3)) + (items.Count > 3 ? ", ..." : "");
+
     public static CheckResult EvaluateControlledFolders(int? mode, DefenderStatus? status, IReadOnlyList<WscProduct>? avProducts)
     {
         var thirdParty = avProducts?.Any(p => p.Enabled && !p.IsDefender) == true;

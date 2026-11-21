@@ -23,6 +23,7 @@ internal sealed partial class WindowsSecurityProbe(ILogger<WindowsSecurityProbe>
             SecurityChecks.EvaluateDefender(defender, av),
             SecurityChecks.EvaluateFirewall(FirewallProfiles(), fw),
             SecurityChecks.EvaluateControlledFolders(ControlledFolderMode(), defender, av),
+            SecurityChecks.EvaluateDefenderExclusions(DefenderExclusions(), defender, av),
             SystemChecks.EvaluateWindowsVersion(OperatingSystem(), Today),
             SystemChecks.EvaluateWindowsUpdate(LastUpdateInstalled(), Today),
             SystemChecks.EvaluateBitLocker(BitLockerStatus()),
@@ -88,6 +89,18 @@ internal sealed partial class WindowsSecurityProbe(ILogger<WindowsSecurityProbe>
                 o["IsTamperProtected"] as bool?,
                 o["AMRunningMode"] as string))
         ?.FirstOrDefault();
+
+    // Day 26: what Defender does not scan. SYSTEM may read these even where admins are not
+    // allowed to ("N/A: Must be an administrator..."); that text means they could not be read.
+    private DefenderExclusionList? DefenderExclusions() =>
+        Query(@"root\Microsoft\Windows\Defender", "SELECT ExclusionPath, ExclusionExtension, ExclusionProcess FROM MSFT_MpPreference",
+            o => new DefenderExclusionList(
+                o["ExclusionPath"] as string[] ?? [],
+                o["ExclusionExtension"] as string[] ?? [],
+                o["ExclusionProcess"] as string[] ?? []))
+        ?.FirstOrDefault() is { } list && !list.Paths.Concat(list.Extensions).Concat(list.Processes).Any(x => x.StartsWith("N/A", StringComparison.Ordinal))
+            ? list
+            : null;
 
     private int? ControlledFolderMode() =>
         Query(@"root\Microsoft\Windows\Defender", "SELECT EnableControlledFolderAccess FROM MSFT_MpPreference",

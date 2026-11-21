@@ -205,6 +205,9 @@ jobs:
           Write-Host "Defender: antivirus $($mp.AntivirusEnabled), real-time $($mp.RealTimeProtectionEnabled), mode $($mp.AMRunningMode), engine $($mp.AMEngineVersion), signatures $($mp.AntivirusSignatureVersion)"
           Write-Host "Excluded paths: $(@($pref.ExclusionPath) -join ', ')"
           if (-not $mp -or -not $mp.AntivirusEnabled) { Write-Host '::warning::Microsoft Defender Antivirus is not running on this runner; EICAR check skipped.'; exit 0 }
+          # Day 26: the image's excluded drives are exactly what the new check must catch.
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectCheckStatus 'defender-exclusions=Fail' | Select-String 'defender-exclusions|Check defender|FAIL'
+          if ($LASTEXITCODE -ne 0) { throw 'With C:\ and D:\ excluded, the defender-exclusions check did not say Fail' }
           # This runner is thrown away after the job. Undo the image's speed-ups (excluded drives,
           # real-time off) so Defender behaves as on a user's PC.
           foreach ($x in @($pref.ExclusionPath)) { if ($x) { Remove-MpPreference -ExclusionPath $x -ErrorAction SilentlyContinue } }
@@ -235,7 +238,7 @@ jobs:
           }
           Write-Host ("Defender event 1116 at {0}: {1}" -f $seen.TimeCreated, (($seen.Message -split "`r?`n" | Where-Object { $_ -match 'Name:|Path:' }) -join ' | '))
           Start-Sleep -Seconds 5
-          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectMalwareAlert
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectMalwareAlert -ExpectCheckStatus 'defender-exclusions!=Fail'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # If anything above failed, show why the service stopped: its own warnings and errors
       # (event source Nirapotta.Service), .NET crash reports and what the Service Control Manager saw.
