@@ -42,6 +42,7 @@ import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
 import io.github.dipro20debnath.nirapotta.ui.HomeScreen
 import io.github.dipro20debnath.nirapotta.ui.InventoryScreen
 import io.github.dipro20debnath.nirapotta.ui.InventoryViewModel
+import io.github.dipro20debnath.nirapotta.ui.LinkCheckScreen
 import io.github.dipro20debnath.nirapotta.ui.OnboardingScreen
 import kotlinx.coroutines.launch
 
@@ -52,15 +53,25 @@ class MainActivity : AppCompatActivity() {
     /** Package to show when opened from a risk notification. */
     private var notificationFocus by mutableStateOf<String?>(null)
 
+    /** Text shared to the app (a link or an SMS from Messages, WhatsApp...): opens the link check. */
+    private var sharedText by mutableStateOf<String?>(null)
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
+        sharedText = sharedTextOf(intent)
     }
+
+    private fun sharedTextOf(intent: Intent?): String? =
+        if (intent?.action == Intent.ACTION_SEND && intent.type == "text/plain") intent.getStringExtra(Intent.EXTRA_TEXT) else null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
+        if (savedInstanceState == null) {
+            notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
+            sharedText = sharedTextOf(intent)
+        }
         // Channels exist from the first start, so they can be tuned in system settings before any alert.
         RiskNotifier(this).ensureChannels()
         setContent {
@@ -68,6 +79,8 @@ class MainActivity : AppCompatActivity() {
             val scope = rememberCoroutineScope()
             var reviewingConsent by rememberSaveable { mutableStateOf(false) }
             var showInventory by rememberSaveable { mutableStateOf(false) }
+            var showLinkCheck by rememberSaveable { mutableStateOf(false) }
+            var linkText by rememberSaveable { mutableStateOf<String?>(null) }
             var focusApp by rememberSaveable { mutableStateOf<String?>(null) }
             val inventory: InventoryViewModel = viewModel()
             val inventoryState by inventory.state.collectAsState()
@@ -98,6 +111,9 @@ class MainActivity : AppCompatActivity() {
                     null -> Unit
                 }
             }
+            LaunchedEffect(sharedText) {
+                sharedText?.let { linkText = it; showLinkCheck = true; sharedText = null }
+            }
             LaunchedEffect(notificationFocus) {
                 notificationFocus?.let { focusApp = it; showInventory = true; notificationFocus = null }
             }
@@ -126,6 +142,12 @@ class MainActivity : AppCompatActivity() {
                         startAtConsent = reviewingConsent,
                     )
 
+                    // Only what the user pastes or shares, checked on the phone: no consent to scan needed.
+                    showLinkCheck -> LinkCheckScreen(
+                        initialText = linkText,
+                        onBack = { showLinkCheck = false; linkText = null },
+                    )
+
                     // The scan reads the app list, so it is only reachable with consent.
                     showInventory && current.mayScan -> InventoryScreen(
                         state = inventoryState,
@@ -145,6 +167,7 @@ class MainActivity : AppCompatActivity() {
                         log = logStatus,
                         onExportLog = { exportLog.launch("nirapotta-log-${java.time.LocalDate.now()}.json") },
                         onCopyDiagnostics = { copyDiagnostics(current, inventoryState, logStatus) },
+                        onCheckLink = { linkText = null; showLinkCheck = true },
                     )
                 }
             }

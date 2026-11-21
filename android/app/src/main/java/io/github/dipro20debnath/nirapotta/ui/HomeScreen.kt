@@ -62,6 +62,7 @@ fun HomeScreen(
     log: ChainStatus? = null,
     onExportLog: () -> Unit = {},
     onCopyDiagnostics: () -> Unit = {},
+    onCheckLink: () -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -102,6 +103,9 @@ fun HomeScreen(
                 Button(onClick = onScan, enabled = mayScan, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(if (scan is InventoryState.Done) R.string.inv_rescan else R.string.home_scan_button))
                 }
+            }
+            OutlinedButton(onClick = onCheckLink, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.home_link_check))
             }
             if (log != null) LogCard(log, onExportLog)
             Text(

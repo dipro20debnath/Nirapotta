@@ -142,4 +142,44 @@
     <string name="privacy_policy_link">পুরো প্রাইভেসি পলিসি পড়ুন</string>
     <string name="diag_copy">সমস্যা জানাতে তথ্য কপি করুন</string>
     <string name="diag_copied">কপি হয়েছে: অ্যাপ ও Android-এর সংস্করণ, ফোনের মডেল, শেষ স্কোর। কোনো অ্যাপের নাম নয়।</string>
+
+    <!-- Day 17: link checker (core/rules LinkChecker; data/links). -->
+    <string name="home_link_check">লিংক যাচাই</string>
+    <string name="link_header">লিংক যাচাই</string>
+    <string name="link_placeholder">লিংক বা পুরো মেসেজ পেস্ট করুন</string>
+    <string name="link_check">লিংক যাচাই করুন</string>
+    <string name="link_verdict_danger">এই লিংক খুলবেন না।</string>
+    <string name="link_verdict_caution">এই লিংকে সাবধান থাকুন।</string>
+    <string name="link_verdict_no_known_signs">চেনা কোনো বিপদচিহ্ন পাওয়া যায়নি। তবে এতে প্রমাণ হয় না যে লিংকটি নিরাপদ।</string>
+    <string name="link_verdict_not_a_link">এই লেখায় কোনো ওয়েব লিংক পাওয়া যায়নি।</string>
+    <string name="link_target_no_feed">লিংকটি যায়: %1$s। লিংকটি খোলা হয়নি। ফোনের অ্যাপে বিপজ্জনক সাইটের তালিকা নেই (অ্যাপটি কখনো ইন্টারনেট ব্যবহার করে না), তাই শুধু ঠিকানাটি দেখা হয়েছে।</string>
+    <string name="link_advice">ফল যা-ই হোক: bKash, Nagad বা কোনো ব্যাংক লিংক, SMS বা ফোনে কখনো PIN বা OTP চায় না।</string>
+    <string name="link_severity_high">বিপদ</string>
+    <string name="link_severity_medium">সাবধান</string>
+    <string name="link_severity_low">তথ্য</string>
+    <string name="link_official_site_title">চেনা অফিসিয়াল সাইট</string>
+    <string name="link_official_site">এটি %1$s-এর চেনা ওয়েবসাইট (%2$s)।</string>
+    <string name="link_brand_impersonation_title">প্রতিষ্ঠানের নাম ব্যবহার</string>
+    <string name="link_brand_impersonation">ঠিকানায় %1$s-এর নাম আছে, কিন্তু %1$s-এর ওয়েবসাইট %2$s। এটি %3$s: অন্য একটি সাইট।</string>
+    <string name="link_brand_typo_title">বানান বদলানো নাম</string>
+    <string name="link_brand_typo">‘%3$s’ দেখতে %1$s-এর নামের মতো, শুধু একটি অক্ষর বদলানো বা বাড়ানো। %1$s-এর ওয়েবসাইট %2$s।</string>
+    <string name="link_brand_unconfirmed_title">প্রতিষ্ঠানের নাম ব্যবহার</string>
+    <string name="link_brand_unconfirmed">ঠিকানায় (%2$s) %1$s-এর নাম আছে। %1$s-এর অফিসিয়াল ওয়েবসাইট আমরা নিশ্চিত হতে পারিনি, তাই এই লিংকের বদলে %1$s-এর নিজের অ্যাপ থেকে খুলুন।</string>
+    <string name="link_userinfo_trick_title">আসল ঠিকানা লুকানো</string>
+    <string name="link_userinfo_trick">লিংকে প্রথমে ‘%1$s’ দেখায়, কিন্তু খোলে %2$s। @ চিহ্নের আগের সবটুকু শুধু ধোঁকা।</string>
+    <string name="link_no_https_title">এনক্রিপশন নেই</string>
+    <string name="link_no_https">লিংকটি https:// দিয়ে নয়, http:// দিয়ে শুরু। এমন পেজে পাসওয়ার্ড বা PIN লিখবেন না।</string>
+    <string name="link_ip_address_title">নামের বদলে সংখ্যা</string>
+    <string name="link_ip_address">লিংকটি ওয়েবসাইটের নামের বদলে শুধু একটি সংখ্যার ঠিকানায় (%1$s) যায়। আসল প্রতিষ্ঠান এমন লিংক পাঠায় না।</string>
+    <string name="link_feed_listed_title">চেনা বিপজ্জনক সাইট</string>
+    <string name="link_feed_listed">%1$s abuse.ch-এর ম্যালওয়্যার ছড়ানো সাইটের তালিকায় আছে।</string>
+    <string name="link_international_letters_title">অন্য বর্ণমালার অক্ষর</string>
+    <string name="link_international_letters">ঠিকানায় অন্য বর্ণমালার অক্ষর আছে। এটি দেখায় ‘%1$s’, কিন্তু আসলে %2$s। এমন অক্ষর দিয়ে চেনা নাম নকল করা যায়।</string>
+    <string name="link_shortener_title">ছোট লিংক</string>
+    <string name="link_shortener">%1$s একটি লিংক ছোট করার সেবা: না খোলা পর্যন্ত আসল ঠিকানা লুকানো থাকে। যে পাঠিয়েছে তার কাছে পুরো ঠিকানা চান, অথবা সেবাটি তার নিজের অ্যাপ থেকে খুলুন।</string>
+    <string name="link_scholarship_title">সরকারি নয় এমন সাইটে বৃত্তি</string>
+    <string name="link_scholarship">ঠিকানায় ‘%1$s’ আছে, কিন্তু %2$s সরকারি (.gov.bd) বা শিক্ষা প্রতিষ্ঠানের (.edu.bd) সাইট নয়, যেখানে সরকারি বৃত্তি ও উপবৃত্তির কাজ হয়। ভুয়া বৃত্তির লিংক দিয়ে শিক্ষার্থীদের মধ্যে ক্ষতিকর অ্যাপ ছড়ানো হয়েছে।</string>
+    <string name="link_app_download_title">অ্যাপ ডাউনলোড</string>
+    <string name="link_app_download">এই লিংকে একটি Android অ্যাপ ফাইল (APK) নামে। ভুয়া bKash আর বৃত্তির অ্যাপ এভাবেই ছড়ায়। অ্যাপ শুধু Play Store থেকে নিন।</string>
+    <string name="link_app_download_official">এই লিংকে %1$s-এর সাইট থেকে একটি অ্যাপ ফাইল নামে। তবু Play Store থেকে নেওয়াই বেশি নিরাপদ।</string>
 </resources>

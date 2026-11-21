@@ -30,6 +30,12 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Day 17: "Share" a link or an SMS to Nirapotta to check it (on the phone, never sent). -->
+            <intent-filter android:label="@string/link_header">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
 
         <!-- Stores the per-app language on Android 10-12; Android 13+ keeps it in system settings. -->

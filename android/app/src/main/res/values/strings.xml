@@ -142,4 +142,44 @@
     <string name="privacy_policy_link">Read the full privacy policy</string>
     <string name="diag_copy">Copy details for a bug report</string>
     <string name="diag_copied">Copied: app and Android version, phone model, last score. No app names.</string>
+
+    <!-- Day 17: link checker (core/rules LinkChecker; data/links). -->
+    <string name="home_link_check">Check a link</string>
+    <string name="link_header">Check a link</string>
+    <string name="link_placeholder">Paste a link or a whole message</string>
+    <string name="link_check">Check link</string>
+    <string name="link_verdict_danger">Do not open this link.</string>
+    <string name="link_verdict_caution">Be careful with this link.</string>
+    <string name="link_verdict_no_known_signs">No known warning signs. That does not prove the link is safe.</string>
+    <string name="link_verdict_not_a_link">No web link found in this text.</string>
+    <string name="link_target_no_feed">It goes to: %1$s. The link was not opened. The phone app has no list of known dangerous sites (it never uses the internet), so only the address itself was checked.</string>
+    <string name="link_advice">Whatever the result: bKash, Nagad and banks never ask for your PIN or OTP by link, SMS or phone call.</string>
+    <string name="link_severity_high">Danger</string>
+    <string name="link_severity_medium">Caution</string>
+    <string name="link_severity_low">Note</string>
+    <string name="link_official_site_title">Known official site</string>
+    <string name="link_official_site">This is %1$s’s known website (%2$s).</string>
+    <string name="link_brand_impersonation_title">Uses a company’s name</string>
+    <string name="link_brand_impersonation">The address uses the name %1$s, but %1$s’s website is %2$s. This one is %3$s: a different site.</string>
+    <string name="link_brand_typo_title">Misspelt company name</string>
+    <string name="link_brand_typo">‘%3$s’ looks like %1$s’s name with a letter swapped or added. %1$s’s website is %2$s.</string>
+    <string name="link_brand_unconfirmed_title">Uses a company’s name</string>
+    <string name="link_brand_unconfirmed">The address (%2$s) uses the name %1$s. We could not confirm %1$s’s official website, so open %1$s from its own app instead of this link.</string>
+    <string name="link_userinfo_trick_title">Hidden destination</string>
+    <string name="link_userinfo_trick">The link shows ‘%1$s’ first, but it opens %2$s. Everything before the @ sign is only decoration.</string>
+    <string name="link_no_https_title">Not encrypted</string>
+    <string name="link_no_https">The link starts with http://, not https://. Do not type passwords or PINs on such a page.</string>
+    <string name="link_ip_address_title">A number instead of a name</string>
+    <string name="link_ip_address">The link goes to a bare number address (%1$s) instead of a website name. Real companies do not send such links.</string>
+    <string name="link_feed_listed_title">Known dangerous site</string>
+    <string name="link_feed_listed">%1$s is on abuse.ch’s list of sites that spread malware.</string>
+    <string name="link_international_letters_title">Letters from other alphabets</string>
+    <string name="link_international_letters">The address contains letters from other alphabets. It shows as ‘%1$s’ but is really %2$s; such letters can imitate a familiar name.</string>
+    <string name="link_shortener_title">Short link</string>
+    <string name="link_shortener">%1$s is a link shortener: the real destination stays hidden until it is opened. Ask the sender for the full address, or open the service from its own app.</string>
+    <string name="link_scholarship_title">Scholarship on a non-government site</string>
+    <string name="link_scholarship">The address mentions ‘%1$s’, but %2$s is not a government (.gov.bd) or education (.edu.bd) site, where government scholarships and stipends are handled. Fake scholarship links have spread harmful apps to students.</string>
+    <string name="link_app_download_title">Downloads an app</string>
+    <string name="link_app_download">This link downloads an Android app file (APK). Fake bKash and scholarship apps spread this way. Install apps only from Play Store.</string>
+    <string name="link_app_download_official">This link downloads an app file from %1$s’s site. Installing from Play Store is still safer.</string>
 </resources>

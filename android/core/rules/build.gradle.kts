@@ -28,4 +28,10 @@ tasks.withType<Test>().configureEach {
     val rules = rootProject.file("../data/rules/android.json")
     systemProperty("rules.android", rules.absolutePath)
     inputs.file(rules).withPathSensitivity(PathSensitivity.NONE).withPropertyName("androidRules")
+    // Link checker: the same rules and test links as Windows.
+    val linkRules = rootProject.file("../data/links/link-rules.json")
+    val linkCases = rootProject.file("../data/links/link-cases.json")
+    systemProperty("links.rules", linkRules.absolutePath)
+    systemProperty("links.cases", linkCases.absolutePath)
+    inputs.files(linkRules, linkCases).withPathSensitivity(PathSensitivity.NONE).withPropertyName("linkData")
 }
