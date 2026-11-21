@@ -187,6 +187,7 @@ def main(argv: list[str] | None = None) -> int:
         print(d.run("install", "-r", a.risky).strip())
         d.shell("settings", "put", "secure", "enabled_accessibility_services", e2e.RISKY_SERVICE)
         d.shell("settings", "put", "secure", "accessibility_enabled", "1")
+    time.sleep(20)  # let the freshly booted system settle before recording
     videos = [demo(d, lang) for lang in (a.lang or ["en", "bn"])]
     crashes = d.crashes()
     if crashes:

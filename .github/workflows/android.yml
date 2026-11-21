@@ -107,6 +107,12 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # One emulator per language: in run 47 the English video finished, then Android's own
+    # system process stopped responding under the load before the Bengali one.
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, bn]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
@@ -129,11 +135,13 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          cores: 4
+          ram-size: 4096M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python3 tools/android_demo.py --app "$(ls apks/release/*.apk | head -1)" --fixture "$(ls apks/fixture/*/debug/testapp-fakemfs-debug.apk apks/fixture/testapp-fakemfs-debug.apk 2>/dev/null | head -1)" --risky "$(ls apks/fixture/*/debug/testapp-riskyaccess-debug.apk apks/fixture/testapp-riskyaccess-debug.apk 2>/dev/null | head -1)" --out demo
+          script: python3 tools/android_demo.py --app "$(ls apks/release/*.apk | head -1)" --fixture "$(ls apks/fixture/*/debug/testapp-fakemfs-debug.apk apks/fixture/testapp-fakemfs-debug.apk 2>/dev/null | head -1)" --risky "$(ls apks/fixture/*/debug/testapp-riskyaccess-debug.apk apks/fixture/testapp-riskyaccess-debug.apk 2>/dev/null | head -1)" --out demo --lang ${{ matrix.lang }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: Nirapotta-demo-videos
+          name: Nirapotta-demo-video-${{ matrix.lang }}
           path: demo/
