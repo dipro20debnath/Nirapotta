@@ -2,9 +2,9 @@ name: Android
 
 on:
   push:
-    paths: ["android/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/*.json", "tools/event_chain.py", ".github/workflows/android.yml"]
+    paths: ["android/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/messages/**", "data/*.json", "tools/event_chain.py", ".github/workflows/android.yml"]
   pull_request:
-    paths: ["android/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/*.json", "tools/event_chain.py", ".github/workflows/android.yml"]
+    paths: ["android/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/messages/**", "data/*.json", "tools/event_chain.py", ".github/workflows/android.yml"]
 
 permissions:
   contents: read

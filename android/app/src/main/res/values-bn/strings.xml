@@ -144,14 +144,14 @@
     <string name="diag_copied">কপি হয়েছে: অ্যাপ ও Android-এর সংস্করণ, ফোনের মডেল, শেষ স্কোর। কোনো অ্যাপের নাম নয়।</string>
 
     <!-- Day 17: link checker (core/rules LinkChecker; data/links). -->
-    <string name="home_link_check">লিংক যাচাই</string>
-    <string name="link_header">লিংক যাচাই</string>
+    <string name="home_link_check">লিংক বা মেসেজ যাচাই</string>
+    <string name="link_header">লিংক বা মেসেজ যাচাই</string>
     <string name="link_placeholder">লিংক বা পুরো মেসেজ পেস্ট করুন</string>
-    <string name="link_check">লিংক যাচাই করুন</string>
+    <string name="link_check">যাচাই করুন</string>
     <string name="link_verdict_danger">এই লিংক খুলবেন না।</string>
     <string name="link_verdict_caution">এই লিংকে সাবধান থাকুন।</string>
     <string name="link_verdict_no_known_signs">চেনা কোনো বিপদচিহ্ন পাওয়া যায়নি। তবে এতে প্রমাণ হয় না যে লিংকটি নিরাপদ।</string>
-    <string name="link_verdict_not_a_link">এই লেখায় কোনো ওয়েব লিংক পাওয়া যায়নি।</string>
+    <string name="link_verdict_not_a_link">এই লেখায় কোনো ওয়েব লিংক নেই, চেনা প্রতারণার চিহ্নও নেই।</string>
     <string name="link_target_no_feed">লিংকটি যায়: %1$s। লিংকটি খোলা হয়নি। ফোনের অ্যাপে বিপজ্জনক সাইটের তালিকা নেই (অ্যাপটি কখনো ইন্টারনেট ব্যবহার করে না), তাই শুধু ঠিকানাটি দেখা হয়েছে।</string>
     <string name="link_advice">ফল যা-ই হোক: bKash, Nagad বা কোনো ব্যাংক লিংক, SMS বা ফোনে কখনো PIN বা OTP চায় না।</string>
     <string name="link_severity_high">বিপদ</string>

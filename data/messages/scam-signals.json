@@ -1,0 +1,203 @@
+{
+  "$comment": [
+    "Signals of common scams in SMS and chat messages in Bangladesh (Bengali, English and Bengali in Latin letters).",
+    "A signal matches when any of 'patterns' matches, every regex in 'requires' matches, and no regex in 'unless' matches.",
+    "Regexes are case-insensitive (Java/Kotlin syntax). 'unless' keeps honest messages quiet: a bank's own OTP SMS",
+    "says 'never share', which is a warning, not a request. Tested with data/messages/message-cases.json.",
+    "Severity: high makes the verdict 'do not do what it asks', medium 'be careful', low a note."
+  ],
+  "schemaVersion": 1,
+  "signals": [
+    {
+      "id": "asks-for-secret",
+      "severity": "high",
+      "patterns": [
+        "(otp|pin|পিন|ওটিপি|ভেরিফিকেশন কোড|verification code|গোপন (নম্বর|কোড)|কোডটি|কোডটা|কোড টি|code ta|code ti)[^।.!?\\n]{0,40}(বলুন|বলেন|বলো|দিন|দেন|দাও|জানান|পাঠান|পাঠাও|share|send|tell|give|provide|bolun|bolen|din|den|pathan)",
+        "(বলুন|দিন|জানান|পাঠান|share|send|tell|give|provide)[^।.!?\\n]{0,25}(otp|pin|পিন|ওটিপি|verification code|ভেরিফিকেশন কোড)"
+      ],
+      "unless": [
+        "(কাউকে|কারো|কারও|কখনো|কখনোই)[^।.!?\\n]{0,30}(দেবেন না|বলবেন না|জানাবেন না|শেয়ার করবেন না)",
+        "(never|do not|don't|dont)[^.!?\\n]{0,20}(share|tell|give|disclose)"
+      ],
+      "title": {
+        "bn": "PIN বা OTP চাইছে",
+        "en": "Asks for a PIN or OTP"
+      },
+      "why": {
+        "bn": "bKash, Nagad, ব্যাংক বা কোনো অফিস কখনো PIN বা OTP চায় না। যে চায় সে আপনার টাকা তুলে নিতে চায়। কাউকে বলবেন না, যত জরুরিই বলুক।",
+        "en": "bKash, Nagad, banks and offices never ask for a PIN or OTP. Whoever asks wants to take your money. Do not tell anyone, however urgent they make it sound."
+      }
+    },
+    {
+      "id": "remote-access-app",
+      "severity": "high",
+      "patterns": [
+        "anydesk",
+        "teamviewer",
+        "quick ?support",
+        "rustdesk",
+        "airdroid",
+        "এনিডেস্ক",
+        "টিমভিউয়ার"
+      ],
+      "title": {
+        "bn": "স্ক্রিন দেখার অ্যাপ বসাতে বলছে",
+        "en": "Asks you to install a screen-sharing app"
+      },
+      "why": {
+        "bn": "AnyDesk বা TeamViewer-এর মতো অ্যাপ দিয়ে অন্যজন আপনার ফোন দেখে ও চালাতে পারে, OTP-ও দেখে। কাস্টমার কেয়ার পরিচয়ে প্রতারকেরা এটাই বসাতে বলে। বসাবেন না।",
+        "en": "Apps like AnyDesk or TeamViewer let another person see and control your phone, OTPs included. Scammers posing as customer care ask for exactly this. Do not install it."
+      }
+    },
+    {
+      "id": "money-by-mistake",
+      "severity": "high",
+      "patterns": [
+        "(ভুল করে|ভুলে|ভুলবশত|vul kore|vule|by mistake|mistakenly|wrongly sent|wrong number)[^।.!?\\n]{0,60}(টাকা|tk|taka|money|৳|পাঠি|send|sent|গেছে|chole)",
+        "(টাকা|taka|tk|money)[^।.!?\\n]{0,40}(ভুল করে|ভুলে|vul kore|by mistake|mistakenly)"
+      ],
+      "title": {
+        "bn": "\"ভুল করে টাকা চলে গেছে\"",
+        "en": "\"I sent you money by mistake\""
+      },
+      "why": {
+        "bn": "পরিচিত প্রতারণা: ভুয়া \"Cash In\" SMS পাঠিয়ে টাকা ফেরত চায়। নিজের bKash/Nagad অ্যাপে ব্যালেন্স দেখুন; সত্যিই ভুল হলে প্রেরক হেল্পলাইনে জানাবে, আপনাকে নিজে পাঠাতে হবে না।",
+        "en": "A known scam: a fake \"Cash In\" SMS, then a request to send it back. Check the balance in your own bKash/Nagad app; if it really was a mistake, the sender can ask the company's helpline, you need not send anything."
+      }
+    },
+    {
+      "id": "account-threat",
+      "severity": "medium",
+      "patterns": [
+        "(অ্যাকাউন্ট|একাউন্ট|account|সিম|sim|wallet|ওয়ালেট)[^।.!?\\n]{0,40}(বন্ধ|ব্লক|স্থগিত|block|suspend|deactivat|close|lock)"
+      ],
+      "title": {
+        "bn": "অ্যাকাউন্ট বন্ধের ভয় দেখাচ্ছে",
+        "en": "Threatens to close your account"
+      },
+      "why": {
+        "bn": "\"অ্যাকাউন্ট বন্ধ হয়ে যাবে\" বলে তাড়াহুড়া করানো প্রতারণার সাধারণ কৌশল। সন্দেহ হলে কোম্পানির নিজের অ্যাপ খুলে দেখুন, মেসেজের লিংক বা নম্বরে নয়।",
+        "en": "\"Your account will be closed\" is a common way to rush you. If in doubt, open the company's own app, not the link or number in the message."
+      }
+    },
+    {
+      "id": "account-update",
+      "severity": "medium",
+      "patterns": [
+        "(অ্যাকাউন্ট|একাউন্ট|account|wallet|ওয়ালেট|সিম|sim|kyc|কেওয়াইসি|তথ্য)[^।!?\\n]{0,25}(আপডেট|update|verify|ভেরিফাই|যাচাই)[^।!?\\n]{0,20}(করুন|করতে|now|here|link|লিংক|:|https?://)"
+      ],
+      "title": {
+        "bn": "অ্যাকাউন্ট বা KYC \"আপডেট\" করতে বলছে",
+        "en": "Asks you to \"update\" an account or KYC"
+      },
+      "why": {
+        "bn": "bKash, Nagad বা ব্যাংক SMS-এর লিংক বা অচেনা নম্বর দিয়ে অ্যাকাউন্ট আপডেট করায় না। দরকার হলে কোম্পানির নিজের অ্যাপ থেকে করুন।",
+        "en": "bKash, Nagad and banks do not have you update an account through an SMS link or an unknown number. If needed, do it in the company's own app."
+      }
+    },
+    {
+      "id": "prize-or-lottery",
+      "severity": "medium",
+      "patterns": [
+        "লটারি",
+        "পুরস্কার",
+        "জিতেছেন",
+        "বিজয়ী",
+        "lottery",
+        "you (have )?won",
+        "winner",
+        "jackpot",
+        "prize",
+        "lucky draw",
+        "উপহার জিতে",
+        "gift card"
+      ],
+      "title": {
+        "bn": "পুরস্কার বা লটারির কথা",
+        "en": "Talks of a prize or lottery"
+      },
+      "why": {
+        "bn": "যে লটারিতে আপনি নাম দেননি, সেটা জেতা যায় না। পুরস্কার পেতে \"ফি\" বা \"ট্যাক্স\" চাইলে সেটা প্রতারণা।",
+        "en": "You cannot win a lottery you never entered. A \"fee\" or \"tax\" to receive a prize means a scam."
+      }
+    },
+    {
+      "id": "pay-to-receive",
+      "severity": "high",
+      "patterns": [
+        "(রেজিস্ট্রেশন|নিবন্ধন|প্রসেসিং|ট্যাক্স|ভ্যাট|registration|processing|tax|vat|fee|ফি|জামানত)[^।.!?\\n]{0,40}(টাকা|tk|taka|৳|পাঠান|পাঠাতে|জমা|pay|send|দিতে)",
+        "(send|pay|পাঠান|জমা দিন|জমা করুন)[^।.!?\\n]{0,30}(fee|ফি|ট্যাক্স|tax|registration|রেজিস্ট্রেশন)"
+      ],
+      "requires": [
+        "(চাকরি|নিয়োগ|job|vacancy|বৃত্তি|উপবৃত্তি|স্টাইপেন্ড|scholarship|stipend|লটারি|পুরস্কার|lottery|prize|ঋণ|লোন|loan|ভিসা|visa)"
+      ],
+      "title": {
+        "bn": "টাকা পেতে আগে টাকা চাইছে",
+        "en": "Asks for money before you get something"
+      },
+      "why": {
+        "bn": "চাকরি, বৃত্তি, ঋণ বা পুরস্কারের আগে \"ফি\" চাওয়া পরিচিত প্রতারণা। সরকারি বৃত্তি বা উপবৃত্তির টাকা পেতে কাউকে টাকা পাঠাতে হয় না।",
+        "en": "Asking for a \"fee\" before a job, scholarship, loan or prize is a known scam. Government scholarships and stipends never require you to send money to anyone."
+      }
+    },
+    {
+      "id": "official-on-personal-number",
+      "severity": "medium",
+      "patterns": [
+        "(কাস্টমার ?কেয়ার|customer ?care|হেল্প ?লাইন|help ?line|অফিস|এজেন্ট|agent|প্রতিনিধি|officer|অফিসার)"
+      ],
+      "requires": [
+        "(\\+?88)?01[3-9][0-9]{2}[- ]?[0-9]{6}"
+      ],
+      "title": {
+        "bn": "অফিসের কথা বলে ব্যক্তিগত মোবাইল নম্বর",
+        "en": "Says 'office' but gives a personal mobile number"
+      },
+      "why": {
+        "bn": "কোম্পানির হেল্পলাইন সাধারণত ছোট নম্বর (যেমন ৫ সংখ্যার)। 01… দিয়ে শুরু মোবাইল নম্বরকে \"কাস্টমার কেয়ার\" বলা সন্দেহজনক। নম্বর মিলিয়ে নিন কোম্পানির অ্যাপ বা ওয়েবসাইট থেকে।",
+        "en": "Company helplines are usually short numbers (such as five digits). A mobile number starting 01… called \"customer care\" is suspicious. Check the number in the company's app or website."
+      }
+    },
+    {
+      "id": "urgency",
+      "severity": "low",
+      "patterns": [
+        "এখনই",
+        "জরুরি",
+        "অবিলম্বে",
+        "আজকের মধ্যে",
+        "২৪ ঘণ্টার মধ্যে",
+        "urgent",
+        "immediately",
+        "within 24 hours",
+        "right now",
+        "last chance",
+        "ekhoni",
+        "joruri"
+      ],
+      "title": {
+        "bn": "তাড়াহুড়া করাচ্ছে",
+        "en": "Pushes you to hurry"
+      },
+      "why": {
+        "bn": "প্রতারকেরা ভাবার সময় দিতে চায় না। তাড়াহুড়া দেখলে থামুন, পরিচিত কাউকে জিজ্ঞেস করুন।",
+        "en": "Scammers do not want you to stop and think. When rushed, pause and ask someone you trust."
+      }
+    },
+    {
+      "id": "shares-a-code",
+      "severity": "low",
+      "patterns": [
+        "(otp|verification code|ভেরিফিকেশন কোড|ওটিপি|কোড)[^।.!?\\n]{0,30}[0-9০-৯]{4,8}"
+      ],
+      "title": {
+        "bn": "মেসেজে একটা গোপন কোড আছে",
+        "en": "The message holds a secret code"
+      },
+      "why": {
+        "bn": "এই কোড শুধু আপনার জন্য। কেউ ফোন করে বা মেসেজে কোডটা চাইলে, সে নিজেকে bKash, ব্যাংক বা পুলিশ বললেও, দেবেন না।",
+        "en": "This code is for you only. If anyone calls or writes asking for it, even claiming to be bKash, a bank or the police, do not give it."
+      }
+    }
+  ]
+}

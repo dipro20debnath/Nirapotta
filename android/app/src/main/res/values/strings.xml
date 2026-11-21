@@ -144,14 +144,14 @@
     <string name="diag_copied">Copied: app and Android version, phone model, last score. No app names.</string>
 
     <!-- Day 17: link checker (core/rules LinkChecker; data/links). -->
-    <string name="home_link_check">Check a link</string>
-    <string name="link_header">Check a link</string>
+    <string name="home_link_check">Check a link or message</string>
+    <string name="link_header">Check a link or message</string>
     <string name="link_placeholder">Paste a link or a whole message</string>
-    <string name="link_check">Check link</string>
+    <string name="link_check">Check</string>
     <string name="link_verdict_danger">Do not open this link.</string>
     <string name="link_verdict_caution">Be careful with this link.</string>
     <string name="link_verdict_no_known_signs">No known warning signs. That does not prove the link is safe.</string>
-    <string name="link_verdict_not_a_link">No web link found in this text.</string>
+    <string name="link_verdict_not_a_link">No web link and no known scam signs in this text.</string>
     <string name="link_target_no_feed">It goes to: %1$s. The link was not opened. The phone app has no list of known dangerous sites (it never uses the internet), so only the address itself was checked.</string>
     <string name="link_advice">Whatever the result: bKash, Nagad and banks never ask for your PIN or OTP by link, SMS or phone call.</string>
     <string name="link_severity_high">Danger</string>

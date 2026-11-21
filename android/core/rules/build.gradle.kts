@@ -35,4 +35,10 @@ tasks.withType<Test>().configureEach {
     systemProperty("links.rules", linkRules.absolutePath)
     systemProperty("links.cases", linkCases.absolutePath)
     inputs.files(linkRules, linkCases).withPathSensitivity(PathSensitivity.NONE).withPropertyName("linkData")
+    // Message checker: scam signals and the messages they are tested with.
+    val messageRules = rootProject.file("../data/messages/scam-signals.json")
+    val messageCases = rootProject.file("../data/messages/message-cases.json")
+    systemProperty("messages.rules", messageRules.absolutePath)
+    systemProperty("messages.cases", messageCases.absolutePath)
+    inputs.files(messageRules, messageCases).withPathSensitivity(PathSensitivity.NONE).withPropertyName("messageData")
 }

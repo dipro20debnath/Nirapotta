@@ -11,7 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.core.content.FileProvider
+import io.github.dipro20debnath.nirapotta.core.rules.MessageChecker
+import io.github.dipro20debnath.nirapotta.core.rules.MessageReport
+import io.github.dipro20debnath.nirapotta.core.rules.MessageRules
 import io.github.dipro20debnath.nirapotta.core.rules.QrContent
+import androidx.compose.ui.platform.LocalConfiguration
 import io.github.dipro20debnath.nirapotta.core.rules.QrDecoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,8 +73,12 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
     val checker = remember {
         LinkChecker(LinkRules.parse(context.assets.open("links/link-rules.json").bufferedReader().use { it.readText() }))
     }
+    val messages = remember {
+        MessageChecker(MessageRules.parse(context.assets.open("messages/scam-signals.json").bufferedReader().use { it.readText() }))
+    }
     var text by rememberSaveable { mutableStateOf(initialText.orEmpty().take(LinkChecker.MAX_INPUT)) }
     var report by remember { mutableStateOf(if (text.isBlank()) null else checker.check(text)) }
+    var message by remember { mutableStateOf(if (text.isBlank()) null else messages.check(text)) }
     var qr by remember { mutableStateOf<QrContent?>(null) }
     var qrMissing by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -84,6 +92,7 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
             val content = raw?.let { QrContent.of(it, checker) }
             qr = content
             report = (content as? QrContent.Link)?.report
+            message = null
             if (raw != null) text = raw.take(LinkChecker.MAX_INPUT)
         }
     }
@@ -108,7 +117,11 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = { qr = null; qrMissing = false; report = checker.check(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = { qr = null; qrMissing = false; report = checker.check(text); message = messages.check(text) },
+                enabled = text.isNotBlank(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 Text(stringResource(R.string.link_check))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
@@ -126,14 +139,16 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
             }
             if (qrMissing) Text(stringResource(R.string.qr_not_found), style = MaterialTheme.typography.bodyMedium)
             qr?.takeIf { it !is QrContent.Link }?.let { QrCard(it) }
-            report?.let { Result(it) }
+            report?.let { Result(it, message) }
         }
     }
 }
 
 @Composable
-private fun Result(report: LinkReport) {
-    val (verdictText, band) = when (report.verdict) {
+private fun Result(report: LinkReport, message: MessageReport?) {
+    // The worse of the two: a harmless link inside a message asking for a PIN is still a scam.
+    val verdict = maxOf(report.verdict, message?.verdict ?: LinkVerdict.NotALink)
+    val (verdictText, band) = when (verdict) {
         LinkVerdict.Danger -> R.string.link_verdict_danger to ScoreBand.Critical
         LinkVerdict.Caution -> R.string.link_verdict_caution to ScoreBand.NeedsAttention
         LinkVerdict.NoKnownSigns -> R.string.link_verdict_no_known_signs to ScoreBand.Good
@@ -146,12 +161,26 @@ private fun Result(report: LinkReport) {
         color = band?.color() ?: MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
     )
+    val bangla = LocalConfiguration.current.locales[0].language == "bn"
+    message?.signals?.forEach { signal ->
+        val (severity, signalBand) = when (signal.level) {
+            LinkSeverity.High -> R.string.link_severity_high to ScoreBand.Critical
+            LinkSeverity.Medium -> R.string.link_severity_medium to ScoreBand.NeedsAttention
+            LinkSeverity.Low -> R.string.link_severity_low to ScoreBand.Good
+        }
+        Card(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                Text("${if (bangla) signal.title.bn else signal.title.en} · ${stringResource(severity)}", style = MaterialTheme.typography.titleSmall, color = signalBand.color())
+                Text(if (bangla) signal.why.bn else signal.why.en, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
     report.host?.let {
         // Android has no internet permission, so the threat list is never available here.
         Text(stringResource(R.string.link_target_no_feed, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     for (f in report.findings) FindingCard(f)
-    if (report.host != null) {
+    if (report.host != null || !message?.signals.isNullOrEmpty()) {
         Text(stringResource(R.string.link_advice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

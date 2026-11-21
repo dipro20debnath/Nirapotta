@@ -1,0 +1,194 @@
+{
+  "$comment": [
+    "Messages for the message checker (Android): honest ones must stay quiet. Phone numbers are made up (013000…).",
+    "verdict and every signal id, sorted. Links inside are judged separately by the link checker."
+  ],
+  "cases": [
+    {
+      "input": "Your bKash verification code is 482913. Never share this code with anyone.",
+      "verdict": "noKnownSigns",
+      "signals": [
+        "shares-a-code"
+      ],
+      "note": "a real OTP SMS: a note, not an alarm"
+    },
+    {
+      "input": "আপনার bKash ভেরিফিকেশন কোড 482913। এই কোড কাউকে দেবেন না।",
+      "verdict": "noKnownSigns",
+      "signals": [
+        "shares-a-code"
+      ],
+      "note": "the same in Bengali"
+    },
+    {
+      "input": "Never share your PIN. bKash",
+      "verdict": "noKnownSigns",
+      "signals": [],
+      "note": "a warning, not a request"
+    },
+    {
+      "input": "You have received Tk 500.00 from 01300000000. Fee Tk 0.00. Balance Tk 1,250.00. TrxID 9AB1C2D3E4 at 21/11/2026 10:00",
+      "verdict": "noKnownSigns",
+      "signals": [],
+      "note": "a transaction notice"
+    },
+    {
+      "input": "আজ বিকেলে চা খেতে আসবি?",
+      "verdict": "noKnownSigns",
+      "signals": [],
+      "note": "a friend"
+    },
+    {
+      "input": "Dear customer, your account statement is ready.",
+      "verdict": "noKnownSigns",
+      "signals": []
+    },
+    {
+      "input": "জরুরি: আগামীকাল সকাল ১০টায় মিটিং",
+      "verdict": "noKnownSigns",
+      "signals": [
+        "urgency"
+      ],
+      "note": "urgency alone is only a note"
+    },
+    {
+      "input": "আমি bKash অফিস থেকে বলছি, আপনার অ্যাকাউন্ট বন্ধ হয়ে যাবে। এখনই আপনার পিন নম্বর বলুন।",
+      "verdict": "danger",
+      "signals": [
+        "account-threat",
+        "asks-for-secret",
+        "urgency"
+      ]
+    },
+    {
+      "input": "Please share the OTP you just received",
+      "verdict": "danger",
+      "signals": [
+        "asks-for-secret"
+      ]
+    },
+    {
+      "input": "apnar kache je code ta aste ta bolun",
+      "verdict": "danger",
+      "signals": [
+        "asks-for-secret"
+      ],
+      "note": "Bengali in Latin letters"
+    },
+    {
+      "input": "pin number ta bolen, apnar account thik kore dicchi",
+      "verdict": "danger",
+      "signals": [
+        "asks-for-secret"
+      ]
+    },
+    {
+      "input": "AnyDesk ডাউনলোড করে কোডটা দিন",
+      "verdict": "danger",
+      "signals": [
+        "asks-for-secret",
+        "remote-access-app"
+      ]
+    },
+    {
+      "input": "Customer care: install AnyDesk so we can fix your bKash account",
+      "verdict": "danger",
+      "signals": [
+        "remote-access-app"
+      ]
+    },
+    {
+      "input": "ভাই, ভুল করে আপনার নম্বরে ৫০০০ টাকা চলে গেছে। দয়া করে ফেরত দিন।",
+      "verdict": "danger",
+      "signals": [
+        "money-by-mistake"
+      ]
+    },
+    {
+      "input": "Vai vul kore apnar number e 2000 taka chole gese, ferot den plz",
+      "verdict": "danger",
+      "signals": [
+        "money-by-mistake"
+      ]
+    },
+    {
+      "input": "I sent you 3000 tk by mistake, please return it",
+      "verdict": "danger",
+      "signals": [
+        "money-by-mistake"
+      ]
+    },
+    {
+      "input": "অভিনন্দন! আপনি ১০ লক্ষ টাকার লটারি জিতেছেন। পুরস্কার পেতে ২০০০ টাকা ট্যাক্স পাঠান।",
+      "verdict": "danger",
+      "signals": [
+        "pay-to-receive",
+        "prize-or-lottery"
+      ]
+    },
+    {
+      "input": "উপবৃত্তির টাকা পেতে রেজিস্ট্রেশন ফি ৫০০ টাকা পাঠান এই নম্বরে",
+      "verdict": "danger",
+      "signals": [
+        "pay-to-receive"
+      ],
+      "note": "scholarship fee"
+    },
+    {
+      "input": "Congratulations! You are selected for the job. Send 1500 tk registration fee to confirm.",
+      "verdict": "danger",
+      "signals": [
+        "pay-to-receive"
+      ],
+      "note": "job fee"
+    },
+    {
+      "input": "সহজ শর্তে ঋণ পেতে প্রসেসিং ফি ১০০০ টাকা পাঠান",
+      "verdict": "danger",
+      "signals": [
+        "pay-to-receive"
+      ],
+      "note": "loan fee"
+    },
+    {
+      "input": "bKash কাস্টমার কেয়ার: আপনার একাউন্ট ব্লক হয়েছে। কল করুন 01300000000",
+      "verdict": "caution",
+      "signals": [
+        "account-threat",
+        "official-on-personal-number"
+      ]
+    },
+    {
+      "input": "আপনার সিম বন্ধ হয়ে যাবে, KYC আপডেট করুন",
+      "verdict": "caution",
+      "signals": [
+        "account-threat",
+        "account-update"
+      ]
+    },
+    {
+      "input": "bKash অ্যাকাউন্ট আপডেট করুন: https://bkash-kyc.example/update",
+      "verdict": "caution",
+      "signals": [
+        "account-update"
+      ],
+      "note": "the link inside is judged by the link checker"
+    },
+    {
+      "input": "You won a lucky draw! Reply YES to claim",
+      "verdict": "caution",
+      "signals": [
+        "prize-or-lottery"
+      ]
+    },
+    {
+      "input": "Your Nagad wallet will be suspended today. Call our agent at +8801300000000 immediately",
+      "verdict": "caution",
+      "signals": [
+        "account-threat",
+        "official-on-personal-number",
+        "urgency"
+      ]
+    }
+  ]
+}
