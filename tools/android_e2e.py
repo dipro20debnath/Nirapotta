@@ -247,11 +247,12 @@ def app_uid(package_list: str) -> str | None:
 
 
 def checkin_process(checkin: str, uid: str, name: str) -> tuple[int, int] | None:
-    """'9,<uid>,l,pr,<process>,<user ms>,<system ms>,<foreground ms>,<starts>,<anrs>,<crashes>'
-    from 'dumpsys batterystats --checkin': the process's CPU and how often it started."""
+    """'9,<uid>,l,pr,"<process>",<user ms>,<system ms>,<foreground ms>,<starts>,<anrs>,<crashes>'
+    from 'dumpsys batterystats --checkin' (the name in quotes on Android 14): the process's CPU
+    and how often it started."""
     for line in checkin.splitlines():
         f = line.strip().split(",")
-        if len(f) >= 9 and f[1] == uid and f[2] == "l" and f[3] == "pr" and f[4] == name \
+        if len(f) >= 9 and f[1] == uid and f[2] == "l" and f[3] == "pr" and f[4].strip('"') == name \
                 and f[5].isdigit() and f[6].isdigit() and f[8].isdigit():
             return int(f[5]) + int(f[6]), int(f[8])
     return None
@@ -425,9 +426,9 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     # After the crash check: measuring sends the app to the background, moves the clock and ends its process.
     cost = background_cost(d)
-    # Generous bounds, to catch a check that does real work every time (it normally finds no
-    # new app and only reads install dates), not to judge the cost of starting a process.
-    if cost and ((cost["warm_ms_per_run"] or 0) > 500 or (cost["cold_ms"] or 0) > 6000):
+    # About ten times what Android run 43 measured (26 ms with the process there, 97 ms with a
+    # start): catches a check that starts doing real work every time, not emulator noise.
+    if cost and ((cost["warm_ms_per_run"] or 0) > 300 or (cost["cold_ms"] or 0) > 2000):
         print(f"background check too costly: {cost}", file=sys.stderr)
         return 1
     crashes = d.crashes()

@@ -72,6 +72,8 @@ class BatteryParseTest(unittest.TestCase):
                    "9,10192,l,pr,io.github.dipro20debnath.nirapotta:other,5,5,0,3,0,0\n"
                    "9,10193,l,pr,io.github.dipro20debnath.nirapotta,1,1,0,9,0,0")
         self.assertEqual((790, 1), e2e.checkin_process(checkin, "10192", e2e.PACKAGE))
+        # As printed by the API 34 emulator in CI (Android run 43): the name in quotes.
+        self.assertEqual((0, 1), e2e.checkin_process('9,10192,l,pr,"io.github.dipro20debnath.nirapotta",0,0,0,1,0,0', "10192", e2e.PACKAGE))
         self.assertIsNone(e2e.checkin_process(checkin, "10500", e2e.PACKAGE))
 
     def test_worker_runs(self):

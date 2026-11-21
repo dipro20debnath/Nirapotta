@@ -33,7 +33,7 @@ LINK_BUTTON = r"^(Check a link or message|লিংক বা মেসেজ �
 LINK_FIELD = r"^(Link or message|লিংক বা মেসেজ)$"
 CHECK = r"^(Check|যাচাই করুন)$"
 DANGER = r"(Do not open this link\.|এই লিংক খুলবেন না।)"
-APP_LIST = r"^(Installed apps|ইনস্টল করা অ্যাপ)$"
+TOP_BACK = r"^(Installed apps|ইনস্টল করা অ্যাপ|Home|হোম)$"
 SCAM_LINK = "https://bkash-bonus.example/login"
 # Android 13's software video encoder on the emulator takes up to about 2000 px; this keeps the
 # Pixel 6 shape (1080 x 2400).
@@ -131,11 +131,13 @@ def demo(d: e2e.Device, lang: str) -> Path:
         time.sleep(3)
         scroll_to(d, SIGNER)
         time.sleep(4)
-        d.shell("input", "keyevent", "KEYCODE_BACK")
-        time.sleep(1.5)
-        if e2e.find(d.nodes(), APP_LIST):  # from the app's details to the list, then home
-            d.shell("input", "keyevent", "KEYCODE_BACK")
-            time.sleep(1.5)
+        # Back the way a person would: the top button says where it goes ("Installed apps",
+        # then "Home"); on the home screen there is none.
+        for _ in range(3):
+            back = e2e.find(d.nodes(), TOP_BACK)
+            if not back:
+                break
+            tap_node(d, back, pause=1.5)
         tap_node(d, scroll_to(d, LINK_BUTTON, down=False, swipes=12), pause=2)
         d.tap(LINK_FIELD)
         d.shell("input", "text", SCAM_LINK)
