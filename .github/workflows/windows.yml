@@ -300,6 +300,52 @@ jobs:
         with:
           name: windows-a11y
           path: ${{ runner.temp }}/a11y/
+      # Day 25: what Nirapotta costs a PC at rest. The service and the tray icon must stay under
+      # 1% of one CPU core between scans; the open window and one full scan are measured too.
+      # (The runner has no GPU: WPF draws in software here, so the open window costs more than on a PC.)
+      - name: Idle CPU and memory
+        shell: powershell
+        run: |
+          $exe = "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe"
+          $svc = Get-Process -Name Nirapotta.Service
+          $age = ((Get-Date) - $svc.StartTime).TotalSeconds
+          # The service's first scan runs 2 minutes after it starts; measure after it.
+          if ($age -lt 150) { Start-Sleep -Seconds ([int](150 - $age)) }
+          Get-Process -Name Nirapotta -ErrorAction SilentlyContinue | Stop-Process -Force
+          # Consent stored, so the window that opens later is the main window (with the breathing shield).
+          $version = (Select-String -Path src/Nirapotta.Core/Settings/UserSettings.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
+          New-Item -ItemType Directory -Force -Path "$env:LOCALAPPDATA\Nirapotta" | Out-Null
+          [System.IO.File]::WriteAllText("$env:LOCALAPPDATA\Nirapotta\settings.json", '{"language":"bn","onboardingDone":true,"consent":{"granted":true,"policyVersion":"' + $version + '","at":"2026-01-01T00:00:00+00:00"}}')
+          $tray = Start-Process -FilePath $exe -ArgumentList '--tray' -PassThru
+          Start-Sleep -Seconds 20
+          function Measure-Window([System.Diagnostics.Process[]]$procs, [int]$seconds) {
+            $before = @{}; foreach ($p in $procs) { $p.Refresh(); $before[$p.Id] = $p.TotalProcessorTime.TotalSeconds }
+            $t = Get-Date; Start-Sleep -Seconds $seconds; $elapsed = ((Get-Date) - $t).TotalSeconds
+            foreach ($p in $procs) {
+              $p.Refresh()
+              [pscustomobject]@{ Name = $p.ProcessName; CpuPercentOfOneCore = [math]::Round(100 * ($p.TotalProcessorTime.TotalSeconds - $before[$p.Id]) / $elapsed, 3); WorkingSetMB = [math]::Round($p.WorkingSet64 / 1MB, 1); PrivateMB = [math]::Round($p.PrivateMemorySize64 / 1MB, 1) }
+            }
+          }
+          $idle = @(Measure-Window @($svc, $tray) 120)
+          # A second start opens the window in the running app; then measure with the window open.
+          Start-Process -FilePath $exe | Out-Null
+          Start-Sleep -Seconds 10
+          $open = @(Measure-Window @($tray) 60)
+          # One full check (9 security checks, startup audit, alerts) through the pipe.
+          $svc.Refresh(); $c0 = $svc.TotalProcessorTime.TotalSeconds; $t0 = Get-Date
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" | Out-Null
+          $svc.Refresh(); $scanCpu = [math]::Round($svc.TotalProcessorTime.TotalSeconds - $c0, 2); $scanWall = [math]::Round(((Get-Date) - $t0).TotalSeconds, 1)
+          Stop-Process -Id $tray.Id -Force -ErrorAction SilentlyContinue
+          Remove-Item "$env:LOCALAPPDATA\Nirapotta\settings.json" -ErrorAction SilentlyContinue
+          $cores = [Environment]::ProcessorCount
+          $rows = @()
+          foreach ($r in $idle) { $rows += "| $($r.Name), at rest | $($r.CpuPercentOfOneCore)% | $([math]::Round($r.CpuPercentOfOneCore / $cores, 3))% | $($r.WorkingSetMB) MB | $($r.PrivateMB) MB |" }
+          foreach ($r in $open) { $rows += "| $($r.Name), window open | $($r.CpuPercentOfOneCore)% | $([math]::Round($r.CpuPercentOfOneCore / $cores, 3))% | $($r.WorkingSetMB) MB | $($r.PrivateMB) MB |" }
+          $summary = @('### Nirapotta at rest (Day 25)', '', "| | CPU, one core | CPU, all $cores cores | Working set | Private |", '|---|---|---|---|---|') + $rows + @('', "One full check through the pipe: $scanCpu CPU-seconds in the service, $scanWall s wall time. Scans run every 30 minutes.")
+          $summary | ForEach-Object { Write-Host $_ }
+          if ($env:GITHUB_STEP_SUMMARY) { $summary | Out-File -FilePath $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8 }
+          $failed = @($idle | Where-Object { $_.CpuPercentOfOneCore -ge 1 })
+          if ($failed) { throw "Above 1% of one core at rest: $(($failed | ForEach-Object { "$($_.Name) $($_.CpuPercentOfOneCore)%" }) -join ', ')" }
       - name: Uninstall with -RemoveData
         run: |
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Uninstall-Nirapotta.ps1" -RemoveData
