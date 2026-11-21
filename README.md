@@ -12,6 +12,8 @@
 
 ## নিজে চালিয়ে দেখো
 
+ব্যবহারকারীদের জন্য সহজ বাংলা নির্দেশিকা (ইনস্টল, প্রতিটা পাতা, সতর্কতা পেলে কী করবেন): **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)**
+
 GitHub Actions থেকে Android APK আর Windows ইনস্টলার নামিয়ে ফোন/কম্পিউটারে চালানোর ধাপ: **[docs/RUNNING.md](docs/RUNNING.md)**
 
 ## নথি
