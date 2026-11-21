@@ -1,6 +1,8 @@
-// Harmless test fixture for the fake-MFS detector (Day 8). It does nothing except
-// show a notice; its only purpose is a bKash-like name so Nirapotta should flag it.
-// Never published anywhere; CI attaches it as a separate test artifact.
+// Harmless test fixtures, never published anywhere; CI attaches them as test artifacts.
+//  - fakemfs (Day 8): only a bKash-like name, so Nirapotta should call it a possible fake.
+//  - riskyaccess (Day 24): an accessibility service that does nothing, the shape of the
+//    SikkahBot-style apps that ask for Accessibility. Once the tester (or CI) turns it on,
+//    Nirapotta should raise AND-004. It reads nothing, taps nothing and has no permissions.
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -11,11 +13,16 @@ android {
         version = release(37) { minorApiLevel = 2 }
     }
     defaultConfig {
-        applicationId = "io.github.dipro20debnath.nirapotta.testfixture.fakemfs"
+        applicationId = "io.github.dipro20debnath.nirapotta.testfixture"
         minSdk = 29
         targetSdk = 36
         versionCode = 1
         versionName = "1.0-test"
+    }
+    flavorDimensions += "fixture"
+    productFlavors {
+        create("fakemfs") { applicationIdSuffix = ".fakemfs" }
+        create("riskyaccess") { applicationIdSuffix = ".riskyaccess" }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

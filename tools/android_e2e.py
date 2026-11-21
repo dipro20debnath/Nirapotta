@@ -3,10 +3,14 @@
 
 Installs the app and the harmless dummy "bKash (Nirapotta test)" app, goes through
 onboarding, gives consent, scans, and requires that the dummy is flagged as a possible
-fake. Fails if the app crashes. Works with the release (R8) build, which is the point: R8
+fake. With --risky (Day 24), it also installs the dummy "Screen helper (Nirapotta test)",
+turns its do-nothing accessibility service on as a user would in Settings, and requires
+the scan to call it an app from outside Play that controls the screen (rule AND-004).
+Fails if the app crashes. Works with the release (R8) build, which is the point: R8
 problems only show when the app runs. Used by .github/workflows/android.yml.
 
-  android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-debug.apk --out e2e/
+  android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-fakemfs-debug.apk \
+      --risky testapp-riskyaccess-debug.apk --out e2e/
 
 Matches text in Bengali or English, whichever language the app shows.
 """
@@ -32,6 +36,9 @@ HOME = r"^(Your device security|আপনার ফোনের নিরাপ�
 SCAN = r"^(Scan now|এখন স্ক্যান করুন)$"
 FAKE = r"(Possible fake bKash / Nagad / bank app|সম্ভাব্য ভুয়া bKash / Nagad / ব্যাংক অ্যাপ)"
 FIXTURE_LABEL = r"bKash \(Nirapotta test\)"
+RISKY = r"(App from outside Play controls your screen|Play-এর বাইরের অ্যাপের হাতে পর্দার নিয়ন্ত্রণ)"
+RISKY_LABEL = r"Screen helper \(Nirapotta test\)"
+RISKY_SERVICE = "io.github.dipro20debnath.nirapotta.testfixture.riskyaccess/io.github.dipro20debnath.nirapotta.testfixture.NoopAccessibilityService"
 LOG_OK = r"(chain intact|চেইন অক্ষত)"
 
 
@@ -153,12 +160,20 @@ def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--app", required=True)
     p.add_argument("--fixture", required=True)
+    p.add_argument("--risky", help="the riskyaccess test app; its accessibility service is turned on before the scan")
     p.add_argument("--out", type=Path, default=Path("e2e"))
     a = p.parse_args(argv)
 
     d = Device(a.out)
     print(d.run("install", "-r", "-g", a.app).strip())
     print(d.run("install", "-r", a.fixture).strip())
+    if a.risky:
+        print(d.run("install", "-r", a.risky).strip())
+        # What the user does in Settings > Accessibility; Android then binds the service.
+        d.shell("settings", "put", "secure", "enabled_accessibility_services", RISKY_SERVICE)
+        d.shell("settings", "put", "secure", "accessibility_enabled", "1")
+        time.sleep(3)
+        print("accessibility on for:", d.shell("settings", "get", "secure", "enabled_accessibility_services").strip())
     d.run("logcat", "-c", check=False)
     d.shell("am", "start", "-W", "-n", ACTIVITY)
 
@@ -174,6 +189,11 @@ def main(argv: list[str] | None = None) -> int:
     print(f"found {fake.text!r}")
     d.screenshot("fake-found")
     d.wait_for(FIXTURE_LABEL, scroll=True)
+    if a.risky:
+        risky = d.wait_for(RISKY, scroll=True)
+        print(f"found {risky.text!r}")
+        d.wait_for(RISKY_LABEL, scroll=True)
+        d.screenshot("risky-found")
     d.wait_for(LOG_OK, scroll=True)
     d.screenshot("log-intact")
 
@@ -181,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     if crashes or not d.alive():
         print(crashes or "the app is no longer running", file=sys.stderr)
         return 1
-    print("OK: onboarding, consent, scan, fake bKash flagged, log intact, no crash")
+    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged" if a.risky else "") + ", log intact, no crash")
     return 0
 
 

@@ -23,7 +23,7 @@ jobs:
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
       - name: Unit tests, lint, debug APK
-        run: ./gradlew --no-daemon test lintDebug :app:assembleDebug :testapp:assembleDebug
+        run: ./gradlew --no-daemon test lintDebug :testapp:lintFakemfsDebug :testapp:lintRiskyaccessDebug :app:assembleDebug :testapp:assembleDebug
       - name: Android's log export checks out with the Python reference checker
         run: python3 ../tools/event_chain.py verify core/model/build/event-export-sample.json
       # Day 13: the shrunk (R8) release build, signed with the debug key so it can be tried on a
@@ -42,11 +42,12 @@ jobs:
         with:
           name: Nirapotta-android-release-test-apk
           path: android/app/build/outputs/apk/release/Nirapotta-release-test-*.apk
-      # Harmless bKash-named app for testing the fake-MFS detector; see docs/RUNNING.md.
+      # Harmless test apps: a bKash-named one (fake-MFS detector) and one with a do-nothing
+      # accessibility service (Day 24, rule AND-004); see docs/RUNNING.md.
       - uses: actions/upload-artifact@v7
         with:
-          name: Nirapotta-test-fake-mfs-apk
-          path: android/testapp/build/outputs/apk/debug/testapp-debug.apk
+          name: Nirapotta-test-apps
+          path: android/testapp/build/outputs/apk/*/debug/testapp-*-debug.apk
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -74,7 +75,7 @@ jobs:
           path: apks/release
       - uses: actions/download-artifact@v7
         with:
-          name: Nirapotta-test-fake-mfs-apk
+          name: Nirapotta-test-apps
           path: apks/fixture
       - name: Enable KVM
         run: |
@@ -89,7 +90,7 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: python3 tools/android_e2e.py --app "$(ls apks/release/*.apk | head -1)" --fixture apks/fixture/testapp-debug.apk --out e2e
+          script: python3 tools/android_e2e.py --app "$(ls apks/release/*.apk | head -1)" --fixture "$(ls apks/fixture/*/debug/testapp-fakemfs-debug.apk apks/fixture/testapp-fakemfs-debug.apk 2>/dev/null | head -1)" --risky "$(ls apks/fixture/*/debug/testapp-riskyaccess-debug.apk apks/fixture/testapp-riskyaccess-debug.apk 2>/dev/null | head -1)" --out e2e
       - uses: actions/upload-artifact@v7
         if: always()
         with:

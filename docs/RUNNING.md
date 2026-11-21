@@ -24,9 +24,20 @@
 
 ### ভুয়া bKash ধরা পড়ে কি না পরীক্ষা (দিন ৮)
 
-1. একই Actions run থেকে **Nirapotta-test-fake-mfs-apk** নামাও, আগের মতো ইনস্টল করো। নাম দেখাবে "bKash (Nirapotta test)"। এটা কিছুই করে না, কোনো পারমিশনও নেই; খুললে শুধু একটা নোটিস দেখায়।
+1. একই Actions run থেকে **Nirapotta-test-apps** নামাও (ভেতরে দুটো APK), `testapp-fakemfs-debug.apk` আগের মতো ইনস্টল করো। নাম দেখাবে "bKash (Nirapotta test)"। এটা কিছুই করে না, কোনো পারমিশনও নেই; খুললে শুধু একটা নোটিস দেখায়।
 2. Nirapotta খুলে **এখন স্ক্যান করুন**। স্কোর লাল "গুরুতর ঝুঁকি"-তে নামা উচিত, আর প্রথম সমস্যা **"সম্ভাব্য ভুয়া bKash / Nagad / ব্যাংক অ্যাপ"**।
 3. পরীক্ষা শেষে "bKash (Nirapotta test)" মুছে ফেলো, আবার স্ক্যান করো: স্কোর ফিরে আসবে।
+
+### পর্দা-নিয়ন্ত্রণের অ্যাপ ধরা পড়ে কি না পরীক্ষা (দিন ২৪)
+
+SikkahBot-জাতীয় প্রতারক অ্যাপ Accessibility চেয়ে পর্দা পড়ে আর PIN বসায়। এই পরীক্ষার অ্যাপের Accessibility সার্ভিস আছে, কিন্তু সেটা কিছুই করে না: পর্দা পড়ে না, কিছু চাপে না, কোনো পারমিশন নেই।
+
+1. **Nirapotta-test-apps** থেকে `testapp-riskyaccess-debug.apk` ইনস্টল করো। নাম "Screen helper (Nirapotta test)"।
+2. Settings → Accessibility → (Installed apps / Downloaded apps) → **Screen helper (Nirapotta test)** → চালু করো। Android 13+-এ আগে অ্যাপের তথ্য পাতার ⋮ মেনু থেকে **Allow restricted settings** লাগতে পারে, কারণ অ্যাপটা Play থেকে আসেনি: এটাই Android-এর নিজের সুরক্ষা।
+3. Nirapotta-য় **এখন স্ক্যান করুন**: গুরুতর ঝুঁকি, **"Play-এর বাইরের অ্যাপের হাতে পর্দার নিয়ন্ত্রণ"**, অ্যাপের নাম "Screen helper (Nirapotta test)"।
+4. পরীক্ষা শেষে Accessibility বন্ধ করো, অ্যাপটা মুছে ফেলো।
+
+CI-র এমুলেটর পরীক্ষাও (`tools/android_e2e.py --risky`) প্রতিবার এটা করে।
 
 ### নতুন অ্যাপের নোটিফিকেশন পরীক্ষা (দিন ৯)
 

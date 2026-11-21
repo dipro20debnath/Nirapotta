@@ -194,6 +194,31 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           # Leave the runner as the later steps expect.
           Set-MpPreference -EnableControlledFolderAccess Disabled -ErrorAction SilentlyContinue
+      # Day 24: the EICAR test file, harmless, which every antivirus reports as a test virus.
+      # Defender must find it, and the service must turn Defender's own event 1116 into an alert.
+      # The string is put together here, so the repository never holds it whole.
+      - name: Defender finds the EICAR test file, and Nirapotta reports it
+        shell: powershell
+        run: |
+          $mp = Get-MpComputerStatus -ErrorAction SilentlyContinue
+          Write-Host "Defender: antivirus $($mp.AntivirusEnabled), real-time $($mp.RealTimeProtectionEnabled), engine $($mp.AMEngineVersion), signatures $($mp.AntivirusSignatureVersion)"
+          if (-not $mp -or -not $mp.AntivirusEnabled) { Write-Host '::warning::Microsoft Defender Antivirus is not running on this runner; EICAR check skipped.'; exit 0 }
+          $eicar = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR' + '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
+          $dir = Join-Path $env:RUNNER_TEMP 'eicar'
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $since = Get-Date
+          try { [System.IO.File]::WriteAllText((Join-Path $dir 'eicar-test.txt'), $eicar) } catch { Write-Host "Real-time protection stopped the write: $($_.Exception.Message)" }
+          Start-MpScan -ScanType CustomScan -ScanPath $dir -ErrorAction SilentlyContinue
+          $seen = $null
+          for ($i = 0; $i -lt 30 -and -not $seen; $i++) {
+            Start-Sleep -Seconds 2
+            $seen = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1116; StartTime = $since } -MaxEvents 1 -ErrorAction SilentlyContinue
+          }
+          if (-not $seen) { Write-Host '::warning::Defender wrote no detection event (1116) for the EICAR file on this runner; the Nirapotta part was not checked.'; exit 0 }
+          Write-Host ("Defender event 1116 at {0}: {1}" -f $seen.TimeCreated, (($seen.Message -split "`r?`n" | Where-Object { $_ -match 'Name:|Path:' }) -join ' | '))
+          Start-Sleep -Seconds 5
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectMalwareAlert
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # If anything above failed, show why the service stopped: its own warnings and errors
       # (event source Nirapotta.Service), .NET crash reports and what the Service Control Manager saw.
       - name: Service diagnostics (only after a failure)

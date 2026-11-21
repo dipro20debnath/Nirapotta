@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label">Screen helper (Nirapotta test)</string>
+    <string name="notice">এটি Nirapotta-র পরীক্ষার অ্যাপ। এর একটা Accessibility সার্ভিস আছে যা কিছুই করে না: পর্দা পড়ে না, কিছু চাপে না, কোনো পারমিশন নেই।\n\nপ্রতারক অ্যাপ (যেমন SikkahBot) ঠিক এভাবেই Accessibility চায়। Settings → Accessibility থেকে এটা চালু করে Nirapotta-য় "এখন স্ক্যান করুন" চাপুন: "Play-এর বাইরের অ্যাপের হাতে পর্দার নিয়ন্ত্রণ" দেখানো উচিত।\n\nপরীক্ষা শেষে Accessibility বন্ধ করে অ্যাপটি মুছে ফেলুন।\n\nThis is a Nirapotta test app. Its accessibility service does nothing. Turn it on, scan with Nirapotta, then turn it off and uninstall.</string>
+    <string name="service_description">Nirapotta test: does nothing. Turn on only to test Nirapotta, then turn off.</string>
+</resources>

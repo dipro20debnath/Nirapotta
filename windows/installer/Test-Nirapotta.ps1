@@ -27,6 +27,8 @@ param(
     [switch]$ExpectCanaryAlert,
     # CI only: the early warning was turned off; removing its decoys must not raise an alarm.
     [switch]$ExpectNoCanaryDeleted,
+    # CI only (Day 24): Defender found the EICAR test file; require the malware alert built from its event 1116.
+    [switch]$ExpectMalwareAlert,
     # Write the chained event log here (same format as the app's export) for tools/event_chain.py.
     # Windows PowerShell 5.1 only: PowerShell 7 turns timestamps into dates and the hashes no longer match.
     [string]$ExportTo
@@ -138,6 +140,7 @@ try {
             if ($how -notcontains $h) { $ok = $false; Write-Host "         missing expected alert: ransomware-canary ($h)" }
         }
     }
+    if ($ExpectMalwareAlert -and -not @($alerts | Where-Object { $_.kind -eq 'malware-detected' -and "$($_.facts.threat)" -like '*EICAR*' })) { $ok = $false; Write-Host '         missing expected alert: malware-detected (EICAR)' }
     if ($ExpectNoCanaryDeleted -and $kinds -contains 'canary-deleted') { $ok = $false; Write-Host '         false alarm: turning the early warning off reported a deleted decoy' }
     if ($ExpectNoDeviceAlert -and @($kinds | Where-Object { $_ -like 'usb-*' })) { $ok = $false; Write-Host '         false alarm: devices already connected at install were reported as new' }
     if ($ExpectAlerts) {
