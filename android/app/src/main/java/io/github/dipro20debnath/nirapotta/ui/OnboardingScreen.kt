@@ -172,11 +172,11 @@ private fun LanguageStep(
 @Composable
 private fun ConsentStep() {
     Text(stringResource(R.string.onb_consent_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-    Text(stringResource(R.string.onb_we_check), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.onb_we_check), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
     for (item in listOf(R.string.onb_we_check_1, R.string.onb_we_check_2, R.string.onb_we_check_3, R.string.onb_we_check_4)) {
         Bullet("✓", stringResource(item))
     }
-    Text(stringResource(R.string.onb_we_dont), style = MaterialTheme.typography.titleMedium)
+    Text(stringResource(R.string.onb_we_dont), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
     for (item in listOf(R.string.onb_we_dont_1, R.string.onb_we_dont_2)) {
         Bullet("✕", stringResource(item))
     }
@@ -200,7 +200,8 @@ fun PrivacyPolicyLink() {
 @Composable
 private fun Bullet(mark: String, text: String) {
     Row {
-        Text(mark, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(end = Spacing.m))
+        // The heading above ("We check" / "We never") already says which list this is.
+        Mark(mark, spoken = null, modifier = Modifier.padding(end = Spacing.m), style = MaterialTheme.typography.bodyLarge)
         Text(text, style = MaterialTheme.typography.bodyLarge)
     }
 }

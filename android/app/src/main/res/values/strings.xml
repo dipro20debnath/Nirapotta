@@ -96,6 +96,8 @@
     <string name="band_needs_attention">Needs attention</string>
     <string name="band_high_risk">High risk</string>
     <string name="band_critical">Critical risk</string>
+    <!-- Day 23: what TalkBack says for the ✓ beside an app with nothing to worry about. -->
+    <string name="mark_no_concern">No concern</string>
     <string name="score_out_of">Security score out of 100</string>
     <string name="score_spoken">Security score %1$d, %2$s</string>
     <string name="score_no_findings">No problems found among your apps.</string>
@@ -147,6 +149,7 @@
     <string name="home_link_check">Check a link or message</string>
     <string name="link_header">Check a link or message</string>
     <string name="link_placeholder">Paste a link or a whole message</string>
+    <string name="link_field_label">Link or message</string>
     <string name="link_check">Check</string>
     <string name="link_verdict_danger">Do not open this link.</string>
     <string name="link_verdict_caution">Be careful with this link.</string>

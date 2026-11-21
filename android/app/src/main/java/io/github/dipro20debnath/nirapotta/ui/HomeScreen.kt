@@ -1,6 +1,7 @@
 package io.github.dipro20debnath.nirapotta.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,10 +10,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,7 +36,9 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -84,16 +88,29 @@ fun HomeScreen(
         ) {
             Text(stringResource(R.string.home_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
 
+            // Day 23: one element that stays put while its words change ("scanning", then "score 87,
+            // good"), so TalkBack says the result when a scan ends, as Narrator does on Windows.
+            val status = when (scan) {
+                is InventoryState.Done -> stringResource(R.string.score_spoken, scan.assessment.score, stringResource(bandLabel(scan.assessment.band)))
+                InventoryState.Scanning -> stringResource(R.string.inv_scanning)
+                InventoryState.Idle -> stringResource(R.string.home_not_scanned)
+            }
+            Box(Modifier.clearAndSetSemantics { contentDescription = status; liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
+                when (scan) {
+                    is InventoryState.Done -> ScoreGauge(score = scan.assessment.score, color = scan.assessment.band.color(), description = status, modifier = Modifier.size(200.dp))
+                    InventoryState.Scanning -> Shield(description = null, modifier = Modifier.size(120.dp))
+                    InventoryState.Idle -> Shield(description = null, modifier = Modifier.size(140.dp), breathe = true)
+                }
+            }
             when (scan) {
                 is InventoryState.Done -> Result(scan, onOpenList, onOpenApp)
                 InventoryState.Scanning -> {
-                    Shield(description = stringResource(R.string.inv_scanning), modifier = Modifier.size(120.dp))
                     CircularProgressIndicator()
-                    Text(stringResource(R.string.inv_scanning))
+                    // Said by the status above; not read twice.
+                    Text(stringResource(R.string.inv_scanning), modifier = Modifier.clearAndSetSemantics { })
                 }
                 InventoryState.Idle -> {
-                    Shield(description = stringResource(R.string.home_not_scanned), modifier = Modifier.size(140.dp), breathe = true)
-                    Card(Modifier.fillMaxWidth()) {
+                    OutlinedCard(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(Spacing.xl), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                             Text(stringResource(R.string.home_not_scanned), style = MaterialTheme.typography.titleMedium)
                             Text(stringResource(R.string.home_not_scanned_body), style = MaterialTheme.typography.bodyMedium)
@@ -155,11 +172,9 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
     val a = done.assessment
     val band = a.band
     val label = stringResource(bandLabel(band))
-    val spoken = stringResource(R.string.score_spoken, a.score, label)
 
-    // Day 15: the gauge fills while the number counts up; the band word and icon stay below,
-    // so the score never depends on colour alone (docs/MOTION.md).
-    ScoreGauge(score = a.score, color = band.color(), description = spoken, modifier = Modifier.size(200.dp))
+    // Day 15: the gauge (above, in HomeScreen) fills while the number counts up; the band word
+    // and icon stay below, so the score never depends on colour alone (docs/MOTION.md).
     // The gauge already says "score 87, good"; hide the band word and "out of 100" from
     // TalkBack so they are not read a second time without the number.
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clearAndSetSemantics { }) {
@@ -198,11 +213,12 @@ private fun FindingCard(f: Finding, onFix: (() -> Unit)? = null, onOpen: () -> U
         Severity.Medium -> ScoreBand.NeedsAttention
         Severity.Low -> ScoreBand.Good
     }
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Row(Modifier.padding(Spacing.l)) {
-            Text(bandIcon(band), color = band.color(), style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(Spacing.xl))
+            // Day 23: TalkBack says the risk ("High risk") for the sign, and can jump between findings by heading.
+            Mark(bandIcon(band), stringResource(bandLabel(band)), Modifier.widthIn(min = Spacing.xl).padding(end = Spacing.xs), band.color(), MaterialTheme.typography.titleMedium)
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Text(f.rule.title.get(lang), style = MaterialTheme.typography.titleMedium, color = band.color())
+                Text(f.rule.title.get(lang), style = MaterialTheme.typography.titleMedium, color = band.color(), modifier = Modifier.semantics { heading() })
                 Text(f.app?.label ?: stringResource(R.string.finding_this_phone), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 Text(f.rule.why.get(lang), style = MaterialTheme.typography.bodyMedium)
                 Text(f.rule.fix.get(lang), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -237,7 +253,7 @@ private fun HomePreview() {
 /** Day 12: the hash-chained log's own check, and export as JSON (docs/EVENT_LOG.md). */
 @Composable
 private fun LogCard(log: ChainStatus, onExport: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(stringResource(R.string.log_title), style = MaterialTheme.typography.titleSmall)
             if (log.ok) {
@@ -268,7 +284,7 @@ private fun TipCard() {
     var offset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
     val lesson = book.forDay(java.time.LocalDate.now().toEpochDay(), offset)
     val lang = LocalConfiguration.current.locales[0].language
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(stringResource(R.string.tip_header), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text(lesson.title.get(lang), style = MaterialTheme.typography.titleMedium)

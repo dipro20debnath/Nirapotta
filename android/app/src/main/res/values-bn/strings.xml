@@ -96,6 +96,8 @@
     <string name="band_needs_attention">নজর দিন</string>
     <string name="band_high_risk">উচ্চ ঝুঁকি</string>
     <string name="band_critical">গুরুতর ঝুঁকি</string>
+    <!-- Day 23: what TalkBack says for the ✓ beside an app with nothing to worry about. -->
+    <string name="mark_no_concern">সমস্যা নেই</string>
     <string name="score_out_of">১০০-এর মধ্যে নিরাপত্তা স্কোর</string>
     <string name="score_spoken">নিরাপত্তা স্কোর %1$d, %2$s</string>
     <string name="score_no_findings">আপনার অ্যাপগুলোতে কোনো সমস্যা পাওয়া যায়নি।</string>
@@ -147,6 +149,7 @@
     <string name="home_link_check">লিংক বা মেসেজ যাচাই</string>
     <string name="link_header">লিংক বা মেসেজ যাচাই</string>
     <string name="link_placeholder">লিংক বা পুরো মেসেজ পেস্ট করুন</string>
+    <string name="link_field_label">লিংক বা মেসেজ</string>
     <string name="link_check">যাচাই করুন</string>
     <string name="link_verdict_danger">এই লিংক খুলবেন না।</string>
     <string name="link_verdict_caution">এই লিংকে সাবধান থাকুন।</string>

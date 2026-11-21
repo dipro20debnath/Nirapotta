@@ -30,7 +30,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -110,10 +110,13 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
         ) {
             TextButton(onClick = onBack) { Text(stringResource(R.string.inv_back_home)) }
             Text(stringResource(R.string.link_header), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+            // Day 23: the instruction sits above the box; a long label wrapped at 200% text and
+            // its second line ran over the box's border.
+            Text(stringResource(R.string.link_placeholder), style = MaterialTheme.typography.bodyMedium)
             OutlinedTextField(
                 value = text,
                 onValueChange = { if (it.length <= LinkChecker.MAX_INPUT) text = it },
-                label = { Text(stringResource(R.string.link_placeholder)) },
+                label = { Text(stringResource(R.string.link_field_label)) },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -168,7 +171,7 @@ private fun Result(report: LinkReport, message: MessageReport?) {
             LinkSeverity.Medium -> R.string.link_severity_medium to ScoreBand.NeedsAttention
             LinkSeverity.Low -> R.string.link_severity_low to ScoreBand.Good
         }
-        Card(Modifier.fillMaxWidth()) {
+        OutlinedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
                 Text("${if (bangla) signal.title.bn else signal.title.en} · ${stringResource(severity)}", style = MaterialTheme.typography.titleSmall, color = signalBand.color())
                 Text(if (bangla) signal.why.bn else signal.why.en, style = MaterialTheme.typography.bodyMedium)
@@ -208,7 +211,7 @@ private fun FindingCard(f: LinkFinding) {
         LinkSeverity.Medium -> R.string.link_severity_medium to ScoreBand.NeedsAttention
         LinkSeverity.Low -> R.string.link_severity_low to ScoreBand.Good
     }
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text("${stringResource(title)} · ${stringResource(severity)}", style = MaterialTheme.typography.titleSmall, color = band.color())
             Text(body, style = MaterialTheme.typography.bodyMedium)
@@ -259,7 +262,7 @@ private fun QrCard(content: QrContent) {
         is QrContent.Text -> Triple(R.string.qr_text_title, content.text, ScoreBand.Good)
         is QrContent.Link -> return
     }
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = band.color())
             Text(body, style = MaterialTheme.typography.bodyMedium)

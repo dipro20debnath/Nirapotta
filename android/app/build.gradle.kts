@@ -19,6 +19,16 @@ val signing: Map<String, String> = run {
     }
 }
 val hasUploadKey = signing.values.all { it.isNotBlank() }
+
+// Day 23: Robolectric needs Android's own classes (android-all) to run the screen tests. Gradle
+// fetches the jar like any dependency, and Robolectric runs offline, so tests never download at
+// run time. The version (libs.versions.toml) is the one Robolectric asks for with SDK 36.
+val robolectricAndroidAll: Configuration by configurations.creating
+dependencies { robolectricAndroidAll(libs.robolectric.android.all) }
+val robolectricJars = tasks.register<Sync>("robolectricJars") {
+    from(robolectricAndroidAll)
+    into(layout.buildDirectory.dir("robolectric-jars"))
+}
 val testRelease = providers.gradleProperty("nirapotta.testRelease").orNull == "true"
 
 android {
@@ -72,6 +82,22 @@ android {
         // Reference data shared with the rest of the repo: stalkerware IOCs (Echap, CC BY 4.0), MFS apps.
         getByName("main").assets.srcDir(rootProject.file("../data"))
     }
+    testOptions {
+        unitTests {
+            // Robolectric reads the real resources and assets (rules, lessons) like the app does.
+            isIncludeAndroidResources = true
+            all { test ->
+                test.dependsOn(robolectricJars)
+                test.systemProperty("robolectric.offline", "true")
+                // Android 16's shared memory setup reaches into the JDK (Robolectric's own advice).
+                test.jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED", "--add-opens=java.base/java.io=ALL-UNNAMED")
+                test.systemProperty("robolectric.dependency.dir", layout.buildDirectory.dir("robolectric-jars").get().asFile.path)
+                // Screenshots go to build/outputs/roborazzi for review (docs/A11Y_REPORT.md).
+                test.systemProperty("roborazzi.test.record", "true")
+                test.systemProperty("roborazzi.output.dir", layout.buildDirectory.dir("outputs/roborazzi").get().asFile.path)
+            }
+        }
+    }
     androidResources {
         generateLocaleConfig = true
         localeFilters += listOf("en", "bn")
@@ -98,4 +124,11 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    // Day 23: accessibility checks and screenshots of the screens at 200% text, on the JVM
+    // with Robolectric (src/test/.../A11yRules.kt). Test only: nothing here ships in the app.
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
 }

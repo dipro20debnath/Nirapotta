@@ -22,6 +22,16 @@ private val LightScheme = lightColorScheme(
     outline = LightTokens.outline,
     // Dividers and the gauge track: the same token as Windows (OutlineBrush), not M3's default.
     outlineVariant = LightTokens.outline,
+    // Day 23: cards, switches and sheets take their colour from these. Left unset, Material's
+    // own lavender grey showed through and teal, orange and red text on cards fell below 4.5:1.
+    surfaceVariant = LightTokens.surface,
+    surfaceContainerLowest = LightTokens.surface,
+    surfaceContainerLow = LightTokens.surface,
+    surfaceContainer = LightTokens.surface,
+    surfaceContainerHigh = LightTokens.surface,
+    surfaceContainerHighest = LightTokens.surface,
+    surfaceBright = LightTokens.surface,
+    surfaceDim = LightTokens.background,
 )
 
 private val DarkScheme = darkColorScheme(
@@ -35,6 +45,16 @@ private val DarkScheme = darkColorScheme(
     onSurfaceVariant = DarkTokens.textMuted,
     outline = DarkTokens.outline,
     outlineVariant = DarkTokens.outline,
+    // Day 23: cards, switches and sheets take their colour from these. Left unset, Material's
+    // own lavender grey showed through and teal, orange and red text on cards fell below 4.5:1.
+    surfaceVariant = DarkTokens.surface,
+    surfaceContainerLowest = DarkTokens.surface,
+    surfaceContainerLow = DarkTokens.surface,
+    surfaceContainer = DarkTokens.surface,
+    surfaceContainerHigh = DarkTokens.surface,
+    surfaceContainerHighest = DarkTokens.surface,
+    surfaceBright = DarkTokens.surface,
+    surfaceDim = DarkTokens.background,
 )
 
 /** True while the dark palette is in use; read by [bandColor]. */

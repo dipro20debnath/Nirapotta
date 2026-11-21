@@ -17,14 +17,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
+import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -49,9 +51,11 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
@@ -101,7 +105,8 @@ fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Uni
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = Spacing.l)) {
             TextButton(onClick = { if (selectedApp != null) selected = null else onBack() }) {
-                Text("‹ " + stringResource(if (selectedApp != null) R.string.inv_title else R.string.inv_back_home))
+                Mark("‹ ", spoken = null)
+                Text(stringResource(if (selectedApp != null) R.string.inv_title else R.string.inv_back_home))
             }
             when {
                 done == null -> Scanning()
@@ -144,18 +149,19 @@ private fun AppList(done: InventoryState.Done, onSelect: (InstalledApp) -> Unit,
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.padding(vertical = Spacing.s)) {
                 for (source in SOURCE_ORDER) {
                     val n = counts[source] ?: 0
-                    if (n > 0) AssistChip(onClick = {}, label = { Text("${sourceName(source)}: $n") })
+                    // Day 23: counts, not buttons (a chip that does nothing was announced as one).
+                    if (n > 0) CountPill("${sourceName(source)}: $n")
                 }
             }
             if (stalkerCount > 0) {
-                Note("✕", pluralStringResource(R.plurals.inv_stalker_note, stalkerCount, stalkerCount), ScoreBand.Critical.color())
+                Note("✕", stringResource(R.string.band_critical), pluralStringResource(R.plurals.inv_stalker_note, stalkerCount, stalkerCount), ScoreBand.Critical.color())
             }
             val sideloaded = counts[InstallSource.Sideloaded] ?: 0
             if (sideloaded > 0) {
-                Note("!", pluralStringResource(R.plurals.inv_sideloaded_note, sideloaded, sideloaded), ScoreBand.NeedsAttention.color())
+                Note("!", stringResource(R.string.band_needs_attention), pluralStringResource(R.plurals.inv_sideloaded_note, sideloaded, sideloaded), ScoreBand.NeedsAttention.color())
             }
             if (powerfulCount > 0) {
-                Note("!", pluralStringResource(R.plurals.inv_capable_note, powerfulCount, powerfulCount), ScoreBand.NeedsAttention.color())
+                Note("!", stringResource(R.string.band_needs_attention), pluralStringResource(R.plurals.inv_capable_note, powerfulCount, powerfulCount), ScoreBand.NeedsAttention.color())
             }
             Toggle(stringResource(R.string.cap_only_filter), onlyPowerful) { onlyPowerful = it }
             Toggle(stringResource(R.string.inv_show_system), showSystem) { showSystem = it }
@@ -179,18 +185,30 @@ private fun AppList(done: InventoryState.Done, onSelect: (InstalledApp) -> Unit,
 }
 
 @Composable
-private fun Note(mark: String, text: String, color: Color) {
-    Row(Modifier.padding(bottom = Spacing.s)) {
-        Text(mark, color = color, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.width(Spacing.l))
+private fun Note(mark: String, spoken: String, text: String, color: Color) {
+    Row(Modifier.padding(bottom = Spacing.s).semantics(mergeDescendants = true) {}) {
+        Mark(mark, spoken, Modifier.widthIn(min = Spacing.l).padding(end = Spacing.xs), color, MaterialTheme.typography.bodyMedium)
         Text(text, color = color, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
 @Composable
+private fun CountPill(text: String) {
+    Surface(shape = MaterialTheme.shapes.small, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+        Text(text, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = Spacing.m, vertical = Spacing.s))
+    }
+}
+
+@Composable
 private fun Toggle(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    // Day 23: the whole row is the switch, so TalkBack says what it switches ("Show system
+    // apps, switch, off") instead of only "switch, off", and the label is tappable too.
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    ) {
         Text(label, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange)
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 
@@ -202,8 +220,15 @@ private fun AppRow(app: InstalledApp, match: IocMatch?, mfs: MfsMatch?, onClick:
         level <= 4 -> "!" to ScoreBand.NeedsAttention.color()
         else -> "✓" to ScoreBand.Excellent.color()
     }
+    val spoken = stringResource(
+        when {
+            level <= 1 -> R.string.band_critical
+            level <= 4 -> R.string.band_needs_attention
+            else -> R.string.mark_no_concern
+        },
+    )
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = Spacing.s), verticalAlignment = Alignment.CenterVertically) {
-        Text(mark, color = color, style = MaterialTheme.typography.titleMedium, modifier = Modifier.width(Spacing.xl))
+        Mark(mark, spoken, Modifier.widthIn(min = Spacing.xl).padding(end = Spacing.xs), color, MaterialTheme.typography.titleMedium)
         Column(Modifier.weight(1f)) {
             Text(app.label, style = MaterialTheme.typography.titleMedium)
             Text(sourceLine(app), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -218,7 +243,7 @@ private fun AppRow(app: InstalledApp, match: IocMatch?, mfs: MfsMatch?, onClick:
                 Text(tags.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = if (worrying) color else MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Text("›", style = MaterialTheme.typography.titleMedium)
+        Mark("›", spoken = null, style = MaterialTheme.typography.titleMedium)
     }
 }
 
@@ -241,7 +266,7 @@ private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null
         Fact(stringResource(R.string.inv_installed), date.format(Date(app.firstInstallMillis)))
         Fact(stringResource(R.string.inv_updated), date.format(Date(app.lastUpdateMillis)))
 
-        Text(stringResource(R.string.cap_section), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.cap_section), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         if (app.capabilities.isEmpty()) {
             Text(stringResource(R.string.cap_none), style = MaterialTheme.typography.bodyMedium)
         }
@@ -253,7 +278,7 @@ private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null
             CapabilityCard(app, grant)
         }
 
-        Text(stringResource(R.string.inv_signer), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.inv_signer), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.inv_signer_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (app.signerSha256.isEmpty()) {
             Text(stringResource(R.string.inv_signer_none))
@@ -276,9 +301,9 @@ private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null
 @Composable
 private fun FakeMfsCard(m: MfsMatch) {
     val context = LocalContext.current
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Text("✕ " + stringResource(R.string.mfs_title, m.reference.name), color = ScoreBand.Critical.color(), style = MaterialTheme.typography.titleMedium)
+            MarkedTitle("✕", stringResource(R.string.band_critical), stringResource(R.string.mfs_title, m.reference.name), ScoreBand.Critical.color())
             Text(
                 stringResource(if (m.kind == MfsMatchKind.Repackaged) R.string.mfs_repackaged_body else R.string.mfs_impersonation_body, m.reference.name),
                 style = MaterialTheme.typography.bodyMedium,
@@ -295,9 +320,14 @@ private fun FakeMfsCard(m: MfsMatch) {
 @Composable
 private fun StalkerwareCard(match: IocMatch) {
     val color = if (match.isStalkerware) ScoreBand.Critical.color() else ScoreBand.NeedsAttention.color()
-    Card(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
-            Text((if (match.isStalkerware) "✕ " else "! ") + stringResource(R.string.ioc_title), color = color, style = MaterialTheme.typography.titleMedium)
+            MarkedTitle(
+                if (match.isStalkerware) "✕" else "!",
+                stringResource(if (match.isStalkerware) R.string.band_critical else R.string.band_needs_attention),
+                stringResource(R.string.ioc_title),
+                color,
+            )
             Text(
                 stringResource(if (match.isStalkerware) R.string.ioc_stalker_body else R.string.ioc_watchware_body, match.entry.name),
                 style = MaterialTheme.typography.bodyMedium,
@@ -316,7 +346,10 @@ private fun CapabilityCard(app: InstalledApp, grant: CapabilityGrant) {
     val context = LocalContext.current
     val color = if (grant.granted) ScoreBand.NeedsAttention.color() else MaterialTheme.colorScheme.onSurfaceVariant
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-        Text((if (grant.granted) "! " else "· ") + capabilityName(grant.capability), color = color, style = MaterialTheme.typography.bodyLarge)
+        Row(Modifier.semantics(mergeDescendants = true) {}) {
+            Mark(if (grant.granted) "! " else "· ", if (grant.granted) stringResource(R.string.band_needs_attention) else null, color = color, style = MaterialTheme.typography.bodyLarge)
+            Text(capabilityName(grant.capability), color = color, style = MaterialTheme.typography.bodyLarge)
+        }
         Text(stringResource(capabilityWhy(grant.capability)), style = MaterialTheme.typography.bodyMedium)
         if (!grant.granted) {
             Text(stringResource(R.string.cap_requested_only), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -352,6 +385,15 @@ private fun capabilityWhy(cap: Capability): Int = when (cap) {
     Capability.NotificationListener -> R.string.cap_notification_why
     Capability.Overlay -> R.string.cap_overlay_why
     Capability.Sms -> R.string.cap_sms_why
+}
+
+/** A card's title after a sign; TalkBack reads "Critical risk, Possible fake bKash" and can jump to it as a heading. */
+@Composable
+private fun MarkedTitle(sign: String, spoken: String, title: String, color: Color) {
+    Row(Modifier.semantics(mergeDescendants = true) { heading() }) {
+        Mark("$sign ", spoken, color = color, style = MaterialTheme.typography.titleMedium)
+        Text(title, color = color, style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 @Composable

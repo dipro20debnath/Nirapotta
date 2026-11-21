@@ -52,6 +52,13 @@ jobs:
         with:
           name: android-reports
           path: android/**/build/reports/
+      # Day 23: every main screen in Bengali/English, at 200% text, dark and on a small phone,
+      # rendered by the accessibility tests (docs/A11Y_REPORT.md).
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-a11y-screenshots
+          path: android/app/build/outputs/roborazzi/
 
   # Day 14: the release (R8) build on a real Android system for the first time: onboarding,
   # consent, scan, and the dummy "bKash" must be flagged. GitHub's Linux runners have KVM.
