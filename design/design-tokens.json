@@ -15,6 +15,14 @@
     "bandHighRisk":   { "light": "#C2410C", "dark": "#FB923C" },
     "bandCritical":   { "light": "#B91C1C", "dark": "#F87171" }
   },
+  "highContrast": {
+    "$comment": "Day 23: with a Windows contrast theme on, every colour comes from the user's chosen system colours instead (Tokens.HighContrast.xaml). Window/WindowText are background and text, HotTrack is the hyperlink colour, GrayText the inactive-text colour (for outlines and the gauge track), Highlight the selected-text background (risk words and the gauge arc, so they stand apart from plain text). Meaning never depends on colour: every status also has a word and a sign.",
+    "primary": "HotTrack", "onPrimary": "Window", "secondary": "WindowText",
+    "background": "Window", "surface": "Window", "text": "WindowText", "textMuted": "WindowText",
+    "outline": "GrayText",
+    "bandExcellent": "Highlight", "bandGood": "Highlight", "bandNeedsAttention": "Highlight",
+    "bandHighRisk": "Highlight", "bandCritical": "Highlight"
+  },
   "contrast": {
     "$comment": "Pairs checked against WCAG AA (4.5:1 for normal text). The generator fails if any pair is below its minimum.",
     "pairs": [

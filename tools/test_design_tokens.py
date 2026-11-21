@@ -59,3 +59,29 @@ class MotionTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HighContrastTest(unittest.TestCase):
+    """Day 23: with a Windows contrast theme, every colour key exists and comes from the system."""
+
+    def test_every_color_has_a_system_color(self):
+        tokens = json.loads(dt.SOURCE.read_text(encoding="utf-8"))
+        self.assertEqual(dt.high_contrast_failures(tokens), [])
+
+    def test_missing_mapping_is_reported(self):
+        tokens = {"color": {"primary": {"light": "#000000", "dark": "#FFFFFF"}}, "highContrast": {}}
+        self.assertEqual(dt.high_contrast_failures(tokens), ["highContrast: no system colour for 'primary'"])
+
+    def test_unknown_system_color_is_reported(self):
+        tokens = {"color": {"primary": {"light": "#000000", "dark": "#FFFFFF"}}, "highContrast": {"primary": "Purple"}}
+        self.assertEqual(len(dt.high_contrast_failures(tokens)), 1)
+
+    def test_same_keys_as_light_and_no_fixed_colors(self):
+        import re
+        tokens = json.loads(dt.SOURCE.read_text(encoding="utf-8"))
+        out = dt.outputs(tokens)
+        keys = lambda text: set(re.findall(r'x:Key="([^"]+)"', text))
+        hc = out[dt.HIGH_CONTRAST_OUT]
+        self.assertEqual(keys(hc), keys(out[dt.XAML_OUT["light"]]))
+        self.assertNotRegex(hc, r"#[0-9A-Fa-f]{6}")
+        self.assertIn('<x:Static x:Key="BandCriticalBrush" Member="SystemColors.HighlightBrush" />', hc)

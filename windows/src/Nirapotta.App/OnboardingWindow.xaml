@@ -27,7 +27,8 @@
                         <Path Fill="Transparent" Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"
                               Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z" />
                     </Viewbox>
-                    <TextBlock Text="{DynamicResource Onb_Welcome_Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Center" />
+                    <TextBlock Text="{DynamicResource Onb_Welcome_Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Center"
+                               AutomationProperties.HeadingLevel="Level1" />
                     <TextBlock Text="{DynamicResource Onb_Welcome_Body}" Margin="0,16,0,0" TextWrapping="Wrap" LineHeight="24" TextAlignment="Center" />
                     <TextBlock Text="{DynamicResource Onb_Welcome_Private}" Margin="0,16,0,0" TextWrapping="Wrap" TextAlignment="Center"
                                Foreground="{DynamicResource TextMutedBrush}" />
@@ -35,7 +36,7 @@
 
                 <!-- Step 2: language and simple mode -->
                 <StackPanel x:Name="StepLanguage" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource Onb_Lang_Title}" FontSize="22" FontWeight="SemiBold" Margin="0,24,0,16" />
+                    <TextBlock Text="{DynamicResource Onb_Lang_Title}" FontSize="22" FontWeight="SemiBold" Margin="0,24,0,16" AutomationProperties.HeadingLevel="Level1" />
                     <RadioButton x:Name="LangBangla" Content="বাংলা" GroupName="lang" Margin="0,4" Checked="OnLanguageChanged" />
                     <RadioButton x:Name="LangEnglish" Content="English" GroupName="lang" Margin="0,4" Checked="OnLanguageChanged" />
                     <CheckBox x:Name="SimpleMode" Margin="0,24,0,0" Checked="OnSimpleModeChanged" Unchecked="OnSimpleModeChanged">
@@ -48,12 +49,13 @@
 
                 <!-- Step 3: what we check / don't, and consent -->
                 <StackPanel x:Name="StepConsent" Visibility="Collapsed">
-                    <TextBlock Text="{DynamicResource Onb_Consent_Title}" FontSize="22" FontWeight="SemiBold" Margin="0,24,0,16" TextWrapping="Wrap" />
-                    <TextBlock Text="{DynamicResource Onb_WeCheck}" FontWeight="SemiBold" />
+                    <TextBlock Text="{DynamicResource Onb_Consent_Title}" FontSize="22" FontWeight="SemiBold" Margin="0,24,0,16" TextWrapping="Wrap"
+                               AutomationProperties.HeadingLevel="Level1" />
+                    <TextBlock Text="{DynamicResource Onb_WeCheck}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
                     <TextBlock Text="{DynamicResource Onb_WeCheck_1}" Margin="0,6,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{DynamicResource Onb_WeCheck_2}" Margin="0,6,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{DynamicResource Onb_WeCheck_3}" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    <TextBlock Text="{DynamicResource Onb_WeDont}" FontWeight="SemiBold" Margin="0,16,0,0" />
+                    <TextBlock Text="{DynamicResource Onb_WeDont}" FontWeight="SemiBold" Margin="0,16,0,0" AutomationProperties.HeadingLevel="Level2" />
                     <TextBlock Text="{DynamicResource Onb_WeDont_1}" Margin="0,6,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{DynamicResource Onb_WeDont_2}" Margin="0,6,0,0" TextWrapping="Wrap" />
                     <TextBlock Text="{DynamicResource Onb_OnDevice}" Margin="0,16,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />

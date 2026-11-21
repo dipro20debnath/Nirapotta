@@ -61,6 +61,7 @@ public partial class MainWindow : FluentWindow
             if (scan is null)
             {
                 ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Failed");
+                LiveRegions.Announce(ScanMessage);
                 return;
             }
             var settings = App.Current.Settings;
@@ -146,6 +147,7 @@ public partial class MainWindow : FluentWindow
     {
         FixMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, key);
         FixMessage.Visibility = Visibility.Visible;
+        LiveRegions.Announce(FixMessage);
     }
 
     /// <summary>
@@ -224,6 +226,7 @@ public partial class MainWindow : FluentWindow
         finally
         {
             CanaryButton.IsEnabled = true;
+            LiveRegions.Announce(CanaryStatus);
         }
     }
 
@@ -262,6 +265,7 @@ public partial class MainWindow : FluentWindow
             LinkVerdictText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, verdictKey);
             LinkVerdictText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brushKey);
             LinkVerdictText.Visibility = Visibility.Visible;
+            LiveRegions.Announce(LinkVerdictText);
             var hasHost = report?.Host is { Length: > 0 };
             LinkTarget.Text = hasHost
                 ? string.Format(culture, (string)FindResource(report!.FeedChecked ? "Link_Target" : "Link_TargetNoFeed"), report.Host)
@@ -393,6 +397,7 @@ public partial class MainWindow : FluentWindow
             var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
             var intact = l.Chain.Ok && Nirapotta.Core.Storage.EventChain.Verify(l.Events).Ok;
             ExportMessage.Text = string.Format(culture, (string)FindResource(intact ? "Log_ExportedIntact" : "Log_ExportedBroken"), l.Events.Count.ToString("N0", culture));
+            LiveRegions.Announce(ExportMessage);
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {
@@ -445,6 +450,7 @@ public partial class MainWindow : FluentWindow
             PwnedResult.Text = string.Format(culture, (string)FindResource(key), (count ?? 0).ToString("N0", culture));
             PwnedResult.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brush);
             PwnedResult.Visibility = Visibility.Visible;
+            LiveRegions.Announce(PwnedResult);
         }
         finally
         {

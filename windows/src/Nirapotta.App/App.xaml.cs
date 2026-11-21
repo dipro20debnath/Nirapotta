@@ -50,9 +50,9 @@ public partial class App : Application
         // Closing the window leaves the tray icon running; "Exit" in its menu ends the app.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showRequest, (_, _) => Dispatcher.InvokeAsync(ShowMain), null, Timeout.Infinite, executeOnlyOnce: false);
-        ApplicationThemeManager.Changed += (theme, _) => SwapDictionary("Themes/Tokens.", theme == ApplicationTheme.Dark ? "Dark" : "Light");
+        ApplicationThemeManager.Changed += (theme, _) => SwapDictionary("Themes/Tokens.", TokenSet(theme));
         ApplicationThemeManager.ApplySystemTheme();
-        SwapDictionary("Themes/Tokens.", ApplicationThemeManager.GetAppTheme() == ApplicationTheme.Dark ? "Dark" : "Light");
+        SwapDictionary("Themes/Tokens.", TokenSet(ApplicationThemeManager.GetAppTheme()));
 
         Settings = SettingsStore.Load(SettingsStore.DefaultPath);
         ApplyPreferences(Settings);
@@ -63,6 +63,15 @@ public partial class App : Application
             ShowMain();
         }
     }
+
+    /// <summary>
+    /// Day 23: with a Windows contrast theme on, the colours come from it (Tokens.HighContrast.xaml,
+    /// generated from design/design-tokens.json); our own palette would ignore the user's choice.
+    /// </summary>
+    private static string TokenSet(ApplicationTheme theme) =>
+        SystemParameters.HighContrast || theme == ApplicationTheme.HighContrast ? "HighContrast"
+        : theme == ApplicationTheme.Dark ? "Dark"
+        : "Light";
 
     private static int RunCanaryCommand(string what)
     {
@@ -171,7 +180,9 @@ public partial class App : Application
         {
             dictionaries.Add(next);
         }
-        else if (current.Source!.OriginalString != next.Source.OriginalString)
+        // A contrast theme's colours are read when the file loads: switching from one contrast
+        // theme to another keeps the file name, so reload it anyway.
+        else if (current.Source!.OriginalString != next.Source.OriginalString || variant == "HighContrast")
         {
             dictionaries[dictionaries.IndexOf(current)] = next;
         }

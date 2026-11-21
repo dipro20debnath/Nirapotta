@@ -8,6 +8,7 @@ Outputs:
     android/core/designsystem/src/main/java/io/github/dipro20debnath/nirapotta/core/designsystem/Tokens.kt
     windows/src/Nirapotta.App/Themes/Tokens.Light.xaml
     windows/src/Nirapotta.App/Themes/Tokens.Dark.xaml
+    windows/src/Nirapotta.App/Themes/Tokens.HighContrast.xaml  (colours from Windows' contrast theme)
 """
 from __future__ import annotations
 
@@ -22,6 +23,10 @@ XAML_OUT = {
     "light": ROOT / "windows/src/Nirapotta.App/Themes/Tokens.Light.xaml",
     "dark": ROOT / "windows/src/Nirapotta.App/Themes/Tokens.Dark.xaml",
 }
+HIGH_CONTRAST_OUT = ROOT / "windows/src/Nirapotta.App/Themes/Tokens.HighContrast.xaml"
+# WPF SystemColors that a Windows contrast theme sets (Settings > Accessibility > Contrast themes).
+SYSTEM_COLORS = {"Window", "WindowText", "HotTrack", "GrayText", "Highlight", "HighlightText", "ButtonFace", "ButtonText"}
+_WPF_NAME = {"ButtonFace": "Control", "ButtonText": "ControlText"}
 HEADER = "Generated from design/design-tokens.json by tools/design_tokens.py. Do not edit by hand."
 
 
@@ -100,6 +105,14 @@ def kotlin(tokens: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
+def high_contrast_failures(tokens: dict) -> list[str]:
+    mapping = {k: v for k, v in tokens.get("highContrast", {}).items() if not k.startswith("$")}
+    failures = [f"highContrast: no system colour for '{name}'" for name in tokens["color"] if name not in mapping]
+    failures += [f"highContrast: '{name}' is not a colour token" for name in mapping if name not in tokens["color"]]
+    failures += [f"highContrast: '{v}' for '{k}' is not one of {sorted(SYSTEM_COLORS)}" for k, v in mapping.items() if v not in SYSTEM_COLORS]
+    return failures
+
+
 def xaml(tokens: dict, mode: str) -> str:
     lines = [
         f"<!-- {HEADER} -->",
@@ -109,6 +122,12 @@ def xaml(tokens: dict, mode: str) -> str:
     ]
     for name, value in tokens["color"].items():
         key = _pascal(name)
+        if mode == "highContrast":
+            # The user's own contrast colours, read when the file loads (the app reloads it on a theme change).
+            system = _WPF_NAME.get(tokens["highContrast"][name], tokens["highContrast"][name])
+            lines.append(f'    <x:Static x:Key="{key}Color" Member="SystemColors.{system}Color" />')
+            lines.append(f'    <x:Static x:Key="{key}Brush" Member="SystemColors.{system}Brush" />')
+            continue
         lines.append(f'    <Color x:Key="{key}Color">{value[mode]}</Color>')
         lines.append(f'    <SolidColorBrush x:Key="{key}Brush" Color="{value[mode]}" />')
     for group in ("spacing", "radius"):
@@ -132,6 +151,7 @@ def outputs(tokens: dict) -> dict[Path, str]:
     result = {KOTLIN_OUT: kotlin(tokens)}
     for mode, path in XAML_OUT.items():
         result[path] = xaml(tokens, mode)
+    result[HIGH_CONTRAST_OUT] = xaml(tokens, "highContrast")
     return result
 
 
@@ -140,6 +160,10 @@ def main(argv: list[str]) -> int:
     failures = contrast_failures(tokens)
     for f in failures:
         print(f"contrast: {f}", file=sys.stderr)
+    hc = high_contrast_failures(tokens)
+    for f in hc:
+        print(f, file=sys.stderr)
+    failures += hc
     check = "--check" in argv
     stale = []
     for path, text in outputs(tokens).items():

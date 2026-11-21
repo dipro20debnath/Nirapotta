@@ -18,7 +18,8 @@
                     <ColumnDefinition Width="32" />
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding Icon}" Foreground="{Binding Accent}" FontSize="20" FontWeight="Bold" />
+                <!-- Day 23: hidden from Narrator, which would read the sign's name; the status word follows the title. -->
+                <local:SignText Text="{Binding Icon}" Foreground="{Binding Accent}" FontSize="20" FontWeight="Bold" />
                 <StackPanel Grid.Column="1">
                     <TextBlock FontWeight="SemiBold" TextWrapping="Wrap">
                         <Run Text="{Binding Title, Mode=OneWay}" />
@@ -41,8 +42,9 @@
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="32,16,32,32" MaxWidth="440">
+                <!-- Day 23: headings, so Narrator users can jump between sections (H in scan mode). -->
                 <TextBlock Text="{DynamicResource Home_Title}" FontSize="24" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" TextWrapping="Wrap" />
+                           HorizontalAlignment="Center" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
 
                 <!-- Day 15: gauge around the breathing shield; the number counts up inside (docs/MOTION.md). -->
                 <Grid Width="200" Height="200" Margin="0,24,0,16">
@@ -74,11 +76,10 @@
                 <ui:Button x:Name="ScanButton" Margin="0,20,0,0" HorizontalAlignment="Stretch" Appearance="Primary"
                            Content="{DynamicResource Home_ScanButton}" Click="OnScan" />
                 <TextBlock x:Name="ScanMessage" Margin="0,8,0,0" HorizontalAlignment="Center" TextWrapping="Wrap"
-                           Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
+                           Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
 
                 <!-- Score: number, band word and icon, never colour alone. -->
-                <StackPanel x:Name="ScorePanel" Margin="0,8,0,0" Visibility="Collapsed" HorizontalAlignment="Center"
-                            AutomationProperties.LiveSetting="Polite">
+                <StackPanel x:Name="ScorePanel" Margin="0,8,0,0" Visibility="Collapsed" HorizontalAlignment="Center">
                     <TextBlock x:Name="BandText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
@@ -86,7 +87,7 @@
                 <!-- Day 20: one safety lesson a day (data/lessons/lessons.json). -->
                 <ui:Card Margin="0,16,0,0" Padding="16">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Tip_Header}" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" />
+                        <TextBlock Text="{DynamicResource Tip_Header}" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
                         <TextBlock x:Name="TipTitle" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
                         <TextBlock x:Name="TipBody" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="22" />
                         <ui:Button Content="{DynamicResource Tip_Next}" Appearance="Transparent" Margin="0,4,0,0" Padding="0,4" Click="OnNextTip" />
@@ -96,12 +97,15 @@
                 <!-- Day 20: settings Nirapotta can change, behind Windows' own administrator prompt. -->
                 <ui:Card x:Name="FixCard" Margin="0,16,0,0" Padding="16" Visibility="Collapsed">
                     <StackPanel>
-                        <TextBlock Text="{DynamicResource Fix_Header}" FontWeight="SemiBold" />
+                        <TextBlock Text="{DynamicResource Fix_Header}" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
                         <TextBlock Text="{DynamicResource Fix_Intro}" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
                         <ItemsControl x:Name="FixList" Margin="0,8,0,0">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,2" LineHeight="22" />
+                                    <DockPanel Margin="0,2">
+                                        <local:SignText Text="•" Margin="0,0,8,0" />
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" LineHeight="22" />
+                                    </DockPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
@@ -112,12 +116,13 @@
                 <TextBlock x:Name="FixMessage" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
 
                 <!-- Security-log alerts (failed logons, new admins). Shown even before a scan. -->
-                <TextBlock x:Name="AlertsHeader" Text="{DynamicResource Alerts_Header}" Margin="0,16,0,8" FontWeight="SemiBold" Visibility="Collapsed" />
+                <TextBlock x:Name="AlertsHeader" Text="{DynamicResource Alerts_Header}" Margin="0,16,0,8" FontWeight="SemiBold" Visibility="Collapsed"
+                           AutomationProperties.HeadingLevel="Level2" />
                 <TextBlock x:Name="AlertsNone" Text="{DynamicResource Alerts_None}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
                 <ItemsControl x:Name="Alerts" ItemTemplate="{StaticResource CardTemplate}" />
 
                 <!-- Day 17: paste a link from an SMS or chat; the service judges it without opening it. -->
-                <TextBlock Text="{DynamicResource Link_Header}" Margin="0,16,0,8" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource Link_Header}" Margin="0,16,0,8" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
                 <ui:Card Padding="16">
                     <StackPanel>
                         <ui:TextBox x:Name="LinkInput" PlaceholderText="{DynamicResource Link_Placeholder}" MaxLength="2048"
@@ -134,7 +139,7 @@
                            Foreground="{DynamicResource TextMutedBrush}" />
 
                 <!-- Day 22: has a password leaked? Only 5 characters of its SHA-1 hash leave the computer. -->
-                <TextBlock Text="{DynamicResource Pwned_Header}" Margin="0,16,0,8" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource Pwned_Header}" Margin="0,16,0,8" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
                 <ui:Card Padding="16">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Pwned_Explain}" TextWrapping="Wrap" LineHeight="22" />
@@ -148,7 +153,7 @@
                 </ui:Card>
 
                 <!-- Day 19: ransomware early warning. The app places decoys as the user; the service watches them. -->
-                <TextBlock Text="{DynamicResource Canary_Header}" Margin="0,16,0,8" FontWeight="SemiBold" />
+                <TextBlock Text="{DynamicResource Canary_Header}" Margin="0,16,0,8" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
                 <ui:Card Padding="16">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Canary_Explain}" TextWrapping="Wrap" LineHeight="22" />
@@ -159,7 +164,8 @@
                 </ui:Card>
 
                 <!-- Startup audit findings first (what to remove), then the eight system checks. -->
-                <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed" />
+                <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
+                           AutomationProperties.HeadingLevel="Level2" />
                 <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" />
 
                 <!-- Results: icon + status word + colour, then what happened and what to do. -->
@@ -178,7 +184,7 @@
                 <ui:Button x:Name="ExportButton" Content="{DynamicResource Log_Export}" Appearance="Transparent" Margin="0,8,0,0"
                            Padding="0,4" Click="OnExportLog" />
                 <TextBlock x:Name="ExportMessage" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"
-                           Foreground="{DynamicResource TextMutedBrush}" />
+                           Foreground="{DynamicResource TextMutedBrush}" AutomationProperties.LiveSetting="Polite" />
 
                 <TextBlock Margin="0,12,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}"
                            Text="{DynamicResource Home_NotAntivirus}" />
