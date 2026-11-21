@@ -91,6 +91,9 @@ Name: "{commonprograms}\Nirapotta"; Filename: "{app}\App\Nirapotta.exe"; Working
 ; Tray icon for every user at sign-in; it shows new high-risk alerts as notifications.
 Root: HKLM; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "Nirapotta"; ValueData: """{app}\App\Nirapotta.exe"" --tray"; Flags: uninsdeletevalue
 ; The service creates this event source for its checkpoints; removed on uninstall, never created here.
+; Since day 26 it lives in its own write-restricted "Nirapotta" log; the log itself stays (its
+; checkpoints and reset mark are what a reinstall compares with). The Application one is from older installs.
+Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Nirapotta\Nirapotta"; Flags: dontcreatekey uninsdeletekey
 Root: HKLM; Subkey: "SYSTEM\CurrentControlSet\Services\EventLog\Application\Nirapotta"; Flags: dontcreatekey uninsdeletekey
 
 [Run]

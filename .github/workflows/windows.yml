@@ -110,11 +110,11 @@ jobs:
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAfterLogCleared
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       # Day 12: an attacker with admin rights deletes the database. The checkpoint the service
-      # wrote to the Application log no longer matches, so the restarted service must say so.
+      # wrote to its own event log no longer matches, so the restarted service must say so.
       - name: Wiping the log is detected
         shell: powershell
         run: |
-          Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Nirapotta'; Id = 1000 } -MaxEvents 1 | ForEach-Object { Write-Host "Checkpoint: $($_.Message)" }
+          Get-WinEvent -FilterHashtable @{ LogName = 'Nirapotta'; Id = 1000 } -MaxEvents 1 | ForEach-Object { Write-Host "Checkpoint: $($_.Message)" }
           Stop-Service NirapottaService
           (Get-Service NirapottaService).WaitForStatus('Stopped', [TimeSpan]::FromSeconds(30))
           Remove-Item "$env:ProgramData\Nirapotta\nirapotta.db*" -Force
@@ -126,6 +126,40 @@ jobs:
       # knows (the list stays, but empty); at the next start every keyboard, USB drive and USB
       # network adapter present must be reported as new. The runner has at least a virtual keyboard
       # in most images; if it has none of the three kinds, say so and skip.
+      # Day 26: a standard user must not be able to forge a checkpoint (decision 026). The same
+      # user writing to the Application log is the control: it shows the test really ran as them.
+      - name: A standard user cannot forge a checkpoint
+        shell: powershell
+        run: |
+          Write-Host "Nirapotta log security: $((Get-WinEvent -ListLog Nirapotta).SecurityDescriptor)"
+          $sec = ConvertTo-SecureString ('Ci-' + [guid]::NewGuid().ToString('N').Substring(0, 12) + '!') -AsPlainText -Force
+          New-LocalUser -Name nirapotta-std -Password $sec | Out-Null
+          Add-LocalGroupMember -SID S-1-5-32-545 -Member nirapotta-std
+          $script = @'
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class Ev { [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern IntPtr RegisterEventSource(string s, string n); [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] public static extern bool ReportEvent(IntPtr h, ushort t, ushort c, uint id, IntPtr sid, ushort n, uint d, string[] s, IntPtr r); }'
+          function Write-As([string]$source, [string]$text) {
+            $h = [Ev]::RegisterEventSource($null, $source)
+            if ($h -eq [IntPtr]::Zero) { return "RegisterEventSource failed, error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())" }
+            $ok = [Ev]::ReportEvent($h, 4, 0, 1000, [IntPtr]::Zero, 1, 0, @($text), [IntPtr]::Zero)
+            "ReportEvent $ok, error $([Runtime.InteropServices.Marshal]::GetLastWin32Error())"
+          }
+          "user: $([Security.Principal.WindowsIdentity]::GetCurrent().Name)"
+          "forged checkpoint: " + (Write-As 'Nirapotta' 'checkpoint seq=1 head=forged-by-a-standard-user')
+          "control: " + (Write-As 'NirapottaCiControl' 'control event from a standard user')
+          '@
+          Set-Content -Path C:\Users\Public\nirapotta-forge.ps1 -Value $script -Encoding ASCII
+          $out = 'C:\Users\Public\nirapotta-forge.txt'
+          $cred = New-Object System.Management.Automation.PSCredential('nirapotta-std', $sec)
+          Start-Process powershell.exe -Credential $cred -WorkingDirectory C:\Users\Public -Wait -RedirectStandardOutput $out `
+            -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', 'C:\Users\Public\nirapotta-forge.ps1'
+          Get-Content $out -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  $_" }
+          $control = Get-WinEvent -LogName Application -FilterXPath "*[System[Provider[@Name='NirapottaCiControl']]]" -MaxEvents 1 -ErrorAction SilentlyContinue
+          $forged = @(Get-WinEvent -LogName Nirapotta -ErrorAction SilentlyContinue | Where-Object { $_.Message -like '*forged-by-a-standard-user*' })
+          Remove-LocalUser -Name nirapotta-std -ErrorAction SilentlyContinue
+          Remove-Item C:\Users\Public\nirapotta-forge.* -Force -ErrorAction SilentlyContinue
+          if ($forged.Count -gt 0) { throw 'A standard user wrote a checkpoint into the Nirapotta log' }
+          if (-not $control) { Write-Host '::warning::The standard user''s control event is missing, so this run cannot show who wrote what; forgery check inconclusive.'; exit 0 }
+          Write-Host 'A standard user can write to the Application log (control) but not into the Nirapotta log.'
       - name: A device the service has not seen is reported
         shell: powershell
         run: |
@@ -416,11 +450,11 @@ jobs:
           Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REMOVEDATA' -Wait
           Wait-Uninstalled
           Start-Sleep -Seconds 3
-          foreach ($left in @("$env:ProgramData\Nirapotta", 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\Nirapotta')) {
+          foreach ($left in @("$env:ProgramData\Nirapotta", 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Nirapotta\Nirapotta', 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Application\Nirapotta')) {
             if (Test-Path $left) { throw "Left behind: $left" }
           }
           if ((Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run').PSObject.Properties.Name -contains 'Nirapotta') { throw 'Tray Run entry left behind' }
-          $mark = Get-WinEvent -LogName Application -FilterXPath "*[System[Provider[@Name='Nirapotta'] and (EventID=1000 or EventID=1001)]]" -MaxEvents 1
+          $mark = Get-WinEvent -LogName Nirapotta -FilterXPath "*[System[(EventID=1000 or EventID=1001)]]" -MaxEvents 1
           Write-Host "Newest Nirapotta checkpoint event: $($mark.Id) $($mark.Message)"
           if ($mark.Id -ne 1001 -or $mark.TimeCreated -lt $before) { throw 'No new reset mark (event 1001) after uninstall with /REMOVEDATA' }
 

@@ -8,13 +8,22 @@ namespace Nirapotta.Service;
 
 /// <summary>
 /// Guards the event log: checks the whole hash chain when the service starts, compares it
-/// with the last checkpoint in the Windows Application log, and writes a new checkpoint at
+/// with the last checkpoint in Windows' "Nirapotta" event log, and writes a new checkpoint at
 /// start and every 6 hours. A broken chain or a checkpoint that no longer matches becomes a
 /// "log-tampered" alert (once per problem).
+///
+/// Day 26: the checkpoints used to go to the Application log, which any user may write to, so a
+/// standard user could forge one and cause a false alarm (decision 026). The "Nirapotta" log lets
+/// only SYSTEM and Administrators write; everyone signed in may read it.
 /// </summary>
 internal sealed partial class LogIntegrity(EventStore store, ILogger<LogIntegrity> logger)
 {
     public const string Source = "Nirapotta";
+    public const string LogName = "Nirapotta";
+
+    // Read 0x1, write 0x2, clear 0x4. SYSTEM and Administrators all; Event Log Readers,
+    // interactive and service users read only.
+    public const string LogSecurity = "O:BAG:SYD:(A;;0xf0007;;;SY)(A;;0x7;;;BA)(A;;0x1;;;S-1-5-32-573)(A;;0x1;;;IU)(A;;0x1;;;SU)";
     private const string ReportedKey = "chain.reported";
     private static readonly TimeSpan CheckpointInterval = TimeSpan.FromHours(6);
 
@@ -75,13 +84,14 @@ internal sealed partial class LogIntegrity(EventStore store, ILogger<LogIntegrit
         }
         try
         {
-            if (!EventLog.SourceExists(Source))
-            {
-                EventLog.CreateEventSource(Source, "Application");
-            }
+            EnsureLog();
             EventLog.WriteEntry(Source, new LogCheckpoint(seq, head).Format(), EventLogEntryType.Information, LogCheckpoint.EventId);
+            if (!SecureLog())
+            {
+                LogCheckpointFailed(logger, "the write restriction on the Nirapotta log could not be set yet");
+            }
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.Security.SecurityException or ArgumentException)
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.Security.SecurityException or ArgumentException or EventLogException or UnauthorizedAccessException)
         {
             LogCheckpointFailed(logger, ex.Message);
         }
@@ -95,19 +105,61 @@ internal sealed partial class LogIntegrity(EventStore store, ILogger<LogIntegrit
     {
         try
         {
-            // Old checkpoints stay in the Application log even when the source was unregistered.
-            if (!EventLog.SourceExists(Source))
-            {
-                EventLog.CreateEventSource(Source, "Application");
-            }
+            // Old checkpoints stay in the log even when the source was unregistered.
+            EnsureLog();
             EventLog.WriteEntry(Source, "Nirapotta event log reset: data removed by the uninstaller", EventLogEntryType.Information, LogCheckpoint.ResetEventId);
+            SecureLog();
             return true;
         }
-        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.Security.SecurityException or ArgumentException)
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.Security.SecurityException or ArgumentException or EventLogException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine(ex.Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// The "Nirapotta" log with its write restriction. An install from before day 26 has the source
+    /// in the Application log: it moves (old checkpoints stay behind and are no longer read, so
+    /// the first start after the update has nothing to compare with, as after a fresh install).
+    /// </summary>
+    public static void EnsureLog()
+    {
+        if (EventLog.SourceExists(Source) && !string.Equals(EventLog.LogNameFromSourceName(Source, "."), LogName, StringComparison.OrdinalIgnoreCase))
+        {
+            EventLog.DeleteEventSource(Source);
+        }
+        if (!EventLog.SourceExists(Source))
+        {
+            EventLog.CreateEventSource(new EventSourceCreationData(Source, LogName));
+        }
+    }
+
+    /// <summary>
+    /// The write restriction, through the event log API so it applies at once (a registry edit
+    /// waits for a restart). A log created a moment ago may not be known to the event log service
+    /// yet, hence the few tries. True when the restriction is in place.
+    /// </summary>
+    public static bool SecureLog()
+    {
+        for (var attempt = 0; attempt < 5; attempt++)
+        {
+            try
+            {
+                using var config = new EventLogConfiguration(LogName);
+                if (!string.Equals(config.SecurityDescriptor, LogSecurity, StringComparison.Ordinal))
+                {
+                    config.SecurityDescriptor = LogSecurity;
+                    config.SaveChanges();
+                }
+                return true;
+            }
+            catch (EventLogException)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(1));
+            }
+        }
+        return false;
     }
 
     private LogCheckpoint? LastCheckpoint()
@@ -116,7 +168,7 @@ internal sealed partial class LogIntegrity(EventStore store, ILogger<LogIntegrit
         {
             // The newest checkpoint or reset mark: after a reset (uninstall -RemoveData) there
             // is nothing to compare a fresh database with.
-            var query = new EventLogQuery("Application", PathType.LogName,
+            var query = new EventLogQuery(LogName, PathType.LogName,
                 $"*[System[Provider[@Name='{Source}'] and (EventID={LogCheckpoint.EventId} or EventID={LogCheckpoint.ResetEventId})]]")
             { ReverseDirection = true };
             using var reader = new EventLogReader(query);

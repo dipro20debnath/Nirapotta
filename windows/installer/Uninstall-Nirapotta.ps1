@@ -31,7 +31,8 @@ if ($service) {
 
 Remove-ItemProperty -Path 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'Nirapotta' -ErrorAction SilentlyContinue
 Get-Process -Name 'Nirapotta' -ErrorAction SilentlyContinue | Stop-Process -Force
-# The service's event-log source for checkpoints (entries already written stay in the Application log).
+# The service's event-log source for checkpoints (entries already written stay in the Nirapotta log;
+# before day 26 they were in the Application log).
 if ([System.Diagnostics.EventLog]::SourceExists('Nirapotta')) {
     if ($RemoveData) {
         # Event 1001: the data is removed on purpose, so a later reinstall's fresh log is not

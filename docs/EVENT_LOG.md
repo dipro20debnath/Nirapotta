@@ -29,13 +29,13 @@ hash = SHA-256( UTF-8( "NIRAPOTTA-EVENT-1\n" + seq + "\n" + ts + "\n" + kind + "
 | মাঝের একটা ঘটনার লেখা বদলাল | হ্যাঁ: ওই ঘটনার হ্যাশ মেলে না |
 | মাঝের একটা ঘটনা মুছল | হ্যাঁ: পরেরটার `prev` মেলে না |
 | শেষের কয়েকটা ঘটনা মুছল | Windows: হ্যাঁ, বাইরের চেকপয়েন্ট দিয়ে (নিচে)। Android: না |
-| পুরো লগ মুছল বা নতুন করে পুরো চেইন হিসাব করে লিখল | Windows: হ্যাঁ, চেকপয়েন্ট দিয়ে, যদি না Application লগও মোছে (তখন Windows নিজে "log cleared" লিখে রাখে)। Android: না |
+| পুরো লগ মুছল বা নতুন করে পুরো চেইন হিসাব করে লিখল | Windows: হ্যাঁ, চেকপয়েন্ট দিয়ে, যদি না Nirapotta ইভেন্ট লগও মোছে (তখন Windows নিজে "log cleared" লিখে রাখে)। Android: না |
 
 হ্যাশ-চেইন কোনো তালা নয়, প্রমাণ। যার Administrator (Windows) বা root (Android) অধিকার আছে, সে চাইলে সবকিছু নতুন করে লিখতে পারে; চেইন শুধু নিশ্চিত করে যে কাজটা চুপচাপ করা যায় না। `tools/test_event_chain.py`-এ এই সীমাটাও টেস্ট হিসেবে লেখা আছে।
 
 ## Windows: চেকপয়েন্ট
 
-সার্ভিস চালু হলে আর প্রতি ৬ ঘণ্টায় চেইনের মাথা (`seq` আর `hash`) Windows-এর **Application** লগে লেখে: উৎস `Nirapotta`, Event ID 1000, লেখা `Nirapotta event-log checkpoint: seq=… head=…`। পরের বার চালু হলে সার্ভিস:
+সার্ভিস চালু হলে আর প্রতি ৬ ঘণ্টায় চেইনের মাথা (`seq` আর `hash`) Windows-এর নিজস্ব **Nirapotta** ইভেন্ট লগে লেখে (Event Viewer → Applications and Services Logs → Nirapotta): উৎস `Nirapotta`, Event ID 1000, লেখা `Nirapotta event-log checkpoint: seq=… head=…`। এই লগে লিখতে পারে শুধু SYSTEM আর Administrators, পড়তে পারে সবাই (দিন ২৬; আগে Application লগে ছিল, যেখানে যেকোনো ব্যবহারকারী নকল চেকপয়েন্ট লিখে ভুল সতর্কতা ঘটাতে পারত)। পরের বার চালু হলে সার্ভিস:
 
 1. পুরো চেইন যাচাই করে;
 2. শেষ চেকপয়েন্টের `seq`-এ ডেটাবেসে একই হ্যাশ আছে কি না দেখে।
