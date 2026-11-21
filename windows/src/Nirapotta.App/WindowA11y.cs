@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Media;
+using System.Windows.Threading;
 
 namespace Nirapotta.App;
 
@@ -18,13 +19,19 @@ internal static class WindowA11y
         ("TitleBarCloseButton", "A11y_Close"),
     ];
 
-    public static void NameTitleBarButtons(Window window)
+    /// <summary>After the title bar's template is in place (the CI check showed a plain walk at Loaded found nothing).</summary>
+    public static void NameTitleBarButtons(Window window) =>
+        window.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => NameNow(window));
+
+    private static void NameNow(Window window)
     {
         foreach (var element in Descendants(window))
         {
+            // WPF-UI gives these an AutomationId, which is what UI Automation shows; match either.
+            var id = AutomationProperties.GetAutomationId(element);
             foreach (var (part, key) in TitleBarButtons)
             {
-                if (element.Name == part)
+                if (element.Name == part || id == part)
                 {
                     element.SetResourceReference(AutomationProperties.NameProperty, key);
                 }

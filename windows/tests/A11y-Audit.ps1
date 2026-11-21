@@ -116,9 +116,13 @@ try {
         $parent = $walker.GetParent($e)
         $parentType = ''
         if ($parent) { $parentType = $parent.Current.ControlType.ProgrammaticName -replace '^ControlType\.', '' }
-        # A scrollbar's own page areas: not reachable by keyboard, and Narrator scrolls the pane
-        # itself (scroll pattern), so they need no name of their own.
-        if ($parentType -eq 'ScrollBar' -and -not $c.IsKeyboardFocusable) { continue }
+        # Inside a scrollbar (page areas, arrow buttons and their glyphs): not reachable by
+        # keyboard, and Narrator scrolls the pane itself (scroll pattern), so no names needed.
+        $inScrollBar = $false
+        for ($a = $parent; $a -and -not $inScrollBar; $a = $walker.GetParent($a)) {
+            if ($a.Current.ControlType -eq [System.Windows.Automation.ControlType]::ScrollBar) { $inScrollBar = $true }
+        }
+        if ($inScrollBar -and -not $c.IsKeyboardFocusable) { continue }
         $interactive = $c.IsKeyboardFocusable -or ($named -contains $type)
         if ($interactive -and [string]::IsNullOrWhiteSpace($c.Name)) {
             $failures.Add("no name: $type (AutomationId '$($c.AutomationId)', class $($c.ClassName))")
