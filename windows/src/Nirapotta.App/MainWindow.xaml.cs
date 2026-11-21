@@ -23,6 +23,7 @@ public partial class MainWindow : FluentWindow
         // Turning Windows "Animation effects" off (or on) applies at once.
         SystemParameters.StaticPropertyChanged += OnSystemParameterChanged;
         Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
+        ShowTip();
         Loaded += async (_, _) =>
         {
             Breathe(true);
@@ -84,6 +85,23 @@ public partial class MainWindow : FluentWindow
         {
             ScanButton.IsEnabled = true;
         }
+    }
+
+    private static readonly Lazy<Core.Lessons.LessonBook> Lessons = new(Core.Lessons.LessonBook.LoadEmbedded);
+    private int _tipOffset;
+
+    private void ShowTip()
+    {
+        var lesson = Lessons.Value.ForDay(DateOnly.FromDateTime(DateTime.Now), _tipOffset);
+        var english = App.Current.Settings.Language == UserSettings.English;
+        TipTitle.Text = english ? lesson.Title.En : lesson.Title.Bn;
+        TipBody.Text = english ? lesson.Body.En : lesson.Body.Bn;
+    }
+
+    private void OnNextTip(object sender, RoutedEventArgs e)
+    {
+        _tipOffset++;
+        ShowTip();
     }
 
     private IReadOnlyList<string> _fixes = [];

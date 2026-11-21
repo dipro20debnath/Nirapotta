@@ -20,6 +20,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -96,6 +98,7 @@ fun HomeScreen(
             }
 
             notificationPrompt()
+            TipCard()
 
             if (!mayScan) {
                 Text(stringResource(R.string.home_no_consent), style = MaterialTheme.typography.bodyMedium)
@@ -234,3 +237,26 @@ private fun LogCard(log: ChainStatus, onExport: () -> Unit) {
     }
 }
 
+/** Day 20: one short safety lesson a day (data/lessons/lessons.json), and "next tip". */
+@Composable
+private fun TipCard() {
+    val context = LocalContext.current
+    val book = androidx.compose.runtime.remember {
+        try {
+            io.github.dipro20debnath.nirapotta.core.rules.LessonBook.parse(context.assets.open("lessons/lessons.json").bufferedReader().use { it.readText() })
+        } catch (_: java.io.IOException) {
+            null
+        }
+    } ?: return
+    var offset by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableIntStateOf(0) }
+    val lesson = book.forDay(java.time.LocalDate.now().toEpochDay(), offset)
+    val lang = LocalConfiguration.current.locales[0].language
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            Text(stringResource(R.string.tip_header), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text(lesson.title.get(lang), style = MaterialTheme.typography.titleMedium)
+            Text(lesson.body.get(lang), style = MaterialTheme.typography.bodyMedium)
+            TextButton(onClick = { offset++ }) { Text(stringResource(R.string.tip_next)) }
+        }
+    }
+}

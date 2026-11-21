@@ -249,4 +249,8 @@
     <sys:String x:Key="Pwned_NotFound">জানা ফাঁসের তালিকায় পাওয়া যায়নি। তবু একই পাসওয়ার্ড একাধিক জায়গায় ব্যবহার করবেন না।</sys:String>
     <sys:String x:Key="Pwned_Unreachable">Have I Been Pwned-এ পৌঁছানো গেল না (ইন্টারনেট?), তাই যাচাই হয়নি।</sys:String>
     <sys:String x:Key="Pwned_EmailLink">আপনার ইমেইল ফাঁস হয়েছে কিনা: haveibeenpwned.com খুলুন</sys:String>
+
+    <!-- Day 20: tip of the day (data/lessons). -->
+    <sys:String x:Key="Tip_Header">আজকের টিপ</sys:String>
+    <sys:String x:Key="Tip_Next">পরের টিপ</sys:String>
 </ResourceDictionary>

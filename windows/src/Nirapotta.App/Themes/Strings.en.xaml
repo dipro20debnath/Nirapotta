@@ -249,4 +249,8 @@
     <sys:String x:Key="Pwned_NotFound">Not found in known breaches. Still, do not use the same password in more than one place.</sys:String>
     <sys:String x:Key="Pwned_Unreachable">Could not reach Have I Been Pwned (internet?), so nothing was checked.</sys:String>
     <sys:String x:Key="Pwned_EmailLink">Has your e-mail leaked? Open haveibeenpwned.com</sys:String>
+
+    <!-- Day 20: tip of the day (data/lessons). -->
+    <sys:String x:Key="Tip_Header">Tip of the day</sys:String>
+    <sys:String x:Key="Tip_Next">Next tip</sys:String>
 </ResourceDictionary>

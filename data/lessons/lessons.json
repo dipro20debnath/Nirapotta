@@ -1,0 +1,121 @@
+{
+  "$comment": [
+    "Ten short safety lessons (day 20, D), shown as 'Tip of the day' on both apps' home screens.",
+    "Each is one idea, two or three sentences, Bengali first. Facts only from the plan's sources",
+    "(SikkahBot analysis, MFS fraud write-ups) and general security practice; no phone numbers",
+    "or brand claims that were not checked. Tested: both languages present, no empty text."
+  ],
+  "schemaVersion": 1,
+  "lessons": [
+    {
+      "id": "pin-otp",
+      "title": {
+        "bn": "PIN আর OTP শুধু আপনার",
+        "en": "Your PIN and OTP are yours alone"
+      },
+      "body": {
+        "bn": "bKash, Nagad, ব্যাংক বা পুলিশ, কেউ কখনো ফোনে বা মেসেজে PIN বা OTP চায় না। যে চায়, সে-ই প্রতারক, যত বিশ্বাসযোগ্যই শোনাক।",
+        "en": "bKash, Nagad, banks and the police never ask for a PIN or OTP by phone or message. Whoever asks is the scammer, however convincing they sound."
+      }
+    },
+    {
+      "id": "money-by-mistake",
+      "title": {
+        "bn": "\"ভুল করে টাকা চলে গেছে\"",
+        "en": "\"I sent money to you by mistake\""
+      },
+      "body": {
+        "bn": "আগে একটা ভুয়া \"Cash In\" SMS আসে, তারপর ফোন: \"ভাই, ফেরত দিন\"। SMS নয়, নিজের অ্যাপে ব্যালেন্স দেখুন। সত্যিই ভুল হলে প্রেরক কোম্পানির হেল্পলাইনে জানাবে।",
+        "en": "First a fake \"Cash In\" SMS, then a call: \"please send it back\". Check the balance in your own app, not the SMS. If it really was a mistake, the sender can ask the company's helpline."
+      }
+    },
+    {
+      "id": "apk",
+      "title": {
+        "bn": "অ্যাপ শুধু Play Store থেকে",
+        "en": "Apps only from Play Store"
+      },
+      "body": {
+        "bn": "লিংক থেকে নামানো APK-ই ভুয়া bKash আর \"বৃত্তি\" অ্যাপ ছড়ানোর প্রধান পথ। কেউ ফাইল পাঠিয়ে বসাতে বললে বসাবেন না।",
+        "en": "APK files from links are the main way fake bKash and \"scholarship\" apps spread. If someone sends you a file to install, do not install it."
+      }
+    },
+    {
+      "id": "accessibility",
+      "title": {
+        "bn": "Accessibility অনুমতি মানে পুরো ফোন",
+        "en": "Accessibility access means the whole phone"
+      },
+      "body": {
+        "bn": "যে অ্যাপ Accessibility পায়, সে পর্দা পড়তে আর আপনার হয়ে চাপ দিতে পারে, PIN-ও লিখতে পারে। শুধু সত্যিই দরকারি অ্যাপকে দিন; নিরাপত্তা দেখায় কারা পেয়েছে।",
+        "en": "An app with Accessibility access can read the screen and tap for you, PIN included. Give it only to apps that truly need it; Nirapotta shows which have it."
+      }
+    },
+    {
+      "id": "lookalike-links",
+      "title": {
+        "bn": "লিংকের নাম মিলিয়ে নিন",
+        "en": "Read the link's name"
+      },
+      "body": {
+        "bn": "\"bkash-bonus\" বা \"bkash.com.verify\" দিয়ে শুরু হওয়া ঠিকানা দেখতে কাছাকাছি, কিন্তু আসল নয়: আসল নামের পরে আরও কিছু জুড়ে দেওয়া। লিংক না খুলে নিরাপত্তায় পেস্ট বা share করে দেখে নিন।",
+        "en": "Addresses starting \"bkash-bonus\" or \"bkash.com.verify\" look close but are not real: something is added after the real name. Paste or share the link into Nirapotta before opening it."
+      }
+    },
+    {
+      "id": "qr-payee",
+      "title": {
+        "bn": "QR-এ টাকা দেওয়ার আগে নাম দেখুন",
+        "en": "Check the name before paying by QR"
+      },
+      "body": {
+        "bn": "দোকানের QR-এর ওপর কেউ নিজের QR-এর স্টিকার লাগাতে পারে। টাকা পাঠানোর আগে MFS অ্যাপে প্রাপকের নাম মিলিয়ে নিন।",
+        "en": "Someone can stick their own QR over a shop's. Before you pay, check the receiver's name in your MFS app."
+      }
+    },
+    {
+      "id": "lock-and-update",
+      "title": {
+        "bn": "স্ক্রিন লক আর আপডেট",
+        "en": "Screen lock and updates"
+      },
+      "body": {
+        "bn": "ফোন হারালে স্ক্রিন লকই প্রথম বাধা। আর নিরাপত্তা আপডেট পুরনো ফাঁক বন্ধ করে; আপডেট এলে দেরি করবেন না।",
+        "en": "A screen lock is the first barrier when a phone is lost. Security updates close old holes; install them when they arrive."
+      }
+    },
+    {
+      "id": "public-wifi",
+      "title": {
+        "bn": "খোলা Wi-Fi-তে টাকার কাজ নয়",
+        "en": "No money matters on open Wi-Fi"
+      },
+      "body": {
+        "bn": "পাসওয়ার্ড ছাড়া Wi-Fi-তে আশপাশের অন্যরা তথ্য দেখতে পারে। ব্যাংক বা MFS-এর কাজ নিজের মোবাইল ডেটায় করুন।",
+        "en": "On Wi-Fi without a password, others nearby can see traffic. Do bank and MFS tasks on your own mobile data."
+      }
+    },
+    {
+      "id": "scholarship",
+      "title": {
+        "bn": "বৃত্তির টাকা পেতে ফি লাগে না",
+        "en": "No fee to receive a scholarship"
+      },
+      "body": {
+        "bn": "শিক্ষার্থীদের লক্ষ্য করে ভুয়া বৃত্তির অ্যাপ ছড়ানো হয়েছে। সরকারি বৃত্তির খবর .gov.bd সাইটে; কেউ ফি বা অ্যাপ বসাতে বললে সেটা প্রতারণা।",
+        "en": "Fake scholarship apps have targeted students. Government scholarships are announced on .gov.bd sites; a fee or an app to install means a scam."
+      }
+    },
+    {
+      "id": "passwords-backups",
+      "title": {
+        "bn": "আলাদা পাসওয়ার্ড, আর ব্যাকআপ",
+        "en": "Different passwords, and backups"
+      },
+      "body": {
+        "bn": "এক পাসওয়ার্ড এক জায়গায় ফাঁস হলে বাকিগুলোও যায়, তাই প্রতিটায় আলাদা দিন। দরকারি ফাইলের কপি রাখুন অন্য জায়গায়: র‍্যানসমওয়্যারের সবচেয়ে ভালো উত্তর ব্যাকআপ।",
+        "en": "When one password leaks, every account using it is exposed, so use a different one each time. Keep copies of important files elsewhere: backups are the best answer to ransomware."
+      }
+    }
+  ]
+}

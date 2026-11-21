@@ -83,6 +83,16 @@
                     <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
 
+                <!-- Day 20: one safety lesson a day (data/lessons/lessons.json). -->
+                <ui:Card Margin="0,16,0,0" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Tip_Header}" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" />
+                        <TextBlock x:Name="TipTitle" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock x:Name="TipBody" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="22" />
+                        <ui:Button Content="{DynamicResource Tip_Next}" Appearance="Transparent" Margin="0,4,0,0" Padding="0,4" Click="OnNextTip" />
+                    </StackPanel>
+                </ui:Card>
+
                 <!-- Day 20: settings Nirapotta can change, behind Windows' own administrator prompt. -->
                 <ui:Card x:Name="FixCard" Margin="0,16,0,0" Padding="16" Visibility="Collapsed">
                     <StackPanel>

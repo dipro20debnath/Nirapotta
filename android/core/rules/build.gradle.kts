@@ -41,4 +41,7 @@ tasks.withType<Test>().configureEach {
     systemProperty("messages.rules", messageRules.absolutePath)
     systemProperty("messages.cases", messageCases.absolutePath)
     inputs.files(messageRules, messageCases).withPathSensitivity(PathSensitivity.NONE).withPropertyName("messageData")
+    val lessons = rootProject.file("../data/lessons/lessons.json")
+    systemProperty("lessons", lessons.absolutePath)
+    inputs.file(lessons).withPathSensitivity(PathSensitivity.NONE).withPropertyName("lessons")
 }

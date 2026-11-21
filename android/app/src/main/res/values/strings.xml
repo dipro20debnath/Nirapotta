@@ -207,4 +207,7 @@
     <string name="score_fix">Fix this in Settings (then scan again)</string>
     <!-- Day 22: opens Have I Been Pwned in the browser; the app sends nothing. -->
     <string name="home_email_breach">Has your e-mail leaked? Open haveibeenpwned.com</string>
+    <!-- Day 20: tip of the day (data/lessons). -->
+    <string name="tip_header">Tip of the day</string>
+    <string name="tip_next">Next tip</string>
 </resources>
