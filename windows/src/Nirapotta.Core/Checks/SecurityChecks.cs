@@ -57,6 +57,9 @@ public static class SecurityChecks
     public const string Defender = "defender";
     public const string Firewall = "firewall";
 
+    /// <summary>Defender's Controlled folder access (ransomware protection for Documents, Pictures, Desktop...).</summary>
+    public const string ControlledFolders = "controlled-folders";
+
     /// <summary>Definitions older than this many days are a warning, and fail at <see cref="SignatureFailDays"/>.</summary>
     public const int SignatureWarnDays = 3;
     public const int SignatureFailDays = 7;
@@ -147,5 +150,27 @@ public static class SecurityChecks
         // Public is the profile for café, hotel and campus Wi-Fi: off there is the dangerous case.
         var status = off.Contains("Public", StringComparer.OrdinalIgnoreCase) ? CheckStatus.Fail : CheckStatus.Warning;
         return CheckResult.Of(Firewall, status, ("disabledProfiles", string.Join(", ", off)));
+    }
+
+    /// <summary>
+    /// MSFT_MpPreference.EnableControlledFolderAccess: 0 off, 1 on (block), 2 audit only, 3 block disk
+    /// changes only, 4 audit disk changes only. Off is Windows' default, so it is a warning, not a fail.
+    /// Only Defender has it: with another antivirus active it does not apply.
+    /// </summary>
+    public static CheckResult EvaluateControlledFolders(int? mode, DefenderStatus? status, IReadOnlyList<WscProduct>? avProducts)
+    {
+        var thirdParty = avProducts?.Any(p => p.Enabled && !p.IsDefender) == true;
+        var passive = status?.RunningMode?.Contains("Passive", StringComparison.OrdinalIgnoreCase) == true;
+        if (thirdParty || passive)
+        {
+            return CheckResult.Of(ControlledFolders, CheckStatus.NotApplicable);
+        }
+        return mode switch
+        {
+            null => CheckResult.Of(ControlledFolders, CheckStatus.Unknown),
+            1 => CheckResult.Of(ControlledFolders, CheckStatus.Pass),
+            2 => CheckResult.Of(ControlledFolders, CheckStatus.Warning, ("reason", "audit")),
+            _ => CheckResult.Of(ControlledFolders, CheckStatus.Warning, ("reason", "off")),
+        };
     }
 }

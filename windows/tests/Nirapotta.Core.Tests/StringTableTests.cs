@@ -49,7 +49,7 @@ public class StringTableTests
     {
         var s = Load(lang);
         foreach (var id in new[] { SecurityChecks.Antivirus, SecurityChecks.Defender, SecurityChecks.Firewall,
-                     SystemChecks.WindowsVersion, SystemChecks.WindowsUpdate, SystemChecks.BitLocker, SystemChecks.Uac, SystemChecks.SecureBoot })
+                     SystemChecks.WindowsVersion, SystemChecks.WindowsUpdate, SystemChecks.BitLocker, SystemChecks.Uac, SystemChecks.SecureBoot, SecurityChecks.ControlledFolders })
         {
             Assert.Contains($"Check_{id}_Title", s.Keys);
             Assert.Contains($"Check_{id}_Unknown", s.Keys);
@@ -72,7 +72,12 @@ public class StringTableTests
             "Check_uac_Pass", "Check_uac_Fail_uac-off", "Check_uac_Fail_no-prompt", "Check_uac_Warning_no-secure-desktop",
             "Check_secure-boot_Pass", "Check_secure-boot_Warning_off", "Check_secure-boot_Warning_legacy-bios",
             "Check_secure-boot_Warning_ca2023-pending",
+            "Check_controlled-folders_Pass", "Check_controlled-folders_Warning_off", "Check_controlled-folders_Warning_audit", "Check_controlled-folders_NotApplicable",
         ];
+        foreach (var fix in Fixes.FixPlanner.All)
+        {
+            Assert.Contains($"Fix_{fix}", s.Keys);
+        }
         Assert.All(expected, key => Assert.Contains(key, s.Keys));
         Assert.All(TrayKeys, key => Assert.Contains(key, s.Keys));
         foreach (var kind in new[] { "logon-failures", "account-created", "admin-added", "rdp-added", "account-locked",

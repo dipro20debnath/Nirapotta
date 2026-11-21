@@ -219,4 +219,25 @@
     <sys:String x:Key="Canary_StatusOff">বন্ধ।</sys:String>
     <sys:String x:Key="Canary_Blocked">Windows নিরাপত্তাকে ফাঁদ-ফাইল লিখতে বা সরাতে দেয়নি ({0})। Controlled folder access চালু থাকলে আপনার ফোল্ডার আগেই র‍্যানসমওয়্যার থেকে সুরক্ষিত।</sys:String>
     <sys:String x:Key="Canary_ServiceDown">নিরাপত্তার সার্ভিস চালু নেই, তাই ফাঁদ-ফাইল পাহারা দেওয়া যাচ্ছে না।</sys:String>
+
+    <!-- Day 20: Controlled folder access check and the Fix button (Nirapotta.Core.Fixes). -->
+    <sys:String x:Key="Check_controlled-folders_Title">র‍্যানসমওয়্যার সুরক্ষা (Controlled folder access)</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Pass">Controlled folder access চালু: শুধু বিশ্বস্ত প্রোগ্রাম Documents, Pictures, Desktop আর এমন ফোল্ডারের ফাইল বদলাতে পারে।</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Warning_off">Controlled folder access বন্ধ। চালু থাকলে Windows যে প্রোগ্রামকে বিশ্বাস করে না, সেটা আপনার ডকুমেন্ট আর ছবি বদলাতে পারে না, এতে বেশিরভাগ র‍্যানসমওয়্যার থেমে যায়। তখন কিছু পুরনো প্রোগ্রামকে Windows Security-তে অনুমতি দিতে হতে পারে।</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Warning_audit">Controlled folder access শুধু লিখে রাখছে (audit mode), এখনো কিছু আটকাচ্ছে না।</sys:String>
+    <sys:String x:Key="Check_controlled-folders_NotApplicable">অন্য একটি অ্যান্টিভাইরাস চালু আছে; Controlled folder access শুধু Microsoft Defender-এর।</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Unknown">Controlled folder access-এর অবস্থা পড়া যায়নি।</sys:String>
+    <sys:String x:Key="Fix_Header">এই সেটিংগুলো ঠিক করুন</sys:String>
+    <sys:String x:Key="Fix_Intro">নিরাপত্তা এগুলো আপনার হয়ে বদলে দিতে পারে। আগে Windows Administrator অনুমতি চাইবে; আপনি না বললে কিছুই বদলাবে না।</sys:String>
+    <sys:String x:Key="Fix_firewall">সব নেটওয়ার্কে (Domain, Private, Public) Windows Firewall চালু করা।</sys:String>
+    <sys:String x:Key="Fix_defender-realtime">Defender-এর real-time protection চালু করা। Tamper Protection বা আপনার প্রতিষ্ঠান এটা নিয়ন্ত্রণ করলে Windows হয়তো বন্ধই রাখবে; তখন Windows Security থেকে চালু করুন।</sys:String>
+    <sys:String x:Key="Fix_uac">কোনো প্রোগ্রাম Administrator অধিকার পাওয়ার আগে User Account Control যেন জিজ্ঞেস করে, অন্ধকার করা পর্দায়।</sys:String>
+    <sys:String x:Key="Fix_uac_Restart">কোনো প্রোগ্রাম Administrator অধিকার পাওয়ার আগে User Account Control যেন জিজ্ঞেস করে। UAC বন্ধ ছিল: এটা কাজ করতে কম্পিউটার আবার চালু করতে হবে।</sys:String>
+    <sys:String x:Key="Fix_controlled-folders">Controlled folder access (র‍্যানসমওয়্যার সুরক্ষা) চালু করা। তখন কিছু পুরনো প্রোগ্রাম Documents বা Pictures-এ সেভ করতে বাধা পেতে পারে; Windows Security → Ransomware protection থেকে সেগুলোকে অনুমতি দেওয়া যায়।</sys:String>
+    <sys:String x:Key="Fix_Button">ঠিক করুন (Administrator অনুমতি লাগবে)</sys:String>
+    <sys:String x:Key="Fix_Working">সেটিং বদলানো হচ্ছে…</sys:String>
+    <sys:String x:Key="Fix_Done">হয়ে গেছে। নিচের চেকগুলো আবার দেখা হয়েছে।</sys:String>
+    <sys:String x:Key="Fix_Partly">কিছু সেটিং বদলানো যায়নি; নিচের চেকগুলোতে দেখা যাচ্ছে কোনগুলো। Windows Security থেকে নিজে বদলাতে পারেন।</sys:String>
+    <sys:String x:Key="Fix_Cancelled">কিছুই বদলানো হয়নি: অনুমতি দেওয়া হয়নি।</sys:String>
+    <sys:String x:Key="Fix_Missing">নিরাপত্তার যে অংশ সেটিং বদলায় সেটা পাওয়া যায়নি। দয়া করে নিরাপত্তা আবার ইনস্টল করুন।</sys:String>
 </ResourceDictionary>

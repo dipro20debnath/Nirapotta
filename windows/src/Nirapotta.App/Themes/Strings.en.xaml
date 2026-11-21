@@ -219,4 +219,25 @@
     <sys:String x:Key="Canary_StatusOff">Off.</sys:String>
     <sys:String x:Key="Canary_Blocked">Windows did not let Nirapotta write or remove the decoys ({0}). If Controlled folder access is on, your folders are already protected against ransomware.</sys:String>
     <sys:String x:Key="Canary_ServiceDown">The Nirapotta service is not running, so the decoys cannot be watched.</sys:String>
+
+    <!-- Day 20: Controlled folder access check and the Fix button (Nirapotta.Core.Fixes). -->
+    <sys:String x:Key="Check_controlled-folders_Title">Ransomware protection (Controlled folder access)</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Pass">Controlled folder access is on: only trusted programs may change files in Documents, Pictures, Desktop and similar folders.</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Warning_off">Controlled folder access is off. With it on, programs Windows does not trust cannot change your documents and photos, which stops most ransomware. Some older programs may then need to be allowed in Windows Security.</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Warning_audit">Controlled folder access only records (audit mode); it does not block anything yet.</sys:String>
+    <sys:String x:Key="Check_controlled-folders_NotApplicable">Another antivirus is active; Controlled folder access belongs to Microsoft Defender.</sys:String>
+    <sys:String x:Key="Check_controlled-folders_Unknown">Could not read Controlled folder access.</sys:String>
+    <sys:String x:Key="Fix_Header">Fix these settings</sys:String>
+    <sys:String x:Key="Fix_Intro">Nirapotta can change these for you. Windows asks for administrator permission first; if you say no, nothing changes.</sys:String>
+    <sys:String x:Key="Fix_firewall">Turn on Windows Firewall for every network (Domain, Private, Public).</sys:String>
+    <sys:String x:Key="Fix_defender-realtime">Turn on Defender's real-time protection. If Tamper Protection or your organisation manages it, Windows may keep it off; then turn it on in Windows Security.</sys:String>
+    <sys:String x:Key="Fix_uac">Make User Account Control ask before a program gets administrator rights, on the dimmed screen.</sys:String>
+    <sys:String x:Key="Fix_uac_Restart">Make User Account Control ask before a program gets administrator rights. UAC was off: this needs a restart to take effect.</sys:String>
+    <sys:String x:Key="Fix_controlled-folders">Turn on Controlled folder access (ransomware protection). Some older programs may then be refused when they save to Documents or Pictures; you can allow them in Windows Security → Ransomware protection.</sys:String>
+    <sys:String x:Key="Fix_Button">Fix (administrator permission needed)</sys:String>
+    <sys:String x:Key="Fix_Working">Changing the settings…</sys:String>
+    <sys:String x:Key="Fix_Done">Done. The checks below were looked at again.</sys:String>
+    <sys:String x:Key="Fix_Partly">Some settings could not be changed; the checks below show which. You can change them by hand in Windows Security.</sys:String>
+    <sys:String x:Key="Fix_Cancelled">Nothing was changed: permission was not given.</sys:String>
+    <sys:String x:Key="Fix_Missing">The part of Nirapotta that makes the changes was not found. Please reinstall Nirapotta.</sys:String>
 </ResourceDictionary>

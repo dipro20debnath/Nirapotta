@@ -83,6 +83,24 @@
                     <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
 
+                <!-- Day 20: settings Nirapotta can change, behind Windows' own administrator prompt. -->
+                <ui:Card x:Name="FixCard" Margin="0,16,0,0" Padding="16" Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Fix_Header}" FontWeight="SemiBold" />
+                        <TextBlock Text="{DynamicResource Fix_Intro}" Margin="0,4,0,0" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                        <ItemsControl x:Name="FixList" Margin="0,8,0,0">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StringFormat='• {0}'}" TextWrapping="Wrap" Margin="0,2" LineHeight="22" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <ui:Button x:Name="FixButton" Content="{DynamicResource Fix_Button}" Appearance="Primary" Margin="0,8,0,0"
+                                   HorizontalAlignment="Stretch" Click="OnFix" />
+                    </StackPanel>
+                </ui:Card>
+                <TextBlock x:Name="FixMessage" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+
                 <!-- Security-log alerts (failed logons, new admins). Shown even before a scan. -->
                 <TextBlock x:Name="AlertsHeader" Text="{DynamicResource Alerts_Header}" Margin="0,16,0,8" FontWeight="SemiBold" Visibility="Collapsed" />
                 <TextBlock x:Name="AlertsNone" Text="{DynamicResource Alerts_None}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />

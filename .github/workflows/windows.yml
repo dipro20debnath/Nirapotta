@@ -165,6 +165,32 @@ jobs:
           Start-Sleep -Seconds 3
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectNoCanaryDeleted
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Day 20: the helper behind the app's "Fix" button (the app starts it with Windows' administrator
+      # prompt; CI already is administrator). Turn the firewall off first, then fix, and read every
+      # setting back from Windows itself rather than trusting the helper's exit code.
+      - name: Fix turns the firewall, the UAC prompt and Controlled folder access on
+        shell: powershell
+        run: |
+          $helper = "$env:ProgramFiles\Nirapotta\Service\Nirapotta.Service.exe"
+          & $helper --fix 'firewall,format-c'
+          if ($LASTEXITCODE -ne 32) { throw "An unknown fix was not refused (exit $LASTEXITCODE)" }
+          netsh advfirewall set allprofiles state off | Out-Null
+          & $helper --fix 'firewall,uac,controlled-folders'
+          $code = $LASTEXITCODE
+          Write-Host "Helper exit code: $code"
+          $off = @(Get-NetFirewallProfile | Where-Object { $_.Enabled -eq 'False' } | ForEach-Object Name)
+          if ($off) { throw "Firewall still off for: $($off -join ', ')" }
+          $uac = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+          if ($uac.ConsentPromptBehaviorAdmin -ne 5 -or $uac.PromptOnSecureDesktop -ne 1 -or $uac.EnableLUA -ne 1) { throw 'UAC prompt was not set' }
+          if (($code -band 5) -ne 0) { throw "The helper reported a failure for the firewall or UAC (exit $code)" }
+          $cfa = (Get-MpPreference).EnableControlledFolderAccess
+          Write-Host "Controlled folder access now: $cfa"
+          if (($code -band 8) -eq 0 -and $cfa -ne 1) { throw 'The helper said Controlled folder access was on, but Defender says it is not' }
+          if (($code -band 8) -ne 0) { Write-Host 'Controlled folder access could not be turned on here; the helper said so.' }
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Leave the runner as the later steps expect.
+          Set-MpPreference -EnableControlledFolderAccess Disabled -ErrorAction SilentlyContinue
       # If anything above failed, show why the service stopped: its own warnings and errors
       # (event source Nirapotta.Service), .NET crash reports and what the Service Control Manager saw.
       - name: Service diagnostics (only after a failure)

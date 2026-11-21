@@ -45,7 +45,9 @@ public partial class MainWindow : FluentWindow
         ServiceStatusText.Text = string.Format(culture, format, status.ServiceVersion, status.EventCount.ToString("N0", culture));
     }
 
-    private async void OnScan(object sender, RoutedEventArgs e)
+    private async void OnScan(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private async Task ScanAsync()
     {
         ScanButton.IsEnabled = false;
         ScanMessage.Visibility = Visibility.Visible;
@@ -71,6 +73,7 @@ public partial class MainWindow : FluentWindow
             Results.ItemsSource = scan.Checks
                 .OrderBy(c => c.Status switch { CheckStatus.Fail => 0, CheckStatus.Warning => 1, CheckStatus.Unknown => 2, CheckStatus.NotApplicable => 3, _ => 4 })
                 .Select(c => CheckPresenter.Present(c, FindResource, culture)).ToList();
+            ShowFixes(scan.Checks);
             NotScannedCard.Visibility = Visibility.Collapsed;
             ScanMessage.Visibility = Visibility.Collapsed;
             ScanButton.SetResourceReference(ContentProperty, "Scan_Again");
@@ -80,6 +83,68 @@ public partial class MainWindow : FluentWindow
         finally
         {
             ScanButton.IsEnabled = true;
+        }
+    }
+
+    private IReadOnlyList<string> _fixes = [];
+
+    private void ShowFixes(IReadOnlyList<CheckResult> checks)
+    {
+        _fixes = Core.Fixes.FixPlanner.For(checks);
+        var restart = Core.Fixes.FixPlanner.NeedsRestart(checks, _fixes);
+        FixList.ItemsSource = _fixes.Select(f => (string)FindResource(f == Core.Fixes.FixPlanner.Uac && restart ? "Fix_uac_Restart" : $"Fix_{f}")).ToList();
+        FixCard.Visibility = _fixes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void ShowFixMessage(string key)
+    {
+        FixMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, key);
+        FixMessage.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>
+    /// The service's program does the changes ("--fix"), started with Windows' administrator prompt:
+    /// the user approves each time, and the service never changes settings for a pipe request.
+    /// </summary>
+    private async void OnFix(object sender, RoutedEventArgs e)
+    {
+        if (_fixes.Count == 0)
+        {
+            return;
+        }
+        var helper = System.IO.Path.GetFullPath(System.IO.Path.Combine(AppContext.BaseDirectory, "..", "Service", "Nirapotta.Service.exe"));
+        if (!System.IO.File.Exists(helper))
+        {
+            ShowFixMessage("Fix_Missing");
+            return;
+        }
+        FixButton.IsEnabled = false;
+        ShowFixMessage("Fix_Working");
+        try
+        {
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(helper, "--fix " + string.Join(',', _fixes))
+            {
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = System.Diagnostics.ProcessWindowStyle.Hidden,
+            });
+            if (p is null)
+            {
+                ShowFixMessage("Fix_Missing");
+                return;
+            }
+            await p.WaitForExitAsync();
+            var allHeld = p.ExitCode == 0;
+            await ScanAsync(); // shows what Windows really has now
+            ShowFixMessage(allHeld ? "Fix_Done" : "Fix_Partly");
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            ShowFixMessage("Fix_Cancelled"); // "No" at the administrator prompt
+        }
+        finally
+        {
+            FixButton.IsEnabled = true;
         }
     }
 

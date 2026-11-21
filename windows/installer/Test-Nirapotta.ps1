@@ -90,7 +90,7 @@ try {
     $response = Invoke-Nirapotta 'get-security-checks'
     $checks = @($response.checks)
     $a = $response.assessment
-    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 8 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} running programs, {4} findings" -f $checks.Count, $a.score, $a.autorunCount, $a.processCount, @($a.findings).Count)
+    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 9 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} running programs, {4} findings" -f $checks.Count, $a.score, $a.autorunCount, $a.processCount, @($a.findings).Count)
     foreach ($c in $checks) {
         $facts = ($c.facts.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
         Write-Host ("         {0,-10} {1,-13} {2}" -f $c.id, $c.status, $facts)

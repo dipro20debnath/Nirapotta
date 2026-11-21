@@ -14,7 +14,7 @@ public static class Commands
     public const string Ping = "ping";
     public const string GetStatus = "get-status";
 
-    /// <summary>Read-only: the eight system checks, the startup audit and the score. Takes no arguments.</summary>
+    /// <summary>Read-only: the nine system checks, the startup audit and the score. Takes no arguments.</summary>
     public const string GetSecurityChecks = "get-security-checks";
 
     /// <summary>Read-only: security-log alerts from the last seven days. Takes no arguments.</summary>

@@ -431,6 +431,14 @@
     "check": "secure-boot",
     "status": "Warning"
    }
+  },
+  {
+   "id": "WIN-115",
+   "severity": "low",
+   "match": {
+    "check": "controlled-folders",
+    "status": "Warning"
+   }
   }
  ]
 }

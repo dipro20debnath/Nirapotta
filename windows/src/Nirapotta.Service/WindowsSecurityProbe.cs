@@ -16,11 +16,13 @@ internal sealed partial class WindowsSecurityProbe(ILogger<WindowsSecurityProbe>
     {
         var av = SecurityCenterProducts("AntiVirusProduct");
         var fw = SecurityCenterProducts("FirewallProduct");
+        var defender = DefenderStatus();
         return
         [
             SecurityChecks.EvaluateAntivirus(av),
-            SecurityChecks.EvaluateDefender(DefenderStatus(), av),
+            SecurityChecks.EvaluateDefender(defender, av),
             SecurityChecks.EvaluateFirewall(FirewallProfiles(), fw),
+            SecurityChecks.EvaluateControlledFolders(ControlledFolderMode(), defender, av),
             SystemChecks.EvaluateWindowsVersion(OperatingSystem(), Today),
             SystemChecks.EvaluateWindowsUpdate(LastUpdateInstalled(), Today),
             SystemChecks.EvaluateBitLocker(BitLockerStatus()),
@@ -85,6 +87,11 @@ internal sealed partial class WindowsSecurityProbe(ILogger<WindowsSecurityProbe>
                 o["AntivirusSignatureAge"] is { } age ? Convert.ToInt32(age, System.Globalization.CultureInfo.InvariantCulture) : null,
                 o["IsTamperProtected"] as bool?,
                 o["AMRunningMode"] as string))
+        ?.FirstOrDefault();
+
+    private int? ControlledFolderMode() =>
+        Query(@"root\Microsoft\Windows\Defender", "SELECT EnableControlledFolderAccess FROM MSFT_MpPreference",
+            o => o["EnableControlledFolderAccess"] is { } v ? Convert.ToInt32(v, System.Globalization.CultureInfo.InvariantCulture) : (int?)null)
         ?.FirstOrDefault();
 
     // Enabled is a GpoBoolean: 0 False, 1 True, 2 NotConfigured (the default, which is on).

@@ -7,6 +7,12 @@ if (args is ["--reset-mark"])
     return LogIntegrity.WriteResetMark() ? 0 : 1;
 }
 
+// The app's "Fix" button: started with Windows' administrator prompt, changes only what is listed.
+if (args is ["--fix", var list])
+{
+    return Nirapotta.Core.Fixes.FixPlanner.Parse(list) is { } fixes ? SystemFixes.Run(fixes, Console.Out) : SystemFixes.BadArguments;
+}
+
 // What the device monitor sees (for bug reports and CI): one line per keyboard, USB drive and
 // USB network adapter, with the identity it remembers.
 if (args is ["--devices"])
