@@ -182,4 +182,24 @@
     <string name="link_app_download_title">অ্যাপ ডাউনলোড</string>
     <string name="link_app_download">এই লিংকে একটি Android অ্যাপ ফাইল (APK) নামে। ভুয়া bKash আর বৃত্তির অ্যাপ এভাবেই ছড়ায়। অ্যাপ শুধু Play Store থেকে নিন।</string>
     <string name="link_app_download_official">এই লিংকে %1$s-এর সাইট থেকে একটি অ্যাপ ফাইল নামে। তবু Play Store থেকে নেওয়াই বেশি নিরাপদ।</string>
+
+    <!-- Day 18: QR codes from a picture (core/rules QrDecoder, QrContent). -->
+    <string name="qr_from_picture">ছবি থেকে QR</string>
+    <string name="qr_take_photo">QR-এর ছবি তুলুন</string>
+    <string name="qr_not_found">এই ছবিতে কোনো QR কোড পড়া গেল না। আরও কাছ থেকে, পরিষ্কার ছবি দিয়ে চেষ্টা করুন।</string>
+    <string name="qr_payment_title">পেমেন্ট QR</string>
+    <string name="qr_payment_to">টাকা যাবে: %1$s (%2$s)।</string>
+    <string name="qr_payment_amount">কোডে লেখা পরিমাণ: %1$s %2$s।</string>
+    <string name="qr_payment_check">কোডটি অক্ষত। টাকা পাঠানোর আগে bKash, Nagad বা ব্যাংকের অ্যাপে প্রাপকের নাম মিলিয়ে নিন: যাকে দিতে চান তিনিই কিনা।</string>
+    <string name="qr_payment_bad">কোডের যাচাই-সংখ্যা মেলে না: কোডটি নষ্ট, বা হাতে বদলানো, যেমন দোকানের আসল কোডের ওপর বসানো স্টিকার। এটা দিয়ে টাকা পাঠাবেন না; দোকান থেকে নম্বর জেনে নিন।</string>
+    <string name="qr_wifi_title">Wi-Fi নেটওয়ার্ক</string>
+    <string name="qr_wifi">নেটওয়ার্ক: %1$s, সুরক্ষা: %2$s।</string>
+    <string name="qr_wifi_weak">এই নেটওয়ার্ক খোলা, বা পুরনো WEP ব্যবহার করে: আশপাশের অন্যরা আপনার পাঠানো তথ্য দেখতে পারে। এখানে ব্যাংক বা MFS অ্যাপে লগইন করবেন না।</string>
+    <string name="qr_ussd_title">USSD কোড</string>
+    <string name="qr_ussd">এই QR %1$s ডায়াল করে। *247#-এর মতো USSD কোড ফোন থেকে লেনদেন চালাতে পারে। ঠিক কী করে না জেনে ডায়াল করবেন না।</string>
+    <string name="qr_call_title">ফোন কল</string>
+    <string name="qr_call">এই QR %1$s নম্বরে কল করে। ভুয়া কাস্টমার কেয়ার নম্বর PIN আর OTP চায়: কখনো দেবেন না।</string>
+    <string name="qr_sms_title">SMS</string>
+    <string name="qr_sms">এই QR %1$s নম্বরে একটা SMS তৈরি করে: “%2$s”। ছোট নম্বরে SMS পাঠালে টাকা কাটতে পারে; পাঠানোর আগে দেখে নিন।</string>
+    <string name="qr_text_title">QR-এর ভেতরের লেখা</string>
 </resources>

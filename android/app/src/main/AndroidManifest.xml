@@ -38,6 +38,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Day 18: the camera app saves a QR photo into our cache through this; read, then deleted. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
         <!-- Stores the per-app language on Android 10-12; Android 13+ keeps it in system settings. -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

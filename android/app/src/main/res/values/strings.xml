@@ -182,4 +182,24 @@
     <string name="link_app_download_title">Downloads an app</string>
     <string name="link_app_download">This link downloads an Android app file (APK). Fake bKash and scholarship apps spread this way. Install apps only from Play Store.</string>
     <string name="link_app_download_official">This link downloads an app file from %1$s’s site. Installing from Play Store is still safer.</string>
+
+    <!-- Day 18: QR codes from a picture (core/rules QrDecoder, QrContent). -->
+    <string name="qr_from_picture">QR from a picture</string>
+    <string name="qr_take_photo">Photo of a QR</string>
+    <string name="qr_not_found">No QR code could be read in this picture. Try a sharper, closer picture.</string>
+    <string name="qr_payment_title">Payment QR</string>
+    <string name="qr_payment_to">Pays: %1$s (%2$s).</string>
+    <string name="qr_payment_amount">Amount in the code: %1$s %2$s.</string>
+    <string name="qr_payment_check">The code is intact. Before paying, check that the name in your bKash, Nagad or bank app is the one you mean to pay.</string>
+    <string name="qr_payment_bad">The code’s check digits do not match: it is damaged or was changed by hand, for example a sticker over the shop’s real code. Do not pay with it; ask the shop for its number.</string>
+    <string name="qr_wifi_title">Wi-Fi network</string>
+    <string name="qr_wifi">Network: %1$s, security: %2$s.</string>
+    <string name="qr_wifi_weak">This network is open or uses old WEP security: others nearby can see what you send. Do not log in to bank or MFS apps on it.</string>
+    <string name="qr_ussd_title">USSD code</string>
+    <string name="qr_ussd">This QR dials %1$s. USSD codes like *247# can make payments from your phone. Do not dial it unless you know exactly what it does.</string>
+    <string name="qr_call_title">Phone call</string>
+    <string name="qr_call">This QR calls %1$s. Fake customer-care numbers ask for PINs and OTPs: never give them.</string>
+    <string name="qr_sms_title">Text message</string>
+    <string name="qr_sms">This QR prepares an SMS to %1$s: “%2$s”. Short numbers can charge money for an SMS; check before sending.</string>
+    <string name="qr_text_title">Text in the QR</string>
 </resources>

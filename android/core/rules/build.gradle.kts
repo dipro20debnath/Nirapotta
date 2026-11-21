@@ -19,6 +19,7 @@ java {
 dependencies {
     api(project(":core:model"))
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.zxing.core)
     testImplementation(libs.junit)
 }
 

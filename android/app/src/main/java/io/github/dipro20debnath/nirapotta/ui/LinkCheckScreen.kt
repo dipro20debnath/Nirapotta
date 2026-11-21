@@ -1,6 +1,22 @@
 package io.github.dipro20debnath.nirapotta.ui
 
+import android.content.Context
+import android.graphics.ImageDecoder
+import android.net.Uri
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.core.content.FileProvider
+import io.github.dipro20debnath.nirapotta.core.rules.QrContent
+import io.github.dipro20debnath.nirapotta.core.rules.QrDecoder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +60,7 @@ import io.github.dipro20debnath.nirapotta.core.rules.LinkVerdict
 /**
  * Day 17: paste a link (or a whole SMS), or share it here from Messages or WhatsApp. Checked on
  * the phone with the same rules as Windows (data/links); the link is never opened, sent or stored.
+ * Day 18: or read a QR code from a picture or a photo (ZXing, no permission, nothing leaves the phone).
  */
 @Composable
 fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
@@ -54,6 +71,28 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
     }
     var text by rememberSaveable { mutableStateOf(initialText.orEmpty().take(LinkChecker.MAX_INPUT)) }
     var report by remember { mutableStateOf(if (text.isBlank()) null else checker.check(text)) }
+    var qr by remember { mutableStateOf<QrContent?>(null) }
+    var qrMissing by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    fun readQr(uri: Uri?, cleanUp: () -> Unit = {}) {
+        if (uri == null) return
+        scope.launch {
+            val raw = withContext(Dispatchers.Default) { decodeQr(context, uri) }
+            cleanUp()
+            qrMissing = raw == null
+            val content = raw?.let { QrContent.of(it, checker) }
+            qr = content
+            report = (content as? QrContent.Link)?.report
+            if (raw != null) text = raw.take(LinkChecker.MAX_INPUT)
+        }
+    }
+    val pickPicture = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { readQr(it) }
+    // The phone's own camera app takes the photo into our cache: no camera permission for Nirapotta.
+    val photo = remember { File(context.cacheDir, "qr/photo.jpg") }
+    val takePhoto = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
+        if (ok) readQr(FileProvider.getUriForFile(context, "${context.packageName}.files", photo)) { photo.delete() } else photo.delete()
+    }
 
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -69,9 +108,24 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
-            Button(onClick = { report = checker.check(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
+            Button(onClick = { qr = null; qrMissing = false; report = checker.check(text) }, enabled = text.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.link_check))
             }
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(
+                    onClick = { pickPicture.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.qr_from_picture)) }
+                OutlinedButton(
+                    onClick = {
+                        photo.parentFile?.mkdirs()
+                        takePhoto.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", photo))
+                    },
+                    modifier = Modifier.weight(1f),
+                ) { Text(stringResource(R.string.qr_take_photo)) }
+            }
+            if (qrMissing) Text(stringResource(R.string.qr_not_found), style = MaterialTheme.typography.bodyMedium)
+            qr?.takeIf { it !is QrContent.Link }?.let { QrCard(it) }
             report?.let { Result(it) }
         }
     }
@@ -128,6 +182,57 @@ private fun FindingCard(f: LinkFinding) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Text("${stringResource(title)} · ${stringResource(severity)}", style = MaterialTheme.typography.titleSmall, color = band.color())
+            Text(body, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Reads the picture at a small enough size for ZXing; null when it cannot be read or holds no QR code. */
+private fun decodeQr(context: Context, uri: Uri): String? = try {
+    val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
+        val longest = maxOf(info.size.width, info.size.height)
+        if (longest > 1600) decoder.setTargetSampleSize((longest + 1599) / 1600)
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+    }
+    val px = IntArray(bitmap.width * bitmap.height)
+    bitmap.getPixels(px, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+    QrDecoder.decode(bitmap.width, bitmap.height, px).also { bitmap.recycle() }
+} catch (_: java.io.IOException) {
+    null
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+@Composable
+private fun QrCard(content: QrContent) {
+    val (title, body, band) = when (content) {
+        is QrContent.Payment -> Triple(
+            R.string.qr_payment_title,
+            listOfNotNull(
+                stringResource(R.string.qr_payment_to, content.merchantName ?: "?", content.city ?: "?"),
+                content.amount?.let { stringResource(R.string.qr_payment_amount, it, content.currency ?: "") },
+                stringResource(if (content.checksumOk) R.string.qr_payment_check else R.string.qr_payment_bad),
+            ).joinToString("\n"),
+            if (content.checksumOk) ScoreBand.Good else ScoreBand.Critical,
+        )
+        is QrContent.Wifi -> Triple(
+            R.string.qr_wifi_title,
+            stringResource(R.string.qr_wifi, content.ssid, content.security.ifEmpty { "nopass" }) +
+                (if (content.weak) "\n" + stringResource(R.string.qr_wifi_weak) else ""),
+            if (content.weak) ScoreBand.NeedsAttention else ScoreBand.Good,
+        )
+        is QrContent.Action -> when {
+            content.kind == "tel" && (content.target.contains('*') || content.target.contains('#')) ->
+                Triple(R.string.qr_ussd_title, stringResource(R.string.qr_ussd, content.target), ScoreBand.Critical)
+            content.kind == "tel" -> Triple(R.string.qr_call_title, stringResource(R.string.qr_call, content.target), ScoreBand.NeedsAttention)
+            else -> Triple(R.string.qr_sms_title, stringResource(R.string.qr_sms, content.target, content.body.orEmpty()), ScoreBand.NeedsAttention)
+        }
+        is QrContent.Text -> Triple(R.string.qr_text_title, content.text, ScoreBand.Good)
+        is QrContent.Link -> return
+    }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall, color = band.color())
             Text(body, style = MaterialTheme.typography.bodyMedium)
         }
     }
