@@ -55,6 +55,10 @@ class BatteryParseTest(unittest.TestCase):
         self.assertEqual(1330, e2e.cpu_ms(stats))
         self.assertIsNone(e2e.cpu_ms("nothing here"))
 
+    def test_job_exists(self):
+        self.assertTrue(e2e.job_exists("Running job [FORCED]"))
+        self.assertFalse(e2e.job_exists("Could not find job 5 in package io.github.dipro20debnath.nirapotta"))
+
     def test_job_id(self):
         dump = "  JOB #u0a190/7: 1a2b3c io.github.dipro20debnath.nirapotta/androidx.work.impl.background.systemjob.SystemJobService"
         self.assertEqual(["7"], e2e.JOB_LINE.findall(dump))

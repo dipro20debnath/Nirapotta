@@ -199,6 +199,11 @@ def duration_ms(text: str) -> int:
     return total
 
 
+def job_exists(run_output: str) -> bool:
+    """'cmd jobscheduler run -f' says "Running job" for a real job, "Could not find job" otherwise."""
+    return "Running job" in run_output and "Could not find" not in run_output
+
+
 def cpu_ms(batterystats: str) -> int | None:
     m = CPU_LINE.search(batterystats)
     return duration_ms(m.group("u")) + duration_ms(m.group("s")) if m else None
@@ -208,9 +213,14 @@ def background_cost(d: "Device", runs: int = 5) -> dict | None:
     """Day 25: Android's own accounting of what the 15-minute new-app check costs. Forces the
     WorkManager job a few times after resetting battery statistics and reads the app's CPU time.
     The emulator's CPU is faster than a phone's: read it as an order of magnitude."""
-    jobs = JOB_LINE.findall(d.shell("dumpsys", "jobscheduler", check=False))
+    dump = d.shell("dumpsys", "jobscheduler", check=False)
+    jobs = JOB_LINE.findall(dump)
     if not jobs:
-        print("background check: no WorkManager job found; not measured")
+        # The dump's layout changes between Android versions: ask JobScheduler about ids instead.
+        jobs = [str(i) for i in range(64) if job_exists(d.shell("cmd", "jobscheduler", "run", "-f", PACKAGE, str(i), check=False))][:1]
+    if not jobs:
+        ours = [line.strip() for line in dump.splitlines() if PACKAGE in line][:8]
+        print("background check: no WorkManager job found; not measured. Lines about the app:", *ours, sep="\n  ")
         return None
     job = jobs[0]
     d.shell("am", "force-stop", PACKAGE)
@@ -283,7 +293,8 @@ def main(argv: list[str] | None = None) -> int:
     if crashes:
         print("crashed during the background check:\n" + crashes, file=sys.stderr)
         return 1
-    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged" if a.risky else "") + ", log intact, background check measured, no crash")
+    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged" if a.risky else "") + ", log intact"
+          + (", background check measured" if cost else ", background check NOT measured") + ", no crash")
     return 0
 
 
