@@ -60,21 +60,20 @@ Certum **Open Source Code Signing in the Cloud** (shop.certum.eu; লেখা�
 
 সৎভাবে: সই করলে "Unknown publisher"-এর জায়গায় নাম দেখাবে আর আমাদের নিজেদের যাচাই (WinVerifyTrust) "Valid" বলবে। কিন্তু **SmartScreen-এর সতর্কতা সঙ্গে সঙ্গে যায় না**; Microsoft সার্টিফিকেট আর ফাইলের "সুনাম" জমা হলে ধীরে ধীরে কমে।
 
-### ২. সই করা (নিজের কম্পিউটারে)
+### ২. সই করা (নিজের কম্পিউটারে, দিন ২৭-এ এক কমান্ডে)
 
-1. Windows SDK-এর signing tools বসাও (signtool)।
-2. SimplySign Desktop চালু করে লগইন করো (মোবাইলের কোড দিয়ে); সার্টিফিকেট তখন `Cert:\CurrentUser\My`-তে দেখা যায়।
-3. CI-এর `Nirapotta-windows-x64` zip নামিয়ে খোলো, তারপর:
+লাগবে: .NET 10 SDK, Inno Setup 6 বা 7, Windows SDK-এর signing tools (signtool), আর SimplySign Desktop-এ লগইন (মোবাইলের কোড দিয়ে; সার্টিফিকেট তখন `Cert:\CurrentUser\My`-তে দেখা যায়)। thumbprint দেখতে: `Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Format-List Subject, Thumbprint, NotAfter`।
 
 ```
-powershell -ExecutionPolicy Bypass -File windows\release\Sign-Nirapotta.ps1 -Folder <খোলা-ফোল্ডার> -Thumbprint <সার্টিফিকেটের thumbprint>
+powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch x64 -Version 0.1.0 -Setup -SignThumbprint <thumbprint>
+powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch arm64 -Version 0.1.0 -Setup -SignThumbprint <thumbprint>
 ```
 
-স্ক্রিপ্টটা দুটো exe আর তিনটা PowerShell স্ক্রিপ্ট সাইন করে (SHA-256, `time.certum.pl` timestamp), প্রতিটা যাচাই করে, শেষে `SHA256SUMS.txt` লেখে। Timestamp থাকায় সার্টিফিকেটের মেয়াদ শেষ হলেও পুরনো সই বৈধ থাকে।
+একবারে যা হয়: অ্যাপ আর সার্ভিস বানানো → দুটো exe আর তিনটা PowerShell স্ক্রিপ্ট সাইন (SHA-256, `time.certum.pl` timestamp; টাইমস্ট্যাম্প সার্ভার সাড়া না দিলে ৩ বার চেষ্টা) → প্রতিটা সই যাচাই → সই করা ফাইলের ওপর `SHA256SUMS.txt` → সেই সই করা ফাইল দিয়ে setup বানানো, যেখানে Inno Setup নিজে uninstaller (`unins000.exe`) আর setup প্রোগ্রাম একই সার্টিফিকেটে সাইন করে → setup-এর সই যাচাই। ফল: `dist\Nirapotta\` (zip করার ফোল্ডার), `dist-setup\Nirapotta-Setup-0.1.0-x64.exe` আর তার `.sha256`। শুধু আগে বানানো ফোল্ডার সাইন করতে চাইলে `Sign-Nirapotta.ps1 -Folder <ফোল্ডার> -Thumbprint <thumbprint>` এখনো চলে।
 
-4. ফোল্ডার zip করে GitHub release-এ দাও। CI-এর zip-এও (সই ছাড়া) `SHA256SUMS.txt` থাকে; যে কেউ `sha256sum -c SHA256SUMS.txt` দিয়ে মেলাতে পারে।
+CI-তে পরীক্ষা: Windows workflow-এর "Signed build, setup and uninstaller" ধাপ প্রতি push-এ ঠিক এই কমান্ড চালায়, রানারেই বানানো একটা ফেলে-দেওয়া পরীক্ষার সার্টিফিকেট দিয়ে (শুধু সেই রানারে বিশ্বস্ত, শেষে মোছা, সই করা কিছুই upload হয় না)। তারপর সই করা setup ইনস্টল করে দেখে: exe, স্ক্রিপ্ট, setup আর ইনস্টল হওয়া uninstaller সব সই করা আর Certum-এর সার্ভারে timestamp করা, checksum মেলে, uninstaller সব মুছে দেয়। তাই আসল সার্টিফিকেট এলে বাকি থাকে শুধু ওপরের কমান্ড।
 
-CI নিজে সই করে না: SimplySign প্রতিবার মোবাইলের কোড চায়, আর চাবির নিয়ন্ত্রণ রক্ষণাবেক্ষণকারীর হাতে থাকাই নিরাপদ।
+Timestamp থাকায় সার্টিফিকেটের মেয়াদ শেষ হলেও পুরনো সই বৈধ থাকে। CI নিজে আসল সই করে না: SimplySign প্রতিবার মোবাইলের কোড চায়, আর চাবির নিয়ন্ত্রণ রক্ষণাবেক্ষণকারীর হাতে থাকাই নিরাপদ।
 
 ### ৩. বিটা: setup প্রোগ্রাম আর GitHub pre-release (দিন ১৬)
 
@@ -82,6 +81,6 @@ CI নিজে সই করে না: SimplySign প্রতিবার ম
 
 Pre-release প্রকাশ: GitHub → Actions → **Windows release** → Run workflow → version (যেমন `0.1.0-beta.1`)। প্রথমে **dry run** চালু রেখে চালাও: সব ফাইল run-এর artifact-এ আসে, কিছু প্রকাশ হয় না। ঠিক থাকলে dry run বন্ধ করে আবার চালাও: `windows-v<version>` tag আর pre-release তৈরি হয়, সাথে দুটো setup, দুটো zip আর `SHA256SUMS.txt`; নোট আসে `windows/release/BETA_NOTES.md` থেকে।
 
-সার্টিফিকেট আসার পর: artifact নামিয়ে নিজের কম্পিউটারে `Sign-Nirapotta.ps1` দিয়ে exe সাইন করো, তারপর ফোল্ডার থেকে setup আবার বানাও (`ISCC` একই `/D` প্যারামিটার দিয়ে; Build-Nirapotta.ps1-এর শেষ ধাপ দেখো), আর setup ফাইলটাও সাইন করো। CI নিজে সাইন করে না (ওপরে কারণ)।
+সার্টিফিকেট আসার পর: CI-এর artifact নয়, নিজের কম্পিউটারে ওপরের `-SignThumbprint` কমান্ডে বানানো ফাইলগুলো release-এ দাও (অংশ ২)।
 
 হাতে চালাতে চাইলে (নিজের কম্পিউটারে): `powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch x64 -Version 0.1.0-beta.1 -Setup` (Inno Setup 6 বা 7 লাগে, jrsoftware.org)। Silent ইনস্টল: `Nirapotta-Setup-….exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART`; silent আনইনস্টল: `"C:\Program Files\Nirapotta\unins000.exe" /VERYSILENT [/REMOVEDATA]`।

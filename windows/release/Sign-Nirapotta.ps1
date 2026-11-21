@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
     Signs a Nirapotta Windows build with the maintainer's code-signing certificate and
-    writes SHA256SUMS.txt. Run on the maintainer's own computer (docs/CODE_SIGNING.md).
+    writes SHA256SUMS.txt. Run on the maintainer's own computer (docs/RELEASE.md), on its own or
+    through Build-Nirapotta.ps1 -SignThumbprint.
 
 .DESCRIPTION
     Signs app\Nirapotta.exe, service\Nirapotta.Service.exe and the installer scripts with
@@ -50,8 +51,14 @@ $targets = @(
 ) | ForEach-Object { Join-Path $Folder $_ }
 foreach ($t in $targets) { if (-not (Test-Path $t)) { throw "Missing ${t}: is $Folder an unzipped Nirapotta build?" } }
 
-& $SignTool sign /sha1 $Thumbprint /fd sha256 /tr $TimestampUrl /td sha256 /d 'Nirapotta' /du 'https://github.com/dipro20debnath/Nirapotta' $targets
-if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+# A timestamp server can be briefly unreachable; signing the same files again is harmless.
+for ($try = 1; $try -le 3; $try++) {
+    & $SignTool sign /sha1 $Thumbprint /fd sha256 /tr $TimestampUrl /td sha256 /d 'Nirapotta' /du 'https://github.com/dipro20debnath/Nirapotta' $targets
+    if ($LASTEXITCODE -eq 0) { break }
+    if ($try -eq 3) { throw "signtool failed with exit code $LASTEXITCODE (timestamp server: $TimestampUrl)" }
+    Write-Host "signtool failed with exit code $LASTEXITCODE; trying again in 15 s"
+    Start-Sleep -Seconds 15
+}
 
 $bad = 0
 foreach ($t in $targets) {

@@ -471,6 +471,49 @@ jobs:
           Wait-Uninstalled
           if (-not (Test-Path "$env:ProgramData\Nirapotta\nirapotta.db")) { throw 'Recorded events were deleted without /REMOVEDATA' }
           Write-Host 'Setup installs, updates and uninstalls cleanly.'
+      # Day 27: the signed release path end to end, as the maintainer will run it with the real
+      # certificate (docs/RELEASE.md), but with a throwaway certificate made on this runner:
+      # trusted on this runner only, deleted at the end, and nothing it signs is uploaded.
+      # Checks the programs, scripts, checksums, the setup, and the uninstaller setup installs,
+      # each signed and timestamped (by Certum's timestamp server, as in a real release).
+      - name: Signed build, setup and uninstaller (throwaway test certificate)
+        shell: powershell
+        run: |
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject 'CN=Nirapotta CI test only, not a release certificate' `
+            -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(1) -KeyAlgorithm RSA -KeyLength 3072 -HashAlgorithm SHA256 -KeyExportPolicy NonExportable
+          $cer = Join-Path $env:RUNNER_TEMP 'nirapotta-ci-test.cer'
+          Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $out = Join-Path $env:RUNNER_TEMP 'signed'
+          try {
+            powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-signtest.${{ github.run_number }}" -Setup -SignThumbprint $cert.Thumbprint -OutputRoot $out
+            if ($LASTEXITCODE -ne 0) { throw "Signed build failed with $LASTEXITCODE" }
+            $folder = Join-Path $out 'dist\Nirapotta'
+            $wrong = @(Get-Content (Join-Path $folder 'SHA256SUMS.txt') | Where-Object {
+              $hash, $name = $_ -split '  ', 2
+              (Get-FileHash -Algorithm SHA256 -Path (Join-Path $folder $name)).Hash.ToLowerInvariant() -ne $hash
+            })
+            if ($wrong.Count -gt 0) { throw "SHA256SUMS.txt does not match the signed files: $($wrong -join '; ')" }
+            $setup = (Get-ChildItem (Join-Path $out 'dist-setup\Nirapotta-Setup-*-x64.exe') | Select-Object -First 1).FullName
+            $p = Start-Process -FilePath $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Signed setup exited with $($p.ExitCode)" }
+            $app = "$env:ProgramFiles\Nirapotta"
+            $failed = 0
+            foreach ($file in @($setup, "$app\App\Nirapotta.exe", "$app\Service\Nirapotta.Service.exe", "$app\Test-Nirapotta.ps1", "$app\unins000.exe")) {
+              $sig = Get-AuthenticodeSignature -FilePath $file
+              $ok = $sig.Status -eq 'Valid' -and $sig.SignerCertificate.Thumbprint -eq $cert.Thumbprint -and $null -ne $sig.TimeStamperCertificate
+              Write-Host ("[{0}] {1}: {2}, timestamp {3}" -f $(if ($ok) { 'OK  ' } else { 'FAIL' }), (Split-Path $file -Leaf), $sig.Status, $(if ($sig.TimeStamperCertificate) { $sig.TimeStamperCertificate.Subject } else { 'none' }))
+              if (-not $ok) { $failed++ }
+            }
+            Start-Process -FilePath "$app\unins000.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/REMOVEDATA' -Wait
+            for ($i = 0; $i -lt 90 -and ((Test-Path $app) -or (Get-Service NirapottaService -ErrorAction SilentlyContinue)); $i++) { Start-Sleep -Seconds 1 }
+            if ($failed -gt 0) { throw "$failed file(s) not signed and timestamped" }
+            if (Test-Path $app) { throw 'The signed uninstaller left the program folder behind' }
+            Write-Host 'Signed build: programs, scripts, setup and uninstaller signed and timestamped; checksums match.'
+          } finally {
+            Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\My | Where-Object Thumbprint -eq $cert.Thumbprint | Remove-Item
+            Remove-Item $cer, $out -Recurse -Force -ErrorAction SilentlyContinue
+          }
       - uses: actions/upload-artifact@v7
         with:
           name: Nirapotta-windows-setup

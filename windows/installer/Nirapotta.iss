@@ -68,6 +68,12 @@ WizardStyle=modern
 SetupLogging=yes
 ; Setup stops the app and the service itself (PrepareToInstall), in every user's session.
 CloseApplications=no
+#ifdef Signed
+; Build-Nirapotta.ps1 -SignThumbprint defines the "nirapotta" sign tool: the uninstaller and
+; the setup program are signed with the same certificate as the programs.
+SignTool=nirapotta
+SignedUninstaller=yes
+#endif
 RestartApplications=no
 
 [Languages]
