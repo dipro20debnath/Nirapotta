@@ -5,6 +5,8 @@ on:
     paths: ["android/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/messages/**", "data/lessons/**", "data/*.json", "tools/event_chain.py", "tools/android_e2e.py", ".github/workflows/android.yml"]
   pull_request:
     paths: ["android/**", "data/rules/**", "data/schemas/**", "data/links/**", "data/messages/**", "data/lessons/**", "data/*.json", "tools/event_chain.py", "tools/android_e2e.py", ".github/workflows/android.yml"]
+  # Run by hand (Actions -> Android -> Run workflow): everything above, plus the demo videos.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -97,3 +99,41 @@ jobs:
           name: android-e2e-screenshots
           path: e2e/
 
+  # Day 27: demo videos, English and Bengali, recorded from the release build on a Pixel 6-sized
+  # emulator with animations on: for the QUERY_ALL_PACKAGES declaration (Google may ask for a
+  # video of the core feature) and the store listing. Only when the workflow is run by hand.
+  demo:
+    if: github.event_name == 'workflow_dispatch'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with:
+          name: Nirapotta-android-release-test-apk
+          path: apks/release
+      - uses: actions/download-artifact@v7
+        with:
+          name: Nirapotta-test-apps
+          path: apks/fixture
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Record the demo on Android 14 (API 34), Pixel 6 screen
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: python3 tools/android_demo.py --app "$(ls apks/release/*.apk | head -1)" --fixture "$(ls apks/fixture/*/debug/testapp-fakemfs-debug.apk apks/fixture/testapp-fakemfs-debug.apk 2>/dev/null | head -1)" --risky "$(ls apks/fixture/*/debug/testapp-riskyaccess-debug.apk apks/fixture/testapp-riskyaccess-debug.apk 2>/dev/null | head -1)" --out demo
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Nirapotta-demo-videos
+          path: demo/

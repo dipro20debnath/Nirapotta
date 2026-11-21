@@ -1,0 +1,184 @@
+#!/usr/bin/env python3
+"""Records the demo videos (Day 27): the release build on an emulator, used at a pace a person
+can follow, one video per language (English first: that is the one for Google's reviewers).
+
+What each video shows, in about a minute and a half:
+  1. Nirapotta opens; welcome and the consent page (what is checked, what is not).
+  2. "Scan now": the dummy "bKash (Nirapotta test)" app is called a possible fake.
+  3. Its details: where it was installed from, and its signing certificate. This is why the app
+     needs to see every installed app (the QUERY_ALL_PACKAGES declaration).
+  4. "Check a link or message": a look-alike bKash link is typed in and called dangerous.
+
+Everything shown is a harmless test app or a reserved .example address; no real person's data.
+Uses the same dummy apps as android_e2e.py. Used by .github/workflows/android.yml (job "demo",
+started by hand).
+
+  android_demo.py --app Nirapotta-release-test.apk --fixture testapp-fakemfs-debug.apk \
+      --risky testapp-riskyaccess-debug.apk --out demo/
+"""
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import android_e2e as e2e
+
+DETAILS = r"^(Details|বিস্তারিত)$"
+SOURCE = r"^(Installed from|কোথা থেকে এসেছে)$"
+SIGNER = r"^(Signing certificate \(SHA-256\)|সাইনিং সার্টিফিকেট \(SHA-256\))$"
+LINK_BUTTON = r"^(Check a link or message|লিংক বা মেসেজ যাচাই)$"
+LINK_FIELD = r"^(Link or message|লিংক বা মেসেজ)$"
+CHECK = r"^(Check|যাচাই করুন)$"
+DANGER = r"(Do not open this link\.|এই লিংক খুলবেন না।)"
+RESCAN = r"^(Scan again|আবার স্ক্যান করুন)$"
+APP_LIST = r"^(Installed apps|ইনস্টল করা অ্যাপ)$"
+SCAM_LINK = "https://bkash-bonus.example/login"
+# Android 13's software video encoder on the emulator takes up to about 2000 px; this keeps the
+# Pixel 6 shape (1080 x 2400).
+SIZE = "720x1600"
+
+
+class Recorder:
+    """adb screenrecord, stopped with SIGINT so the MP4 is finished properly."""
+
+    def __init__(self, d: e2e.Device, name: str):
+        self.d, self.remote = d, f"/sdcard/nirapotta-demo-{name}.mp4"
+        self.local = d.out / f"Nirapotta-demo-{name}.mp4"
+        self.proc = subprocess.Popen([d.adb, "shell", "screenrecord", "--time-limit", "180", "--bit-rate", "6000000",
+                                      "--size", SIZE, self.remote], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        time.sleep(1.5)
+
+    def stop(self) -> Path:
+        self.d.shell("pkill", "-2", "screenrecord", check=False)
+        try:
+            out, _ = self.proc.communicate(timeout=20)
+        except subprocess.TimeoutExpired:
+            self.proc.kill()
+            out, _ = self.proc.communicate()
+        time.sleep(2)
+        if out.strip():
+            print("screenrecord:", out.decode("utf-8", "replace").strip())
+        self.d.run("pull", self.remote, str(self.local))
+        self.d.shell("rm", "-f", self.remote, check=False)
+        print(f"video: {self.local} ({self.local.stat().st_size // 1024} KB)")
+        return self.local
+
+
+def swipe_page(d: e2e.Device, down: bool = True, fraction: float = 0.3, ms: int = 700) -> None:
+    """A slow swipe; down=True shows what is further down the page."""
+    x, a, b = d.width // 2, int(d.height * 0.7), int(d.height * (0.7 - fraction))
+    y1, y2 = (a, b) if down else (b, a)
+    d.shell("input", "swipe", str(x), str(y1), str(x), str(y2), str(ms))
+    time.sleep(1.2)
+
+
+def scroll_to(d: e2e.Device, pattern: str, after: str | None = None, down: bool = True, swipes: int = 8) -> e2e.Node:
+    """Gentle swipes until `pattern` is on screen. With `after`: the first match below the node
+    matching `after` (the Details button of one particular finding); once that node has gone
+    off the top, the first match on screen."""
+    seen_anchor = False
+    for _ in range(swipes + 1):
+        nodes = d.nodes()
+        start = 0
+        if after:
+            anchor = next((i for i, n in enumerate(nodes) if e2e.find([n], after)), None)
+            seen_anchor = seen_anchor or anchor is not None
+            start = anchor if anchor is not None else (0 if seen_anchor else len(nodes))
+        hit = next((n for n in nodes[start:] if e2e.find([n], pattern)), None)
+        if hit and d.height * 0.08 < hit.center[1] < d.height * 0.85:
+            return hit
+        swipe_page(d, down)
+    raise AssertionError(f"not found while scrolling: {pattern}")
+
+
+def tap_node(d: e2e.Device, node: e2e.Node, pause: float = 2.0) -> None:
+    print(f"tap  {node.text or node.desc!r}")
+    d.shell("input", "tap", *map(str, node.center))
+    time.sleep(pause)
+
+
+def keyboard_shown(d: e2e.Device) -> bool:
+    return "mInputShown=true" in d.shell("dumpsys", "input_method", check=False)
+
+
+def demo(d: e2e.Device, lang: str) -> Path:
+    d.shell("pm", "clear", e2e.PACKAGE)
+    d.shell("cmd", "locale", "set-app-locales", e2e.PACKAGE, "--locales", lang, check=False)
+    d.shell("input", "keyevent", "KEYCODE_HOME")
+    time.sleep(2)
+    rec = Recorder(d, lang)
+    try:
+        d.shell("am", "start", "-W", "-n", e2e.ACTIVITY)
+        time.sleep(3)
+        d.tap(e2e.START, timeout=60)
+        time.sleep(1.5)
+        d.tap(e2e.NEXT)
+        time.sleep(3.5)  # the consent page: what is checked and what is not
+        d.tap(e2e.AGREE)
+        d.wait_for(e2e.HOME)
+        time.sleep(2)
+        d.tap(e2e.SCAN, scroll=True)
+        d.wait_for(RESCAN, timeout=120)  # the scan is done when its button says "Scan again"
+        time.sleep(1.5)
+        fake = scroll_to(d, e2e.FAKE, swipes=12)
+        print(f"found {fake.text!r}")
+        time.sleep(3.5)
+        tap_node(d, scroll_to(d, DETAILS, after=e2e.FAKE), pause=3)
+        d.wait_for(SOURCE, timeout=20)
+        time.sleep(3)
+        scroll_to(d, SIGNER)
+        time.sleep(4)
+        d.shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1.5)
+        if e2e.find(d.nodes(), APP_LIST):  # from the app's details to the list, then home
+            d.shell("input", "keyevent", "KEYCODE_BACK")
+            time.sleep(1.5)
+        tap_node(d, scroll_to(d, LINK_BUTTON, down=False, swipes=12), pause=2)
+        d.tap(LINK_FIELD)
+        d.shell("input", "text", SCAM_LINK)
+        time.sleep(1.5)
+        if keyboard_shown(d):
+            d.shell("input", "keyevent", "KEYCODE_BACK")
+            time.sleep(1)
+        d.tap(CHECK)
+        verdict = scroll_to(d, DANGER)
+        print(f"found {verdict.text!r}")
+        time.sleep(4)
+        swipe_page(d, fraction=0.25, ms=900)
+        time.sleep(3)
+    finally:
+        video = rec.stop()
+    return video
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--app", required=True)
+    p.add_argument("--fixture", required=True)
+    p.add_argument("--risky", help="the riskyaccess test app (its accessibility service is turned on)")
+    p.add_argument("--out", type=Path, default=Path("demo"))
+    p.add_argument("--lang", action="append", help="app language, repeatable (default: en, then bn)")
+    a = p.parse_args(argv)
+
+    d = e2e.Device(a.out)
+    print(f"screen {d.width}x{d.height}")
+    print(d.run("install", "-r", "-g", a.app).strip())
+    print(d.run("install", "-r", a.fixture).strip())
+    if a.risky:
+        print(d.run("install", "-r", a.risky).strip())
+        d.shell("settings", "put", "secure", "enabled_accessibility_services", e2e.RISKY_SERVICE)
+        d.shell("settings", "put", "secure", "accessibility_enabled", "1")
+    videos = [demo(d, lang) for lang in (a.lang or ["en", "bn"])]
+    crashes = d.crashes()
+    if crashes:
+        print("crashed during the demo:\n" + crashes, file=sys.stderr)
+        return 1
+    print("OK: demo videos", ", ".join(v.name for v in videos))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
