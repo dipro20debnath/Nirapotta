@@ -39,7 +39,13 @@ if ([System.Diagnostics.EventLog]::SourceExists('Nirapotta')) {
         # reported as tampering (LogCheckpoint.ResetEventId).
         [System.Diagnostics.EventLog]::WriteEntry('Nirapotta', 'Nirapotta event log reset: data removed by the uninstaller (-RemoveData)', 'Information', 1001)
     }
-    [System.Diagnostics.EventLog]::DeleteEventSource('Nirapotta')
+    if ([System.Diagnostics.EventLog]::LogNameFromSourceName('Nirapotta', '.') -eq 'Nirapotta') {
+        # .NET will not delete a source that has its log's name. Remove the source's key and keep
+        # the log: its reset mark and its security settings are still there for a reinstall.
+        Remove-Item -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\EventLog\Nirapotta\Nirapotta' -Recurse -Force
+    } else {
+        [System.Diagnostics.EventLog]::DeleteEventSource('Nirapotta')
+    }
 }
 if (Test-Path $Shortcut) { Remove-Item -Path $Shortcut -Force }
 if (Test-Path $InstallDir) { Remove-Item -Path $InstallDir -Recurse -Force }
