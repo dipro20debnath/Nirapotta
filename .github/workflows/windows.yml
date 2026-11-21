@@ -218,7 +218,9 @@ jobs:
           $since = Get-Date
           try { [System.IO.File]::WriteAllText($file, $eicar) } catch { Write-Host "Real-time protection stopped the write: $($_.Exception.Message)" }
           if (Test-Path $file) {
-            & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $file -DisableRemediation | Select-Object -Last 6 | ForEach-Object { Write-Host "MpCmdRun: $_" }
+            # A normal scan, as on a user's PC: Defender quarantines the file and logs 1116/1117.
+            # (-DisableRemediation would leave the file, but also writes no event log entries.)
+            & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $file | Select-Object -Last 6 | ForEach-Object { Write-Host "MpCmdRun: $_" }
           }
           $seen = $null
           for ($i = 0; $i -lt 30 -and -not $seen; $i++) {
