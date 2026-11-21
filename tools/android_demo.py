@@ -109,6 +109,32 @@ def tap_node(d: e2e.Device, node: e2e.Node, pause: float = 2.0) -> None:
     time.sleep(pause)
 
 
+def steady(d: e2e.Device, pattern: str, timeout: float = 30) -> e2e.Node:
+    """The node once it stops moving: with animations on, a screen that is still sliding in
+    reports positions that are wrong a moment later (run 49 tapped beside "I agree")."""
+    node = d.wait_for(pattern, timeout)
+    for _ in range(8):
+        time.sleep(0.7)
+        again = d.wait_for(pattern, timeout)
+        if again.bounds == node.bounds:
+            return again
+        node = again
+    return node
+
+
+def tap_until(d: e2e.Device, pattern: str, then: str, timeout: float = 30, then_timeout: float = 15, tries: int = 3) -> e2e.Node:
+    """Tap the steady node, then wait for `then`; tap again (up to `tries`) if it did not come."""
+    for attempt in range(1, tries + 1):
+        tap_node(d, steady(d, pattern, timeout), pause=1.0)
+        try:
+            return d.wait_for(then, then_timeout)
+        except AssertionError:
+            if attempt == tries:
+                raise
+            print(f"{pattern!r} did not lead to {then!r}; tapping again")
+    raise AssertionError("unreachable")
+
+
 def keyboard_shown(d: e2e.Device) -> bool:
     return "mInputShown=true" in d.shell("dumpsys", "input_method", check=False)
 
@@ -122,21 +148,21 @@ def demo(d: e2e.Device, lang: str) -> Path:
     try:
         d.shell("am", "start", "-W", "-n", e2e.ACTIVITY)
         time.sleep(3)
-        d.tap(e2e.START, timeout=60)
+        tap_until(d, e2e.START, e2e.NEXT, timeout=60)
         time.sleep(1.5)
-        d.tap(e2e.NEXT)
+        tap_until(d, e2e.NEXT, e2e.AGREE)
         time.sleep(3.5)  # the consent page: what is checked and what is not
-        d.tap(e2e.AGREE)
-        d.wait_for(e2e.HOME)
+        tap_until(d, e2e.AGREE, e2e.HOME)
         time.sleep(2)
-        d.tap(e2e.SCAN, scroll=True)
         # The scan is done when the findings appear; on a tall screen the first is in view.
-        d.wait_for(e2e.FAKE, timeout=120)
+        tap_until(d, e2e.SCAN, e2e.FAKE, then_timeout=120)
         time.sleep(1.5)
         fake = scroll_to(d, e2e.FAKE, swipes=12)
         print(f"found {fake.text!r}")
         time.sleep(3.5)
         tap_node(d, scroll_to(d, DETAILS, after=e2e.FAKE), pause=3)
+        if not e2e.find(d.nodes(), SOURCE):
+            tap_node(d, scroll_to(d, DETAILS, after=e2e.FAKE), pause=3)
         d.wait_for(SOURCE, timeout=20)
         time.sleep(3)
         scroll_to(d, SIGNER)
@@ -153,13 +179,15 @@ def demo(d: e2e.Device, lang: str) -> Path:
             time.sleep(2)
         print("now on screen:", [n.text for n in d.nodes() if n.text][:8])
         tap_node(d, scroll_either(d, LINK_BUTTON), pause=2)
-        d.tap(LINK_FIELD)
+        if not e2e.find(d.nodes(), LINK_FIELD):
+            tap_node(d, scroll_either(d, LINK_BUTTON), pause=2)
+        tap_node(d, steady(d, LINK_FIELD), pause=1.0)
         d.shell("input", "text", SCAM_LINK)
         time.sleep(1.5)
         if keyboard_shown(d):
             d.shell("input", "keyevent", "KEYCODE_BACK")
             time.sleep(1)
-        d.tap(CHECK)
+        tap_node(d, steady(d, CHECK), pause=1.5)
         verdict = scroll_to(d, DANGER)
         print(f"found {verdict.text!r}")
         time.sleep(4)
