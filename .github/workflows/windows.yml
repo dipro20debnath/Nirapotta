@@ -201,20 +201,36 @@ jobs:
         shell: powershell
         run: |
           $mp = Get-MpComputerStatus -ErrorAction SilentlyContinue
-          Write-Host "Defender: antivirus $($mp.AntivirusEnabled), real-time $($mp.RealTimeProtectionEnabled), engine $($mp.AMEngineVersion), signatures $($mp.AntivirusSignatureVersion)"
+          $pref = Get-MpPreference -ErrorAction SilentlyContinue
+          Write-Host "Defender: antivirus $($mp.AntivirusEnabled), real-time $($mp.RealTimeProtectionEnabled), mode $($mp.AMRunningMode), engine $($mp.AMEngineVersion), signatures $($mp.AntivirusSignatureVersion)"
+          Write-Host "Excluded paths: $(@($pref.ExclusionPath) -join ', ')"
           if (-not $mp -or -not $mp.AntivirusEnabled) { Write-Host '::warning::Microsoft Defender Antivirus is not running on this runner; EICAR check skipped.'; exit 0 }
+          # This runner is thrown away after the job. Undo the image's speed-ups (excluded drives,
+          # real-time off) so Defender behaves as on a user's PC.
+          foreach ($x in @($pref.ExclusionPath)) { if ($x) { Remove-MpPreference -ExclusionPath $x -ErrorAction SilentlyContinue } }
+          Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 3
+          Write-Host "Now: real-time $((Get-MpComputerStatus).RealTimeProtectionEnabled), excluded paths: $(@((Get-MpPreference).ExclusionPath) -join ', ')"
           $eicar = 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR' + '-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*'
-          $dir = Join-Path $env:RUNNER_TEMP 'eicar'
+          $dir = Join-Path $env:ProgramData 'NirapottaEicar'
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          $file = Join-Path $dir 'eicar-test.txt'
           $since = Get-Date
-          try { [System.IO.File]::WriteAllText((Join-Path $dir 'eicar-test.txt'), $eicar) } catch { Write-Host "Real-time protection stopped the write: $($_.Exception.Message)" }
-          Start-MpScan -ScanType CustomScan -ScanPath $dir -ErrorAction SilentlyContinue
+          try { [System.IO.File]::WriteAllText($file, $eicar) } catch { Write-Host "Real-time protection stopped the write: $($_.Exception.Message)" }
+          if (Test-Path $file) {
+            & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -Scan -ScanType 3 -File $file -DisableRemediation | Select-Object -Last 6 | ForEach-Object { Write-Host "MpCmdRun: $_" }
+          }
           $seen = $null
           for ($i = 0; $i -lt 30 -and -not $seen; $i++) {
             Start-Sleep -Seconds 2
             $seen = Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-Windows Defender/Operational'; Id = 1116; StartTime = $since } -MaxEvents 1 -ErrorAction SilentlyContinue
           }
-          if (-not $seen) { Write-Host '::warning::Defender wrote no detection event (1116) for the EICAR file on this runner; the Nirapotta part was not checked.'; exit 0 }
+          Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
+          if (-not $seen) {
+            Get-MpThreatDetection -ErrorAction SilentlyContinue | Select-Object -First 3 | ForEach-Object { Write-Host "Detection: $($_.ThreatID) $($_.Resources)" }
+            Write-Host '::warning::Defender wrote no detection event (1116) for the EICAR file on this runner; the Nirapotta part was not checked.'
+            exit 0
+          }
           Write-Host ("Defender event 1116 at {0}: {1}" -f $seen.TimeCreated, (($seen.Message -split "`r?`n" | Where-Object { $_ -match 'Name:|Path:' }) -join ' | '))
           Start-Sleep -Seconds 5
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectMalwareAlert
