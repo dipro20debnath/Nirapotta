@@ -151,6 +151,7 @@ def demo(d: e2e.Device, lang: str) -> Path:
             print(f"back from the screen whose top button says {back.text!r}")
             d.shell("input", "keyevent", "KEYCODE_BACK")
             time.sleep(2)
+        print("now on screen:", [n.text for n in d.nodes() if n.text][:8])
         tap_node(d, scroll_either(d, LINK_BUTTON), pause=2)
         d.tap(LINK_FIELD)
         d.shell("input", "text", SCAM_LINK)
