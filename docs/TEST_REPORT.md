@@ -37,7 +37,23 @@
 | ইনস্টল, আপডেট, আনইনস্টল | স্ক্রিপ্ট আর Setup.exe দুই পথে | সব মুছে যায়, সার্ভিস থাকে না | পাস (রান ৪৯; রান ৪৮-এ স্ক্রিপ্ট-আনইনস্টলারের একটা বাগ ধরা পড়েছিল, নিচে) |
 | Defender থেকে বাদ দেওয়া ড্রাইভ (দিন ২৬) | GitHub-এর মেশিনে C:\ আর D:\ আগে থেকেই বাদ; তারপর সরানো | আগে "Fail: পুরো ড্রাইভ বাদ (C:\, D:\)", পরে "Pass" | পাস (রান ৪৭) |
 | সাধারণ ইউজার জাল চেকপয়েন্ট লিখতে চায় (দিন ২৬) | নতুন সাধারণ ইউজার Nirapotta লগে লেখার চেষ্টা করে, একই ইউজার Application লগে (নিয়ন্ত্রণ) | জাল লেখা আটকায়, নিয়ন্ত্রণ লেখা যায় | পাস (রান ৪৮) |
-| সই করা রিলিজ (দিন ২৭) | ফেলে-দেওয়া পরীক্ষার সার্টিফিকেট দিয়ে `Build-Nirapotta.ps1 -SignThumbprint`, তারপর setup ইনস্টল | প্রোগ্রাম, স্ক্রিপ্ট, setup, ইনস্টল হওয়া uninstaller সব সই করা ও timestamp করা; checksum মেলে | CI-তে চলছে |
+| সই করা রিলিজ (দিন ২৭) | ফেলে-দেওয়া পরীক্ষার সার্টিফিকেট দিয়ে `Build-Nirapotta.ps1 -SignThumbprint`, তারপর setup ইনস্টল | প্রোগ্রাম, স্ক্রিপ্ট, setup, ইনস্টল হওয়া uninstaller সব সই করা ও timestamp করা; checksum মেলে | পাস (রান ৫২), নিচে লগ |
+
+### সই করা রিলিজ (রান ৫২)
+
+ফেলে-দেওয়া পরীক্ষার সার্টিফিকেট (শুধু ওই রানারে বিশ্বস্ত, শেষে মোছা), timestamp Certum-এর আসল সার্ভার থেকে; লগ থেকে হুবহু:
+
+```
+Setup signed by CN="Nirapotta CI test only, not a release certificate", timestamped by CN=Certum Timestamp 2026, O=Asseco Data Systems S.A., C=PL
+[OK  ] Nirapotta-Setup-0.1.0-signtest.52-x64.exe: Valid, timestamp CN=Certum Timestamp 2026, O=Asseco Data Systems S.A., C=PL
+[OK  ] Nirapotta.exe: Valid, timestamp CN=Certum Timestamp 2026, ...
+[OK  ] Nirapotta.Service.exe: Valid, timestamp CN=Certum Timestamp 2026, ...
+[OK  ] Test-Nirapotta.ps1: Valid, timestamp CN=Certum Timestamp 2026, ...
+[OK  ] unins000.exe: Valid, timestamp CN=Certum Timestamp 2026, ...
+Signed build: programs, scripts, setup and uninstaller signed and timestamped; checksums match.
+```
+
+`Install.cmd` আর `Uninstall.cmd` সই করা যায় না (batch ফাইলে Authenticode নেই); এগুলো শুধু সই করা PowerShell স্ক্রিপ্ট চালায়, আর `SHA256SUMS.txt`-এ আছে।
 
 ### EICAR
 
