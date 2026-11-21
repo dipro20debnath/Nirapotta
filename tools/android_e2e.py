@@ -6,8 +6,8 @@ onboarding, gives consent, scans, and requires that the dummy is flagged as a po
 fake. With --risky (Day 24), it also installs the dummy "Screen helper (Nirapotta test)",
 turns its do-nothing accessibility service on as a user would in Settings, and requires
 the scan to call it an app from outside Play that controls the screen (rule AND-004).
-Then (Day 25) forces the 15-minute background check five times and reads its CPU cost from
-Android's battery statistics. Fails if the app crashes. Works with the release (R8) build, which is the point: R8
+Then (Day 25) runs the 15-minute background check several times (clock moved past each period,
+job forced) and reads its CPU cost from Android's battery statistics. Fails if the app crashes. Works with the release (R8) build, which is the point: R8
 problems only show when the app runs. Used by .github/workflows/android.yml.
 
   android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-fakemfs-debug.apk \
@@ -261,93 +261,120 @@ def _pid(d: "Device") -> str:
     return d.shell("pidof", PACKAGE, check=False).strip().split(" ")[0]
 
 
-def _measure(d: "Device", run: list[str], uid: str, runs: int) -> dict:
-    """Battery statistics from zero, the job forced `runs` times, then the app's CPU, its
-    process starts, and (if one process lived through it all) its own /proc counter."""
+# WorkManager's own line (INFO, kept in release builds) when a worker has really run.
+WORKER_DONE = re.compile(r"Worker result (?:SUCCESS|FAILURE|RETRY) for .*NewAppWorker")
+
+
+def worker_runs(logcat: str) -> int:
+    return sum(1 for line in logcat.splitlines() if WORKER_DONE.search(line))
+
+
+def _device_ms(d: "Device") -> int:
+    out = d.shell("date", "+%s", check=False).strip()
+    return int(out) * 1000 if out.isdigit() else 0
+
+
+def _advance_clock(d: "Device", minutes: int = 16) -> bool:
+    """WorkManager does not run a periodic worker before its period is up, even when JobScheduler
+    is forced; so move the phone's clock past the 15 minutes, as if the time had passed."""
+    target = _device_ms(d) + minutes * 60_000
+    d.shell("cmd", "alarm", "set-time", str(target), check=False)
+    return _device_ms(d) >= target - 10_000
+
+
+def _force_check(d: "Device") -> str:
+    """One background check as Android would start it every 15 minutes."""
+    if not _advance_clock(d):
+        return "the clock could not be moved forward"
+    found = find_job(d.shell("dumpsys", "jobscheduler", check=False))  # a time change may reschedule
+    if not found:
+        return "no WorkManager job"
+    namespace, job = found
+    run = ["cmd", "jobscheduler", "run", "-f"] + (["-n", namespace] if namespace else []) + [PACKAGE, job]
+    out = d.shell(*run, check=False).strip()
+    time.sleep(8)
+    return out
+
+
+def _measure(d: "Device", uid: str, runs: int) -> dict:
+    """Battery statistics from zero, `runs` background checks, then the app's CPU and process starts,
+    and from WorkManager's log how many times the check itself really ran."""
+    d.shell("dumpsys", "batterystats", "--checkin", check=False)  # book earlier CPU before the reset
     d.shell("dumpsys", "batterystats", "--reset", check=False)
-    pid = _pid(d)
-    before = proc_cpu_ticks(d.shell("cat", f"/proc/{pid}/stat", check=False)) if pid else None
-    pids = []
-    for _ in range(runs):
-        d.shell(*run, check=False)
-        time.sleep(6)
-        pids.append(_pid(d))
-    after = proc_cpu_ticks(d.shell("cat", f"/proc/{pid}/stat", check=False)) if pid and set(pids) == {pid} else None
+    d.run("logcat", "-c", check=False)
+    said = [_force_check(d) for _ in range(runs)]
     checkin = d.shell("dumpsys", "batterystats", "--checkin", check=False)
-    cpu = checkin_cpu_ms(checkin, uid)
+    logcat = d.run("logcat", "-d", "-s", "WM-WorkerWrapper:*", "WM-SystemJobService:*", "WM-Processor:*", check=False)
     process = checkin_process(checkin, uid, PACKAGE)
-    ours = [line for line in checkin.splitlines() if line.startswith(f"9,{uid},l,") and line.split(",")[3] in ("cpu", "pr", "jb")]
     return {
         "runs": runs,
-        "cpu_ms": cpu,
+        "worker_runs": worker_runs(logcat),
+        "cpu_ms": checkin_cpu_ms(checkin, uid),
         "starts": process[1] if process else None,
-        "proc_ms": (after - before) * 10 if before is not None and after is not None else None,
-        "pids": pids,
-        "lines": ours,
+        "said": sorted(set(said)),
+        "lines": [line for line in checkin.splitlines() if line.startswith(f"9,{uid},l,") and line.split(",")[3] in ("cpu", "pr", "jb")]
+                 + [line.strip() for line in logcat.splitlines() if "WM-" in line][-6:],
     }
 
 
 def _kill_in_background(d: "Device") -> bool:
     """What Android does to a cached app it needs the memory back from: the process goes, the
-    app is not 'stopped' (unlike force-stop, after which WorkManager reschedules everything)."""
-    d.shell("input", "keyevent", "KEYCODE_HOME", check=False)
-    time.sleep(2)
+    app is not 'stopped' (unlike force-stop, after which Android drops the app's jobs)."""
     d.shell("am", "kill", PACKAGE, check=False)
     time.sleep(3)
     return _pid(d) == ""
 
 
 def background_cost(d: "Device", warm_runs: int = 4) -> dict | None:
-    """Day 25: Android's own accounting of what the 15-minute new-app check costs. Three figures:
-    a run that has to start the app's process (usual on a phone, where Android reclaims idle
-    apps), runs while the process is still there, and a start again after Android's own
-    optimisation of the app's code (what a phone does on its own when idle and charging).
+    """Day 25: Android's own accounting of what the 15-minute new-app check costs, from battery
+    statistics. Three figures: checks while the app's process is still there (the app was used
+    recently), a check that has to start the process (usual on a phone, where Android reclaims
+    idle apps), and that again after Android's own optimisation of the app's code (what a phone
+    does when idle and charging). Each check is confirmed by WorkManager's log.
     The emulator's CPU is faster than a phone's: read it as an order of magnitude."""
-    dump = d.shell("dumpsys", "jobscheduler", check=False)
-    found = find_job(dump)
-    if not found:
-        ours = [line.strip() for line in dump.splitlines() if PACKAGE in line][:8]
+    if not find_job(d.shell("dumpsys", "jobscheduler", check=False)):
+        ours = [line.strip() for line in d.shell("dumpsys", "jobscheduler", check=False).splitlines() if PACKAGE in line][:8]
         print("background check: no WorkManager job found; not measured. Lines about the app:", *ours, sep="\n  ")
         return None
-    namespace, job = found
-    run = ["cmd", "jobscheduler", "run", "-f"] + (["-n", namespace] if namespace else []) + [PACKAGE, job]
-    if not job_exists(d.shell(*run, check=False)):
-        print(f"background check: JobScheduler would not run job {namespace}:{job}; not measured")
-        return None
-    time.sleep(6)
     uid = app_uid(d.shell("cmd", "package", "list", "packages", "-U", PACKAGE, check=False))
     if not uid:
         print("background check: the app's uid was not found; not measured")
         return None
-    if not _kill_in_background(d):
-        print("background check: the app's process would not go away (am kill); not measured")
-        return None
+    d.shell("input", "keyevent", "KEYCODE_HOME", check=False)
+    time.sleep(3)
+    d.shell("settings", "put", "global", "auto_time", "0", check=False)  # keep the moved clock
     # Battery statistics only count while on battery; the emulator says it is charging.
     d.shell("dumpsys", "battery", "unplug", check=False)
+    results = {}
     try:
-        cold = _measure(d, run, uid, 1)
-        warm = _measure(d, run, uid, warm_runs)
-        compiled = d.shell("cmd", "package", "compile", "-m", "speed-profile", "-f", PACKAGE, check=False).strip()
-        optimised = _measure(d, run, uid, 1) if _kill_in_background(d) else None
+        results["warm"] = _measure(d, uid, warm_runs)
+        if _kill_in_background(d):
+            results["cold"] = _measure(d, uid, 1)
+            compiled = d.shell("cmd", "package", "compile", "-m", "speed-profile", "-f", PACKAGE, check=False).strip()
+            print(f"background check: speed-profile compile said {compiled!r}")
+            if _kill_in_background(d):
+                results["optimised"] = _measure(d, uid, 1)
+        else:
+            print("background check: the app's process would not go away (am kill)")
     finally:
         d.shell("dumpsys", "battery", "reset", check=False)
-    for name, m in (("cold", cold), ("warm", warm), ("after optimisation", optimised)):
-        if m:
-            print(f"background check, {name}: {m['runs']} run(s), app CPU {m['cpu_ms']} ms, process starts {m['starts']}, "
-                  f"/proc {m['proc_ms']} ms, pids {m['pids']}", *m["lines"], sep="\n  ")
-    print(f"background check: speed-profile compile said {compiled!r}")
-    if cold["cpu_ms"] is None or warm["cpu_ms"] is None:
-        print(f"background check: no battery statistics for uid {uid}; not measured")
+        d.shell("settings", "put", "global", "auto_time", "1", check=False)
+    for name, m in results.items():
+        print(f"background check, {name}: {m['worker_runs']} of {m['runs']} check(s) ran, app CPU {m['cpu_ms']} ms, "
+              f"process starts {m['starts']}, JobScheduler said {m['said']}", *m["lines"], sep="\n  ")
+
+    def per_run(m: dict | None) -> int | None:
+        ok = m and m["cpu_ms"] is not None and m["worker_runs"] == m["runs"]
+        return round(m["cpu_ms"] / m["runs"]) if ok else None
+
+    result = {"warm_ms_per_run": per_run(results.get("warm")), "cold_ms": per_run(results.get("cold")),
+              "optimised_cold_ms": per_run(results.get("optimised"))}
+    if result["warm_ms_per_run"] is None and result["cold_ms"] is None:
+        print("background check: no run with the check confirmed and battery statistics; not measured")
         return None
-    result = {
-        "cold_ms": cold["cpu_ms"],
-        "warm_ms_per_run": round(warm["cpu_ms"] / warm_runs),
-        "optimised_cold_ms": optimised["cpu_ms"] if optimised else None,
-        "warm_starts": warm["starts"],
-    }
-    print(f"background check measured: with a process start {result['cold_ms']} ms, "
-          f"after optimisation {result['optimised_cold_ms']} ms, process already there {result['warm_ms_per_run']} ms per run "
-          f"(app CPU, batterystats)")
+    print(f"background check measured (app CPU, batterystats; each check confirmed by WorkManager's log): "
+          f"process already there {result['warm_ms_per_run']} ms per check, with a process start {result['cold_ms']} ms, "
+          f"after optimisation {result['optimised_cold_ms']} ms")
     return result
 
 
@@ -396,11 +423,11 @@ def main(argv: list[str] | None = None) -> int:
     if crashes or not d.alive():
         print(crashes or "the app is no longer running", file=sys.stderr)
         return 1
-    # After the crash check: measuring sends the app to the background and ends its process.
+    # After the crash check: measuring sends the app to the background, moves the clock and ends its process.
     cost = background_cost(d)
     # Generous bounds, to catch a check that does real work every time (it normally finds no
     # new app and only reads install dates), not to judge the cost of starting a process.
-    if cost and (cost["warm_ms_per_run"] > 500 or cost["cold_ms"] > 6000):
+    if cost and ((cost["warm_ms_per_run"] or 0) > 500 or (cost["cold_ms"] or 0) > 6000):
         print(f"background check too costly: {cost}", file=sys.stderr)
         return 1
     crashes = d.crashes()

@@ -74,6 +74,13 @@ class BatteryParseTest(unittest.TestCase):
         self.assertEqual((790, 1), e2e.checkin_process(checkin, "10192", e2e.PACKAGE))
         self.assertIsNone(e2e.checkin_process(checkin, "10500", e2e.PACKAGE))
 
+    def test_worker_runs(self):
+        log = ("11-21 17:50:01.1 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=1, tags={ io.github.dipro20debnath.nirapotta.background.NewAppWorker } ]\n"
+               "11-21 17:50:09.1 D WM-WorkerWrapper: Delaying execution for io.github.dipro20debnath.nirapotta.background.NewAppWorker because it is being executed before schedule.\n"
+               "11-21 17:50:17.1 I WM-WorkerWrapper: Worker result SUCCESS for Work [ id=1, tags={ io.github.dipro20debnath.nirapotta.background.NewAppWorker } ]")
+        self.assertEqual(2, e2e.worker_runs(log))
+        self.assertEqual(0, e2e.worker_runs(""))
+
     def test_app_uid(self):
         self.assertEqual("10192", e2e.app_uid("package:io.github.dipro20debnath.nirapotta uid:10192\n"))
         self.assertIsNone(e2e.app_uid("package:other.app uid:10001"))
