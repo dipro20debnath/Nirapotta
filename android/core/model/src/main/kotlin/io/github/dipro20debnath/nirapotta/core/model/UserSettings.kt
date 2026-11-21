@@ -1,7 +1,7 @@
 package io.github.dipro20debnath.nirapotta.core.model
 
 /** Version of docs/PRIVACY_POLICY.md. Bump it to ask every user for consent again. Same value on Windows. */
-const val PRIVACY_POLICY_VERSION = "2026-11-16"
+const val PRIVACY_POLICY_VERSION = "2026-11-21"
 
 /** The full policy; HEAD follows the repository's default branch. Shown in the app (Play requires it there too). */
 const val PRIVACY_POLICY_URL = "https://github.com/dipro20debnath/Nirapotta/blob/HEAD/docs/PRIVACY_POLICY.md"

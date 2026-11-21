@@ -9,7 +9,7 @@ public static class PrivacyPolicy
     /// Version of docs/PRIVACY_POLICY.md the user agreed to. Bump it when the policy
     /// changes in a way users must re-confirm; the app then asks for consent again.
     /// </summary>
-    public const string Version = "2026-11-16";
+    public const string Version = "2026-11-21";
 
     /// <summary>The full policy; HEAD follows the repository's default branch.</summary>
     public const string Url = "https://github.com/dipro20debnath/Nirapotta/blob/HEAD/docs/PRIVACY_POLICY.md";
