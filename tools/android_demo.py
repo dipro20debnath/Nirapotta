@@ -122,16 +122,24 @@ def steady(d: e2e.Device, pattern: str, timeout: float = 30) -> e2e.Node:
     return node
 
 
-def tap_until(d: e2e.Device, pattern: str, then: str, timeout: float = 30, then_timeout: float = 15, tries: int = 3) -> e2e.Node:
-    """Tap the steady node, then wait for `then`; tap again (up to `tries`) if it did not come."""
+def tap_until(d: e2e.Device, pattern: str, then: str, timeout: float = 30, then_timeout: float = 30, tries: int = 3) -> e2e.Node:
+    """Tap the steady node, then wait for `then`. If it has not come, look for either: the next
+    screen may just be slow (run 52 re-tapped a button that had already worked); tap again only
+    if the button is still there."""
+    either = f"(?:{pattern})|(?:{then})"
+    node = steady(d, pattern, timeout)
     for attempt in range(1, tries + 1):
-        tap_node(d, steady(d, pattern, timeout), pause=1.0)
+        tap_node(d, node, pause=1.0)
         try:
             return d.wait_for(then, then_timeout)
         except AssertionError:
+            seen = d.wait_for(either, timeout)
+            if e2e.find([seen], then):
+                return seen
             if attempt == tries:
                 raise
             print(f"{pattern!r} did not lead to {then!r}; tapping again")
+            node = steady(d, pattern, timeout)
     raise AssertionError("unreachable")
 
 
