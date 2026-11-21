@@ -47,7 +47,7 @@ class Recorder:
     def __init__(self, d: e2e.Device, name: str):
         self.d, self.remote = d, f"/sdcard/nirapotta-demo-{name}.mp4"
         self.local = d.out / f"Nirapotta-demo-{name}.mp4"
-        self.proc = subprocess.Popen([d.adb, "shell", "screenrecord", "--time-limit", "180", "--bit-rate", "6000000",
+        self.proc = subprocess.Popen([d.adb, "shell", "screenrecord", "--time-limit", "180", "--bit-rate", "3000000",
                                       "--size", SIZE, self.remote], stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         time.sleep(1.5)
 

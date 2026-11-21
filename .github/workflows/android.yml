@@ -100,7 +100,7 @@ jobs:
           path: e2e/
 
   # Day 27: demo videos, English and Bengali, recorded from the release build on a Pixel 6-sized
-  # emulator with animations on: for the QUERY_ALL_PACKAGES declaration (Google may ask for a
+  # emulator: for the QUERY_ALL_PACKAGES declaration (Google may ask for a
   # video of the core feature) and the store listing. Only when the workflow is run by hand.
   demo:
     if: github.event_name == 'workflow_dispatch'
@@ -135,7 +135,9 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          disable-animations: false
+          # Animations off, as in the emulator test above, which always finishes: with them on
+          # and the screen recorded, Android's system process was too busy (runs 50-56).
+          disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: python3 tools/android_demo.py --app "$(ls apks/release/*.apk | head -1)" --fixture "$(ls apks/fixture/*/debug/testapp-fakemfs-debug.apk apks/fixture/testapp-fakemfs-debug.apk 2>/dev/null | head -1)" --risky "$(ls apks/fixture/*/debug/testapp-riskyaccess-debug.apk apks/fixture/testapp-riskyaccess-debug.apk 2>/dev/null | head -1)" --out demo --lang ${{ matrix.lang }}
       - uses: actions/upload-artifact@v7
