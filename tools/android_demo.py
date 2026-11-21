@@ -184,7 +184,14 @@ def demo(d: e2e.Device, lang: str) -> Path:
                 break
             print(f"back from the screen whose top button says {back.text!r}")
             d.shell("input", "keyevent", "KEYCODE_BACK")
-            time.sleep(2)
+            # Wait for the screen to change before deciding again: in run 53 the slow emulator
+            # still showed the list, a third Back went out on the home screen and left the app.
+            deadline = time.time() + 12
+            while time.time() < deadline:
+                time.sleep(1)
+                now = e2e.find(d.nodes(), TOP_BACK)
+                if not now or now.text != back.text:
+                    break
         print("now on screen:", [n.text for n in d.nodes() if n.text][:8])
         tap_node(d, scroll_either(d, LINK_BUTTON), pause=2)
         if not e2e.find(d.nodes(), LINK_FIELD):
