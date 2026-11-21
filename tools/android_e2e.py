@@ -220,6 +220,22 @@ def cpu_ms(batterystats: str) -> int | None:
     return duration_ms(m.group("u")) + duration_ms(m.group("s")) if m else None
 
 
+def checkin_cpu_ms(checkin: str, uid: str) -> int | None:
+    """From 'dumpsys batterystats --checkin' (the CSV Battery Historian reads): the line
+    '9,<uid>,l,cpu,<user ms>,<system ms>,...' gives the app's CPU time since the reset."""
+    for line in checkin.splitlines():
+        f = line.strip().split(",")
+        if len(f) >= 6 and f[1] == uid and f[2] == "l" and f[3] == "cpu" and f[4].isdigit() and f[5].isdigit():
+            return int(f[4]) + int(f[5])
+    return None
+
+
+def app_uid(package_list: str) -> str | None:
+    """'package:io.github... uid:10192' from 'cmd package list packages -U <package>'."""
+    m = re.search(r"package:" + re.escape(PACKAGE) + r"\s+uid:(\d+)", package_list)
+    return m.group(1) if m else None
+
+
 def background_cost(d: "Device", runs: int = 5) -> dict | None:
     """Day 25: Android's own accounting of what the 15-minute new-app check costs. Forces the
     WorkManager job a few times after resetting battery statistics and reads the app's CPU time.
@@ -240,10 +256,14 @@ def background_cost(d: "Device", runs: int = 5) -> dict | None:
     for _ in range(runs):
         d.shell(*run, check=False)
         time.sleep(6)
-    stats = d.shell("dumpsys", "batterystats", PACKAGE, check=False)
-    total = cpu_ms(stats)
+    uid = app_uid(d.shell("cmd", "package", "list", "packages", "-U", PACKAGE, check=False))
+    checkin = d.shell("dumpsys", "batterystats", "--checkin", check=False)
+    total = checkin_cpu_ms(checkin, uid) if uid else None
     if total is None:
-        print("background check: no CPU line in batterystats; not measured")
+        total = cpu_ms(d.shell("dumpsys", "batterystats", PACKAGE, check=False))
+    if total is None:
+        ours = [line for line in checkin.splitlines() if uid and f",{uid}," in line][:10]
+        print(f"background check: no CPU figure for uid {uid}; not measured. Checkin lines for the uid:", *ours, sep="\n  ")
         return None
     result = {"runs": runs, "cpu_ms_total": total, "cpu_ms_per_run": round(total / runs)}
     print(f"background check: {runs} forced runs, app CPU {total} ms in total, about {result['cpu_ms_per_run']} ms each")

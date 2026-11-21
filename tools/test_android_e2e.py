@@ -55,6 +55,15 @@ class BatteryParseTest(unittest.TestCase):
         self.assertEqual(1330, e2e.cpu_ms(stats))
         self.assertIsNone(e2e.cpu_ms("nothing here"))
 
+    def test_checkin_cpu(self):
+        checkin = "9,0,i,vers,36,214,AP1A,AP1A\n9,10192,l,pwi,uid,0.1\n9,10192,l,cpu,1234,56,0\n9,10193,l,cpu,999,1,0"
+        self.assertEqual(1290, e2e.checkin_cpu_ms(checkin, "10192"))
+        self.assertIsNone(e2e.checkin_cpu_ms(checkin, "10500"))
+
+    def test_app_uid(self):
+        self.assertEqual("10192", e2e.app_uid("package:io.github.dipro20debnath.nirapotta uid:10192\n"))
+        self.assertIsNone(e2e.app_uid("package:other.app uid:10001"))
+
     def test_job_exists(self):
         self.assertTrue(e2e.job_exists("Running job [FORCED]"))
         self.assertFalse(e2e.job_exists("Could not find job 5 in package io.github.dipro20debnath.nirapotta"))
