@@ -31,18 +31,30 @@
 | নতুন কীবোর্ড (USB আক্রমণের ধাঁচ) | সার্ভিসকে চেনা ডিভাইস ভুলিয়ে দেওয়া | Hyper-V-এর কীবোর্ড "নতুন" হিসেবে ধরা | পাস |
 | র‍্যানসমওয়্যার | ফাঁদ-ফাইল একটা এনক্রিপ্ট, একটা `.locked` নামে | দুটো গুরুতর সতর্কতা | পাস |
 | দুর্বল সেটিং ঠিক করা | Firewall বন্ধ করে "Fix" | Firewall, UAC, Controlled folder access আবার চালু, Windows থেকে পড়ে যাচাই | পাস |
-| EICAR (Defender-এর আবিষ্কার, event 1116) | পরীক্ষার ফাইল লিখে Defender দিয়ে স্ক্যান | Defender-এর 1116 থেকে "ম্যালওয়্যার পেয়েছে" সতর্কতা | **নিচে দেখুন** |
+| EICAR (Defender-এর আবিষ্কার, event 1116/1117) | পরীক্ষার ফাইল লিখে Defender দিয়ে স্ক্যান | Defender-এর 1116 থেকে "ম্যালওয়্যার পেয়েছে", 1117 থেকে "ব্যবস্থা নিয়েছে" | পাস (রান ৪৫), নিচে বিস্তারিত |
 | ভুল সতর্কতা নয় | পরিষ্কার ইনস্টল, আবার ইনস্টল, Setup-এর নিজের ফাইল | কোনো "কারসাজি", "নতুন ডিভাইস" বা নিজের Setup নিয়ে সতর্কতা নয় | পাস |
 | Narrator আর কনট্রাস্ট থিম | UI Automation দিয়ে পড়া, থিম চালু | সব বোতামের নাম, শিরোনাম, থিমের রং (docs/A11Y_REPORT.md) | পাস |
 | ইনস্টল, আপডেট, আনইনস্টল | স্ক্রিপ্ট আর Setup.exe দুই পথে | সব মুছে যায়, সার্ভিস থাকে না | পাস |
 
 ### EICAR
 
-এখন পর্যন্ত যা জানা (Windows রান ৪৩ → ৪৪; রান ৪৫ চলছে):
+পাস, তিন দফায় (Windows রান ৪৩ → ৪৫):
 
-- রান ৪৩: Defender-এর অ্যান্টিভাইরাস চালু, কিন্তু real-time বন্ধ, আর এক মিনিটে কোনো ধরা পড়ার ঘটনা নেই। ধাপটা সতর্কবার্তা দিয়েছে, পাস দাবি করেনি।
-- রান ৪৪: কারণ পাওয়া গেল: GitHub-এর Windows ছবিতে পুরো `C:\` আর `D:\` Defender-এর স্ক্যান থেকে বাদ (`Excluded paths: C:\, D:\`)। এই ফেলে-দেওয়া মেশিনে বাদ তুলে দিতেই Defender ফাইলটা ধরল: `Threat: Virus:DOS/EICAR_Test_File`। কিন্তু স্ক্যানে `-DisableRemediation` দেওয়া ছিল, যাতে ইভেন্ট লগে কিছু লেখা হয় না; তাই Nirapotta যেটা পড়ে সেই 1116 আসেনি।
-- রান ৪৫: সাধারণ স্ক্যান (Defender ফাইল সরায় আর ঘটনা লেখে, ব্যবহারকারীর কম্পিউটারের মতো)। ফল এলে এখানে লেখা হবে।
+- রান ৪৩: Defender-এর অ্যান্টিভাইরাস চালু, real-time বন্ধ, এক মিনিটে কোনো ঘটনা নেই। ধাপটা সতর্কবার্তা দিয়েছে, পাস দাবি করেনি।
+- রান ৪৪: কারণ: GitHub-এর Windows ছবিতে পুরো `C:\` আর `D:\` Defender-এর স্ক্যান থেকে বাদ। এই ফেলে-দেওয়া মেশিনে বাদ তুলতেই Defender ধরল, কিন্তু `-DisableRemediation` দেওয়ায় ইভেন্ট লগে কিছু লেখেনি।
+- রান ৪৫: সাধারণ স্ক্যান, ব্যবহারকারীর কম্পিউটারের মতো। লগ থেকে হুবহু:
+
+```
+MpCmdRun: Scanning C:\ProgramData\NirapottaEicar\eicar-test.txt found 1 threats.
+Defender event 1116 at 11/21/2026 4:28:48 PM:  Name: Virus:DOS/EICAR_Test_File |  Path: file:_C:\ProgramData\NirapottaEicar\eicar-test.txt
+[OK  ] Alerts: 9 in the last 7 days
+         malware-action   Medium  threat=Virus:DOS/EICAR_Test_File, action=Quarantine
+         malware-detected High    threat=Virus:DOS/EICAR_Test_File, path=file:_C:\ProgramData\NirapottaEicar\eicar-test.txt, severity=Severe
+```
+
+অর্থাৎ Defender যা পায়, Nirapotta তা নিজের সতর্কতায় দেখায়: কী পাওয়া গেল, কোথায়, আর Defender কী করল (এখানে quarantine)। Nirapotta নিজে ফাইল স্ক্যান করে না, এটা Defender-এর কাজ; Nirapotta নিশ্চিত করে ব্যবহারকারী সেটা জানেন, বাংলায়।
+
+একটা শিক্ষা, ব্যবহারকারীদের জন্যও: কেউ পুরো ড্রাইভ Defender থেকে বাদ রাখলে (কিছু "গেম বুস্টার" বা "PC স্পিড-আপ" টিউটোরিয়াল এটা বলে), Defender কিছুই ধরবে না। Nirapotta-র Defender চেক এখন real-time বন্ধ থাকলে সতর্ক করে; বাদ দেওয়া ফোল্ডার দেখানো পরের কাজের তালিকায় (দিন ২৬, সার্ভিস হার্ডেনিং)।
 
 ## Android: আসল এমুলেটরে যা প্রমাণ হয়
 
