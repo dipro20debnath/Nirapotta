@@ -59,9 +59,14 @@ class BatteryParseTest(unittest.TestCase):
         self.assertTrue(e2e.job_exists("Running job [FORCED]"))
         self.assertFalse(e2e.job_exists("Could not find job 5 in package io.github.dipro20debnath.nirapotta"))
 
-    def test_job_id(self):
+    def test_job_id_old_layout(self):
         dump = "  JOB #u0a190/7: 1a2b3c io.github.dipro20debnath.nirapotta/androidx.work.impl.background.systemjob.SystemJobService"
-        self.assertEqual(["7"], e2e.JOB_LINE.findall(dump))
+        self.assertEqual((None, "7"), e2e.find_job(dump))
+
+    def test_job_id_android_14_namespace(self):
+        # As printed by the API 34 emulator in CI (Android run 34).
+        dump = "  JOB androidx.work.systemjobscheduler:u0a192/1: 81ee555 @androidx.work.systemjobscheduler@io.github.dipro20debnath.nirapotta/androidx.work.impl.background.systemjob.SystemJobService"
+        self.assertEqual(("androidx.work.systemjobscheduler", "1"), e2e.find_job(dump))
 
 
 if __name__ == "__main__":

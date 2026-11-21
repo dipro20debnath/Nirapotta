@@ -188,7 +188,18 @@ class Device:
 
 # "Total cpu time: u=1s 234ms s=56ms" in dumpsys batterystats; times may carry h/m/s/ms parts.
 CPU_LINE = re.compile(r"Total cpu time: u=(?P<u>[0-9hms ]+?) s=(?P<s>[0-9hms ]+?)(?:\s|$)")
-JOB_LINE = re.compile(r"JOB #u\d+a\d+/(\d+): \S+ " + re.escape(PACKAGE) + r"/androidx\.work\.impl\.background\.systemjob\.SystemJobService")
+# Android 14+ (WorkManager uses a JobScheduler namespace):
+#   JOB androidx.work.systemjobscheduler:u0a192/1: 81ee555 @androidx.work.systemjobscheduler@<package>/androidx.work...SystemJobService
+# Older: JOB #u0a190/7: 1a2b3c <package>/androidx.work...SystemJobService
+JOB_LINE = re.compile(
+    r"JOB #?(?:(?P<ns>[\w.]+):)?u\d+a\d+/(?P<id>\d+): \S+ (?:@[\w.]+@)?" + re.escape(PACKAGE)
+    + r"/androidx\.work\.impl\.background\.systemjob\.SystemJobService")
+
+
+def find_job(dump: str) -> tuple[str | None, str] | None:
+    """(namespace or None, job id) of the WorkManager job, from 'dumpsys jobscheduler'."""
+    m = JOB_LINE.search(dump)
+    return (m.group("ns"), m.group("id")) if m else None
 
 
 def duration_ms(text: str) -> int:
@@ -214,19 +225,20 @@ def background_cost(d: "Device", runs: int = 5) -> dict | None:
     WorkManager job a few times after resetting battery statistics and reads the app's CPU time.
     The emulator's CPU is faster than a phone's: read it as an order of magnitude."""
     dump = d.shell("dumpsys", "jobscheduler", check=False)
-    jobs = JOB_LINE.findall(dump)
-    if not jobs:
-        # The dump's layout changes between Android versions: ask JobScheduler about ids instead.
-        jobs = [str(i) for i in range(64) if job_exists(d.shell("cmd", "jobscheduler", "run", "-f", PACKAGE, str(i), check=False))][:1]
-    if not jobs:
+    found = find_job(dump)
+    if not found:
         ours = [line.strip() for line in dump.splitlines() if PACKAGE in line][:8]
         print("background check: no WorkManager job found; not measured. Lines about the app:", *ours, sep="\n  ")
         return None
-    job = jobs[0]
+    namespace, job = found
+    run = ["cmd", "jobscheduler", "run", "-f"] + (["-n", namespace] if namespace else []) + [PACKAGE, job]
+    if not job_exists(d.shell(*run, check=False)):
+        print(f"background check: JobScheduler would not run job {namespace}:{job}; not measured")
+        return None
     d.shell("am", "force-stop", PACKAGE)
     d.shell("dumpsys", "batterystats", "--reset", check=False)
     for _ in range(runs):
-        d.shell("cmd", "jobscheduler", "run", "-f", PACKAGE, job, check=False)
+        d.shell(*run, check=False)
         time.sleep(6)
     stats = d.shell("dumpsys", "batterystats", PACKAGE, check=False)
     total = cpu_ms(stats)
