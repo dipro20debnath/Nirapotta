@@ -95,6 +95,12 @@ android {
                 // Screenshots go to build/outputs/roborazzi for review (docs/A11Y_REPORT.md).
                 test.systemProperty("roborazzi.test.record", "true")
                 test.systemProperty("roborazzi.output.dir", layout.buildDirectory.dir("outputs/roborazzi").get().asFile.path)
+                // Day 27: with -PstoreAssets, StoreAssetsTest writes the store images into
+                // fastlane/metadata/android (otherwise it only renders and checks them).
+                if (providers.gradleProperty("storeAssets").isPresent) {
+                    test.systemProperty("store.assets.dir", rootProject.file("../fastlane/metadata/android").path)
+                    test.outputs.upToDateWhen { false }
+                }
             }
         }
     }

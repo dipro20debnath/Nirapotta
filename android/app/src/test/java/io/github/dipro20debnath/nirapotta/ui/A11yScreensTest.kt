@@ -14,14 +14,9 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
-import io.github.dipro20debnath.nirapotta.background.AppAnalyzer
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
-import io.github.dipro20debnath.nirapotta.core.model.Capability
-import io.github.dipro20debnath.nirapotta.core.model.CapabilityGrant
 import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
-import io.github.dipro20debnath.nirapotta.core.model.DeviceChecks
-import io.github.dipro20debnath.nirapotta.core.model.InstalledApp
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -114,25 +109,10 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
         check("app-detail") { InventoryScreen(done, onScan = {}, onBack = {}, initialSelection = SIDELOADED) }
     }
 
-    /** A made-up phone: a sideloaded app with Accessibility, a fake "bKash", no screen lock, USB debugging. */
-    private fun scanned(): InventoryState.Done {
-        fun app(pkg: String, label: String, installer: String?, vararg caps: Capability) = InstalledApp(
-            packageName = pkg, label = label, versionName = "1.0", versionCode = 1, isSystem = false,
-            installer = installer, initiator = null, firstInstallMillis = 0, lastUpdateMillis = 0,
-            signerSha256 = listOf("00".repeat(32)), capabilities = caps.map { CapabilityGrant(it, true) }.toSet(),
-        )
-        val apps = listOf(
-            app(SIDELOADED, "Screen Helper", "com.google.android.packageinstaller", Capability.Accessibility, Capability.Sms),
-            app("com.example.bkash.bonus", "bKash", "com.google.android.packageinstaller"),
-            app("com.example.notes", "Notes", "com.android.vending"),
-        )
-        val flags = setOf(DeviceChecks.NO_SCREEN_LOCK, DeviceChecks.USB_DEBUGGING)
-        val r = AppAnalyzer(compose.activity).analyze(apps, flags)
-        return InventoryState.Done(apps, r.iocMatches, r.assessment, 900, r.mfsMatches)
-    }
+    private fun scanned(): InventoryState.Done = SamplePhone.scan(compose.activity)
 
     private companion object {
-        const val SIDELOADED = "com.example.screenhelper"
+        const val SIDELOADED = SamplePhone.SIDELOADED
     }
 }
 
