@@ -8,7 +8,7 @@
 2. যাও: https://github.com/dipro20debnath/Nirapotta/actions
 3. বাঁ দিক থেকে **Android** বা **Windows** বেছে নাও, তারপর ওপরের সবুজ ✓ চিহ্নের run-টায় ক্লিক করো।
 4. পাতার নিচে **Artifacts** অংশে:
-   - Android: **Nirapotta-android-debug-apk**
+   - Android: **Nirapotta-android-release-test-apk** (Play-তে যা যাবে তার মতো; টেস্টারদের জন্য এটাই)। **Nirapotta-android-debug-apk** শুধু ডেভেলপারের জন্য: তাতে Compose-এর preview দেখার একটা debug-অংশ আছে যেটা অন্য অ্যাপ খুলতে পারে (দিন ২৬-এর রিভিউ), release-এ সেটা নেই।
    - Windows: **Nirapotta-windows-x64**
 5. ক্লিক করলে একটা `.zip` নামবে। Artifact ৯০ দিন পর্যন্ত থাকে।
 
@@ -17,7 +17,7 @@
 **লাগবে:** Android 10 বা নতুন ফোন।
 
 1. ফোনে সরাসরি GitHub খুলে zip নামাও, অথবা কম্পিউটারে নামিয়ে USB/Google Drive দিয়ে ফোনে নাও।
-2. **Files** অ্যাপে zip-টা খোলো (Extract)। ভেতরে `Nirapotta-debug-xxxxxxx.apk`।
+2. **Files** অ্যাপে zip-টা খোলো (Extract)। ভেতরে `Nirapotta-release-test-xxxxxxx.apk` (বা ডেভেলপার হলে `Nirapotta-debug-xxxxxxx.apk`)।
 3. APK-তে ট্যাপ করো। প্রথমবার Android বলবে "এই উৎস থেকে অ্যাপ ইনস্টলের অনুমতি নেই" → **Settings** → **Allow from this source** চালু করো → ফিরে এসে **Install**।
 4. **Play Protect** সতর্ক করতে পারে ("Unsafe app blocked" বা "অচেনা ডেভেলপার")। এটা স্বাভাবিক, কারণ debug build Play-তে নেই আর সাইন করা নেই। **More details → Install anyway** চাপো।
 5. ইনস্টল শেষে **Files**-কে দেওয়া "Allow from this source" অনুমতিটা আবার বন্ধ করে দাও। আমাদের অ্যাপ নিজেই এই সেটিং-কে ঝুঁকি হিসেবে ধরবে।
