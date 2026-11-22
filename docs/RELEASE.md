@@ -77,11 +77,17 @@ CI-তে পরীক্ষা: Windows workflow-এর "Signed build, setup an
 
 Timestamp থাকায় সার্টিফিকেটের মেয়াদ শেষ হলেও পুরনো সই বৈধ থাকে। CI নিজে আসল সই করে না: SimplySign প্রতিবার মোবাইলের কোড চায়, আর চাবির নিয়ন্ত্রণ রক্ষণাবেক্ষণকারীর হাতে থাকাই নিরাপদ।
 
-### ৩. বিটা: setup প্রোগ্রাম আর GitHub pre-release (দিন ১৬)
+### ৩. setup প্রোগ্রাম আর GitHub release (দিন ১৬, হালনাগাদ দিন ২৮)
 
 `windows/release/Build-Nirapotta.ps1` একবারে বানায় self-contained অ্যাপ ও সার্ভিস, zip-এর ফোল্ডার (PowerShell ইনস্টলারসহ), আর `-Setup` দিলে Inno Setup দিয়ে `Nirapotta-Setup-<version>-<x64|arm64>.exe`। CI প্রতি push-এ দুটো setup বানায় (`Nirapotta-windows-setup` artifact)। আসল Windows-এ CI এগুলো পরীক্ষা করে: script install-এর ওপর আপডেট, Settings > Apps-এ নাম আর সংস্করণ, Start menu, সার্ভিসের path quote করা কিনা, restart-on-failure, `/REMOVEDATA` দিয়ে আনইনস্টলের পর কিছু থেকে যায় কিনা, রিসেট চিহ্ন (ইভেন্ট ১০০১), নতুন ইনস্টলে ভুল "tampered" সতর্কতা নেই, আর `/REMOVEDATA` ছাড়া রেকর্ড থেকে যায়।
 
-Pre-release প্রকাশ: GitHub → Actions → **Windows release** → Run workflow → version (যেমন `0.1.0-beta.1`)। প্রথমে **dry run** চালু রেখে চালাও: সব ফাইল run-এর artifact-এ আসে, কিছু প্রকাশ হয় না। ঠিক থাকলে dry run বন্ধ করে আবার চালাও: `windows-v<version>` tag আর pre-release তৈরি হয়, সাথে দুটো setup, দুটো zip আর `SHA256SUMS.txt`; নোট আসে `windows/release/BETA_NOTES.md` থেকে।
+প্রকাশ: GitHub → Actions → **Windows release** → Run workflow → version। ভার্সনে `-` থাকলে (যেমন `1.0.0-rc.1`) pre-release, না থাকলে (`1.0.0`) সাধারণ release। প্রথমে **dry run** চালু রেখে চালাও: দুটো setup, দুটো zip, `SHA256SUMS.txt` আর পূরণ করা `RELEASE_NOTES.md` run-এর artifact-এ আসে, কিছু প্রকাশ হয় না। ঠিক থাকলে dry run বন্ধ করে আবার চালাও: `windows-v<version>` tag আর release তৈরি হয়; নোট আসে `windows/release/RELEASE_NOTES.md` থেকে (দিন ২৮-এ হালনাগাদ: এখনকার সব ফিচার, CI বিল্ড সইহীন বলে স্পষ্ট লেখা)।
+
+প্রকাশের আগে মিলিয়ে নাও:
+
+1. রিপোজিটরি public, নইলে কেউ release নামাতে, নোটের লিংক (ইউজার গাইড, প্রাইভেসি পলিসি, Issues, SECURITY.md) খুলতে, বা থ্রেট-লিস্ট পেতে পারবে না (ড্যাশবোর্ডের u29)।
+2. থ্রেট ফিডের দুটো secret (`FEED_SIGNING_KEY`, `ABUSECH_AUTH_KEY`) বসানো আর **Threat feed** workflow অন্তত একবার সফল; নইলে অ্যাপের লিংক যাচাই আর পরিচিত-ম্যালওয়্যার চেক তালিকা ছাড়া চলবে (অ্যাপ সেটা লিখে জানায়)।
+3. সই করা release চাইলে: CI নয়, নিজের কম্পিউটারে `-SignThumbprint` দিয়ে বানানো ফাইল (অংশ ২), আর নোটের ধাপ ২ বদলে "সই করা" লিখে GitHub-এর ওয়েবে release তৈরি করে ফাইলগুলো যোগ করা; `SHA256SUMS.txt` তখন সই করা ফাইলের ওপর আবার বানাতে হবে (`Get-FileHash`)।
 
 সার্টিফিকেট আসার পর: CI-এর artifact নয়, নিজের কম্পিউটারে ওপরের `-SignThumbprint` কমান্ডে বানানো ফাইলগুলো release-এ দাও (অংশ ২)।
 

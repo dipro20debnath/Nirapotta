@@ -1,15 +1,16 @@
 name: Windows release
 
 # Day 16: builds the Windows setup programs and zips (x64 and ARM64) and publishes them as a
-# GitHub pre-release. Started by hand (Actions > Windows release > Run workflow). With
+# GitHub release (day 28: a pre-release when the version has a suffix such as 1.0.0-rc.1, a
+# normal release for 1.0.0). Started by hand (Actions > Windows release > Run workflow). With
 # "dry run" (the default) nothing is published: the files are attached to the run instead.
-# The builds are unsigned until the code-signing certificate arrives (docs/RELEASE.md).
+# CI builds are unsigned; a signed release is built on the maintainer's PC (docs/RELEASE.md).
 
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version, e.g. 0.1.0-beta.1"
+        description: "Version, e.g. 1.0.0-rc.1 (pre-release) or 1.0.0"
         required: true
         type: string
       dry_run:
@@ -62,14 +63,27 @@ jobs:
         with:
           name: Nirapotta-windows-release-${{ inputs.version }}
           path: release-files/
-      - name: Publish the pre-release
+      - name: Release notes
+        run: |
+          $pre = $env:VERSION.Contains('-')
+          $kind = if ($pre) { ': পরীক্ষামূলক সংস্করণ / pre-release।' } else { '' }
+          $signing = '2. এই ফাইলগুলো GitHub-এর CI-তে বানানো, কোড-সাইনিং সার্টিফিকেট ছাড়া; তাই SmartScreen "Windows protected your PC" দেখাতে পারে: **More info → Run anyway**। প্রকাশক "Unknown publisher" দেখাবে।'
+          $notes = (Get-Content release/RELEASE_NOTES.md -Raw -Encoding utf8).Replace('{VERSION}', $env:VERSION).Replace('{KIND}', $kind).Replace('{SIGNING}', $signing)
+          if ($notes -match '\{[A-Z]+\}') { throw "Unfilled placeholder in the release notes: $($Matches[0])" }
+          Set-Content -Path ../release-files/RELEASE_NOTES.md -Value $notes -Encoding utf8
+          Write-Host $notes
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Nirapotta-windows-release-notes-${{ inputs.version }}
+          path: release-files/RELEASE_NOTES.md
+      - name: Publish the release
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $notes = (Get-Content release/BETA_NOTES.md -Raw -Encoding utf8).Replace('{VERSION}', $env:VERSION)
-          Set-Content -Path ../release-notes.md -Value $notes -Encoding utf8
-          gh release create "windows-v$env:VERSION" (Get-ChildItem ../release-files -File).FullName `
-            --prerelease --target $env:GITHUB_SHA `
-            --title "Nirapotta for Windows $env:VERSION (beta)" --notes-file ../release-notes.md
+          $pre = $env:VERSION.Contains('-')
+          $files = (Get-ChildItem ../release-files -File | Where-Object Name -ne 'RELEASE_NOTES.md').FullName
+          $flags = @('--target', $env:GITHUB_SHA, '--title', "Nirapotta for Windows $env:VERSION$(if ($pre) { ' (pre-release)' })", '--notes-file', '../release-files/RELEASE_NOTES.md')
+          if ($pre) { $flags += '--prerelease' }
+          gh release create "windows-v$env:VERSION" $files @flags
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
