@@ -52,6 +52,8 @@ Release বিল্ডে R8 কোড ছোট করে (৩৬ MB → ~৩ 
 
 প্যাকেজ নাম `io.github.dipro20debnath.nirapotta`: প্রথম আপলোডের পরে আর বদলানো যায় না।
 
+Target API: ৩১ আগস্ট ২০২৬ থেকে Play-তে নতুন অ্যাপ আর আপডেটকে Android 16 (API 36) target করতে হয় ([developer.android.com](https://developer.android.com/google/play/requirements/target-sdk), ২২ নভেম্বর ২০২৬-এ মেলানো)। অ্যাপ API 36 target করে (compileSdk 37), তাই এখন কিছু বদলাতে হবে না। API 37 (Android 17) সম্ভবত ২০২৭-এর আগস্টে বাধ্যতামূলক হবে; Google এখনো ঘোষণা করেনি।
+
 ## Windows → GitHub release
 
 ### ১. সার্টিফিকেট
