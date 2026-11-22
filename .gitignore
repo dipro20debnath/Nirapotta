@@ -24,6 +24,9 @@ TestResults/
 # Secrets never go in the repo
 *.pfx
 *.p12
+*.pem
+.env
+.env.*
 signing.properties
 
 # Python

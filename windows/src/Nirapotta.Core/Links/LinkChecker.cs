@@ -29,9 +29,15 @@ public sealed record LinkFinding(string Code, LinkSeverity Severity, IReadOnlyDi
 /// <param name="Host">ASCII host (punycode for international names).</param>
 /// <param name="Domain">The registrable part of the host, e.g. bkash.com for www.bkash.com.</param>
 /// <param name="FeedChecked">False when no threat list was available, so the UI can say so.</param>
-public sealed record LinkReport(LinkVerdict Verdict, string? Url, string? Host, string? Domain, IReadOnlyList<LinkFinding> Findings, bool FeedChecked)
+/// <param name="StaleFeedMade">When the list that was used is past its expiry date (it could not be updated): the
+/// day it was made, so the UI can say the list is old. Null while the list is current.</param>
+public sealed record LinkReport(LinkVerdict Verdict, string? Url, string? Host, string? Domain, IReadOnlyList<LinkFinding> Findings, bool FeedChecked, DateTimeOffset? StaleFeedMade = null)
 {
     public static LinkReport NotALink { get; } = new(LinkVerdict.NotALink, null, null, null, [], false);
+
+    /// <summary>Notes the list's date when it was used although out of date (see <see cref="StaleFeedMade"/>).</summary>
+    public LinkReport WithFeedAge(Feed.ThreatFeed? feed, DateTimeOffset now) =>
+        FeedChecked && feed is not null && feed.IsExpired(now) ? this with { StaleFeedMade = feed.Generated } : this;
 }
 
 public sealed record LinkBrand(string Id, string Name, IReadOnlyList<string> Tokens, IReadOnlyList<string> Official);

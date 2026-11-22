@@ -268,9 +268,12 @@ public partial class MainWindow : FluentWindow
             LinkVerdictText.Visibility = Visibility.Visible;
             LiveRegions.Announce(LinkVerdictText);
             var hasHost = report?.Host is { Length: > 0 };
-            LinkTarget.Text = hasHost
-                ? string.Format(culture, (string)FindResource(report!.FeedChecked ? "Link_Target" : "Link_TargetNoFeed"), report.Host)
-                : "";
+            LinkTarget.Text = !hasHost ? "" : report switch
+            {
+                { FeedChecked: false } => string.Format(culture, (string)FindResource("Link_TargetNoFeed"), report.Host),
+                { StaleFeedMade: { } made } => string.Format(culture, (string)FindResource("Link_TargetOldFeed"), report.Host, made.ToLocalTime().ToString("d MMMM yyyy", culture)),
+                _ => string.Format(culture, (string)FindResource("Link_Target"), report!.Host),
+            };
             LinkTarget.Visibility = hasHost ? Visibility.Visible : Visibility.Collapsed;
             LinkFindings.ItemsSource = report?.Findings.Select(f => CheckPresenter.PresentLink(f, FindResource, culture)).ToList();
             LinkAdvice.Visibility = hasHost ? Visibility.Visible : Visibility.Collapsed;

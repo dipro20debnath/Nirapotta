@@ -67,6 +67,22 @@ public class LinkCheckerTests
     }
 
     [Fact]
+    public void AnOutOfDateFeedIsNamedWithItsDate()
+    {
+        var made = new DateTimeOffset(2026, 9, 1, 2, 17, 0, TimeSpan.Zero);
+        var feed = new Nirapotta.Core.Feed.ThreatFeed(7, made, made.AddDays(7), new HashSet<string>(), new HashSet<string> { "bad-site.example" });
+        var report = new LinkChecker(Rules, feed.Domains.Contains).Check("https://bad-site.example/x");
+
+        Assert.Null(report.WithFeedAge(feed, made.AddDays(6)).StaleFeedMade);          // still current
+        Assert.Equal(made, report.WithFeedAge(feed, made.AddDays(8)).StaleFeedMade);   // expired: say how old
+        Assert.Equal(LinkVerdict.Danger, report.WithFeedAge(feed, made.AddDays(80)).Verdict); // an old list still warns
+
+        var noFeed = new LinkChecker(Rules).Check("https://example.com");
+        Assert.Null(noFeed.WithFeedAge(null, made.AddDays(8)).StaleFeedMade);
+        Assert.Null(noFeed.WithFeedAge(feed, made.AddDays(8)).StaleFeedMade);  // the list was not used for this report
+    }
+
+    [Fact]
     public void TooLongTextIsNotLookedAt() =>
         Assert.Equal(LinkVerdict.NotALink, new LinkChecker(Rules).Check("https://example.com/" + new string('a', LinkChecker.MaxInput)).Verdict);
 

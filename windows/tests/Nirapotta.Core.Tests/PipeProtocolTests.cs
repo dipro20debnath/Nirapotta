@@ -16,6 +16,19 @@ public class PipeProtocolTests
     }
 
     [Fact]
+    public async Task LinkReportKeepsTheDateOfAnOldFeed()
+    {
+        var made = new DateTimeOffset(2026, 9, 1, 2, 17, 0, TimeSpan.Zero);
+        var link = new Links.LinkReport(Links.LinkVerdict.NoKnownSigns, "https://example.com", "example.com", "example.com", [], FeedChecked: true, StaleFeedMade: made);
+        using var stream = new MemoryStream();
+        await PipeProtocol.WriteResponseAsync(stream, new PipeResponse(true, Link: link), CancellationToken.None);
+        stream.Position = 0;
+        var read = (await PipeProtocol.ReadResponseAsync(stream, CancellationToken.None)).Link!;
+        Assert.Equal(made, read.StaleFeedMade);
+        Assert.True(read.FeedChecked);
+    }
+
+    [Fact]
     public async Task RefusesToWriteOversizedMessage()
     {
         using var stream = new MemoryStream();

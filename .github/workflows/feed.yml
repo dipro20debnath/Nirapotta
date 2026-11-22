@@ -23,13 +23,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
-      ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
-      GH_TOKEN: ${{ github.token }}
+    # Each secret is given only to the step that needs it, not to the whole job.
     steps:
       - name: Secrets present?
         id: ready
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
         run: |
           missing=""
           [ -n "$FEED_SIGNING_KEY" ] || missing="$missing FEED_SIGNING_KEY"
@@ -42,11 +42,16 @@ jobs:
           fi
       - uses: actions/checkout@v7
         if: steps.ready.outputs.ok == 'true'
-      - name: Install cryptography
+        with:
+          persist-credentials: false
+      - name: Install cryptography (exact versions, hash-checked)
         if: steps.ready.outputs.ok == 'true'
-        run: python3 -m pip install --quiet cryptography
+        run: |
+          python3 -m pip install --quiet --require-hashes --only-binary=:all: -r tools/requirements-feed.txt
       - name: Download abuse.ch exports
         if: steps.ready.outputs.ok == 'true'
+        env:
+          ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
         run: |
           mkdir -p work
           # The v2 exports carry the Auth-Key in the path (the old keyless URLs return 410 Gone).
@@ -59,6 +64,8 @@ jobs:
           wc -l work/*.csv
       - name: Previous feed (only if its signature checks out)
         if: steps.ready.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p prev
           if gh release download feed --repo "$GITHUB_REPOSITORY" --dir prev --pattern 'feed.json*' 2>/dev/null; then
@@ -66,12 +73,16 @@ jobs:
           fi
       - name: Build, sign and verify
         if: steps.ready.outputs.ok == 'true'
+        env:
+          FEED_SIGNING_KEY: ${{ secrets.FEED_SIGNING_KEY }}
         run: |
           python3 tools/feed.py build --bazaar work/bazaar.csv --urlhaus work/urlhaus.csv --previous prev/feed.json --out feed.json
           python3 tools/feed.py sign feed.json
           python3 tools/feed.py verify feed.json
       - name: Publish
         if: steps.ready.outputs.ok == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           gh release view feed --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
             gh release create feed --repo "$GITHUB_REPOSITORY" --title "Threat feed" --latest=false \

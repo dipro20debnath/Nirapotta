@@ -19,30 +19,42 @@ jobs:
     defaults:
       run:
         working-directory: android
-    env:
-      KEYSTORE_BASE64: ${{ secrets.NIRAPOTTA_UPLOAD_KEYSTORE_BASE64 }}
-      NIRAPOTTA_UPLOAD_STORE_PASSWORD: ${{ secrets.NIRAPOTTA_UPLOAD_STORE_PASSWORD }}
-      NIRAPOTTA_UPLOAD_KEY_ALIAS: ${{ secrets.NIRAPOTTA_UPLOAD_KEY_ALIAS }}
-      NIRAPOTTA_UPLOAD_KEY_PASSWORD: ${{ secrets.NIRAPOTTA_UPLOAD_KEY_PASSWORD }}
+    # The upload key and its passwords go only to the steps that need them: the tests and the
+    # actions run without them.
     steps:
       - name: Secrets present?
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NIRAPOTTA_UPLOAD_KEYSTORE_BASE64 }}
+          NIRAPOTTA_UPLOAD_STORE_PASSWORD: ${{ secrets.NIRAPOTTA_UPLOAD_STORE_PASSWORD }}
+          NIRAPOTTA_UPLOAD_KEY_ALIAS: ${{ secrets.NIRAPOTTA_UPLOAD_KEY_ALIAS }}
+          NIRAPOTTA_UPLOAD_KEY_PASSWORD: ${{ secrets.NIRAPOTTA_UPLOAD_KEY_PASSWORD }}
         run: |
           for v in KEYSTORE_BASE64 NIRAPOTTA_UPLOAD_STORE_PASSWORD NIRAPOTTA_UPLOAD_KEY_ALIAS NIRAPOTTA_UPLOAD_KEY_PASSWORD; do
             if [ -z "${!v}" ]; then echo "::error::Secret for $v is not set (docs/RELEASE.md)"; exit 1; fi
           done
         working-directory: .
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@v6
+      - name: Tests (without the key)
+        run: ./gradlew --no-daemon test
       - name: Upload key from the secret
+        env:
+          KEYSTORE_BASE64: ${{ secrets.NIRAPOTTA_UPLOAD_KEYSTORE_BASE64 }}
         run: |
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
           echo "NIRAPOTTA_UPLOAD_STORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
-      - name: Tests, then the signed AAB
-        run: ./gradlew --no-daemon test :app:bundleRelease -Pnirapotta.versionCode=${{ github.run_number }}
+      - name: The signed AAB
+        env:
+          NIRAPOTTA_UPLOAD_STORE_PASSWORD: ${{ secrets.NIRAPOTTA_UPLOAD_STORE_PASSWORD }}
+          NIRAPOTTA_UPLOAD_KEY_ALIAS: ${{ secrets.NIRAPOTTA_UPLOAD_KEY_ALIAS }}
+          NIRAPOTTA_UPLOAD_KEY_PASSWORD: ${{ secrets.NIRAPOTTA_UPLOAD_KEY_PASSWORD }}
+        run: ./gradlew --no-daemon :app:bundleRelease -Pnirapotta.versionCode=${{ github.run_number }}
       - name: Check the AAB is signed with the upload key, not the debug key
         run: |
           signer=$(keytool -printcert -jarfile app/build/outputs/bundle/release/app-release.aab | grep -m1 "Owner:")

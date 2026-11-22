@@ -33,7 +33,11 @@ jobs:
     env:
       VERSION: ${{ inputs.version }}
     steps:
+      # The job can write releases: keep its token out of .git/config, where any build step
+      # could read it. Only the publish step gets it, as GH_TOKEN.
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"

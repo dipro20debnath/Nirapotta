@@ -175,6 +175,7 @@
     <sys:String x:Key="Link_ServiceDown">Could not check: the Nirapotta service is not running.</sys:String>
     <sys:String x:Key="Link_Target">It goes to: {0}. The link was not opened.</sys:String>
     <sys:String x:Key="Link_TargetNoFeed">It goes to: {0}. The link was not opened. The list of known dangerous sites is not available yet, so only the address itself was checked.</sys:String>
+    <sys:String x:Key="Link_TargetOldFeed">It goes to: {0}. The link was not opened. The list of known dangerous sites is from {1} and could not be updated since, so newer dangerous sites may be missing from it.</sys:String>
     <sys:String x:Key="Link_Advice">Whatever the result: bKash, Nagad and banks never ask for your PIN or OTP by link, SMS or phone call.</sys:String>
     <sys:String x:Key="Link_Severity_High">Danger</sys:String>
     <sys:String x:Key="Link_Severity_Medium">Caution</sys:String>

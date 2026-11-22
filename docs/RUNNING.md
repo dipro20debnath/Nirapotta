@@ -129,7 +129,7 @@ zip ফোল্ডারের **Uninstall.cmd**-এ ডাবল-ক্লি�
    - `feed-signing-key.pem` ফাইল: **গোপন**। Notepad-এ খুলে পুরো লেখা (`-----BEGIN PRIVATE KEY-----` থেকে `-----END PRIVATE KEY-----` পর্যন্ত) কপি করো → GitHub-এ repo → **Settings → Secrets and variables → Actions → New repository secret** → নাম `FEED_SIGNING_KEY`, মান সেই লেখা। তারপর ফাইলটা পাসওয়ার্ড ম্যানেজার বা USB-তে রেখে কম্পিউটার থেকে মুছে দাও। চ্যাটে কখনো পাঠাবে না।
    - পর্দায় `MFk...` দিয়ে শুরু এক লাইন: **পাবলিক কী**, গোপন নয়। এটা আমাকে চ্যাটে পাঠাও, আমি `data/feed-public-key.txt`-এ বসিয়ে দেব।
 4. [auth.abuse.ch](https://auth.abuse.ch/)-এ ঢোকো (GitHub/Google অ্যাকাউন্ট দিয়ে), **Auth-Key** কপি করো → একইভাবে secret বানাও, নাম `ABUSECH_AUTH_KEY`। ফ্রি; তবে abuse.ch-এর শর্ত (Terms of use) একবার পড়ে নিও: বাণিজ্যিক ব্যবহারে পেইড লাগতে পারে।
-5. GitHub → **Actions → Threat feed → Run workflow**। সবুজ হলে Releases-এ "Threat feed"-এ `feed.json` আর `feed.json.sig` আসবে; এরপর প্রতিদিন সকাল ৮:১৭-এ (ঢাকা) নিজে নিজে চলবে।
+5. GitHub → **Actions → Threat feed → Run workflow**। সবুজ হলে Releases-এ "Threat feed"-এ `feed.json` আর `feed.json.sig` আসবে; এরপর প্রতিদিন সকাল ৮:১৭-এ (ঢাকা) নিজে নিজে চলবে। রিপো public হলে মনে রেখো: ৬০ দিন রিপোতে কোনো কাজ না হলে GitHub এই দৈনিক রান বন্ধ করে দেয়; তখন Actions → Threat feed → **Enable workflow** ([বিস্তারিত](PUBLIC_REPO_CHECK.md))।
 
 চাবি হারালে বা ফাঁস হলে: নতুন চাবি বানিয়ে secret বদলাও আর নতুন পাবলিক কী পাঠাও; পুরনো অ্যাপ সংস্করণ তখন নতুন ফিড নেবে না, আপডেট লাগবে।
 

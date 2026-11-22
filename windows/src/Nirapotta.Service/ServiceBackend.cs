@@ -35,8 +35,9 @@ internal sealed class ServiceBackend(
     /// <summary>Nothing is stored or logged: what people paste can be private.</summary>
     public Nirapotta.Core.Links.LinkReport CheckLink(string text)
     {
-        var domains = feed.Current?.Domains;
-        return new Nirapotta.Core.Links.LinkChecker(_linkRules, domains is null ? null : domains.Contains).Check(text);
+        var current = feed.Current;
+        return new Nirapotta.Core.Links.LinkChecker(_linkRules, current is null ? null : current.Domains.Contains).Check(text)
+            .WithFeedAge(current, DateTimeOffset.UtcNow);
     }
 
     public async Task<ServiceStatus> GetStatusAsync(CancellationToken ct) =>

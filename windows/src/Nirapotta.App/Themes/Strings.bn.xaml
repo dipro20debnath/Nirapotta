@@ -175,6 +175,7 @@
     <sys:String x:Key="Link_ServiceDown">যাচাই করা গেল না: নিরাপত্তার সার্ভিস চালু নেই।</sys:String>
     <sys:String x:Key="Link_Target">লিংকটি যায়: {0}। লিংকটি খোলা হয়নি।</sys:String>
     <sys:String x:Key="Link_TargetNoFeed">লিংকটি যায়: {0}। লিংকটি খোলা হয়নি। বিপজ্জনক সাইটের তালিকা এখনো নেই, তাই শুধু ঠিকানাটি দেখা হয়েছে।</sys:String>
+    <sys:String x:Key="Link_TargetOldFeed">লিংকটি যায়: {0}। লিংকটি খোলা হয়নি। বিপজ্জনক সাইটের তালিকাটি {1} তারিখের, এরপর আর হালনাগাদ করা যায়নি; নতুন বিপজ্জনক সাইট এতে না-ও থাকতে পারে।</sys:String>
     <sys:String x:Key="Link_Advice">ফল যা-ই হোক: bKash, Nagad বা কোনো ব্যাংক লিংক, SMS বা ফোনে কখনো PIN বা OTP চায় না।</sys:String>
     <sys:String x:Key="Link_Severity_High">বিপদ</sys:String>
     <sys:String x:Key="Link_Severity_Medium">সাবধান</sys:String>
