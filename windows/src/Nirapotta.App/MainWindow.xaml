@@ -168,6 +168,8 @@
                 <!-- Startup audit findings first (what to remove), then the eight system checks. -->
                 <TextBlock x:Name="AutorunSummary" Margin="0,16,0,8" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
                            AutomationProperties.HeadingLevel="Level2" />
+                <!-- Only when the list of known malware is missing or out of date. -->
+                <TextBlock x:Name="FeedNote" Margin="0,0,0,8" TextWrapping="Wrap" LineHeight="22" Visibility="Collapsed" />
                 <ItemsControl x:Name="Findings" ItemTemplate="{StaticResource CardTemplate}" Focusable="False"
                               AutomationProperties.Name="{DynamicResource A11y_StartupFindings}" />
 

@@ -18,7 +18,7 @@
     .\Build-Nirapotta.ps1 -Arch x64 -Version 0.1.0-beta.1 -Setup
 
 .EXAMPLE
-    .\Build-Nirapotta.ps1 -Arch x64 -Version 0.1.0 -Setup -SignThumbprint 0123ABCD...
+    .\Build-Nirapotta.ps1 -Arch x64 -Version 1.0.0 -Setup -SignThumbprint 0123ABCD...
 
 .NOTES
     Part of Nirapotta, GPL-3.0. Works in Windows PowerShell 5.1 and PowerShell 7.

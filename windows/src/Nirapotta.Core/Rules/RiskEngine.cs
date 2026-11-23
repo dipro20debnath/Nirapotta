@@ -49,7 +49,14 @@ public sealed record RuleSet(int SchemaVersion, string Platform, Scoring Scoring
 /// <param name="Detail">The command line for startup entries.</param>
 public sealed record Finding(string RuleId, string Severity, string? CheckId, string? Subject, string? Detail, LocalizedText? Title, LocalizedText? Why, LocalizedText? Fix);
 
-public sealed record Assessment(int Score, IReadOnlyList<Finding> Findings, int AutorunCount, int ProcessCount = 0);
+/// <param name="FeedChecked">Whether programs were compared with the threat list of known malware.</param>
+/// <param name="StaleFeedMade">When that list is past its expiry date (it could not be updated): the day it was made.</param>
+public sealed record Assessment(int Score, IReadOnlyList<Finding> Findings, int AutorunCount, int ProcessCount = 0, bool FeedChecked = false, DateTimeOffset? StaleFeedMade = null)
+{
+    /// <summary>Notes whether the scan had the threat list, and its date when it was out of date, so the app can say so.</summary>
+    public Assessment WithFeed(Feed.ThreatFeed? feed, DateTimeOffset now) =>
+        this with { FeedChecked = feed is not null, StaleFeedMade = feed is not null && feed.IsExpired(now) ? feed.Generated : null };
+}
 
 /// <summary>
 /// Same formula as the Android engine (docs/DECISIONS.md 012): one finding per subject,

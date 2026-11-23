@@ -64,7 +64,7 @@ internal sealed class ServiceBackend(
     public async Task<ScanResult> RunScanAsync(CancellationToken ct)
     {
         var (checks, entries) = await Task.Run(() => (probe.Run(), Inspect([.. autoruns.Collect(), .. processes.Collect()])), ct).ConfigureAwait(false);
-        var assessment = engine.Assess(checks, entries);
+        var assessment = engine.Assess(checks, entries).WithFeed(feed.Current, DateTimeOffset.UtcNow);
 
         var severity = assessment.Findings.Select(f => f.Severity).DefaultIfEmpty("none").Max(s => s switch
         {

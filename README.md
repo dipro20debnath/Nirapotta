@@ -16,6 +16,8 @@
 
 GitHub Actions থেকে Android APK আর Windows ইনস্টলার নামিয়ে ফোন/কম্পিউটারে চালানোর ধাপ: **[docs/RUNNING.md](docs/RUNNING.md)**
 
+লঞ্চের বাকি ধাপ, কে করবে আর সবচেয়ে আগে কবে: **[docs/LAUNCH.md](docs/LAUNCH.md)**
+
 ## নথি
 
 - [৩০ দিনের প্ল্যান ও বাস্তবতা যাচাই](docs/AEGIS_GUARD_MVP_PLAN.md)

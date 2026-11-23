@@ -29,6 +29,19 @@ public class PipeProtocolTests
     }
 
     [Fact]
+    public async Task AssessmentKeepsWhetherTheThreatListWasUsed()
+    {
+        var made = new DateTimeOffset(2026, 9, 1, 2, 17, 0, TimeSpan.Zero);
+        var assessment = new Rules.Assessment(90, [], 12, 40, FeedChecked: true, StaleFeedMade: made);
+        using var stream = new MemoryStream();
+        await PipeProtocol.WriteResponseAsync(stream, new PipeResponse(true, Assessment: assessment), CancellationToken.None);
+        stream.Position = 0;
+        var read = (await PipeProtocol.ReadResponseAsync(stream, CancellationToken.None)).Assessment!;
+        Assert.True(read.FeedChecked);
+        Assert.Equal(made, read.StaleFeedMade);
+    }
+
+    [Fact]
     public async Task RefusesToWriteOversizedMessage()
     {
         using var stream = new MemoryStream();

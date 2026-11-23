@@ -44,7 +44,7 @@ android {
         targetSdk = 36 // required by Google Play for new apps and updates since 31 Aug 2026
         // Play needs a larger versionCode for every upload: CI passes its run number.
         versionCode = providers.gradleProperty("nirapotta.versionCode").orNull?.toInt() ?: 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 

@@ -72,6 +72,14 @@ public partial class MainWindow : FluentWindow
             var startup = scan.Assessment.Findings.Where(f => f.CheckId is null).ToList();
             AutorunSummary.Text = string.Format(culture, (string)FindResource(startup.Count == 0 ? "Autoruns_Clean" : "Autoruns_Summary"), scan.Assessment.AutorunCount, startup.Count, scan.Assessment.ProcessCount);
             AutorunSummary.Visibility = Visibility.Visible;
+            var feedNote = scan.Assessment switch
+            {
+                { FeedChecked: false } => (string)FindResource("Autoruns_NoFeed"),
+                { StaleFeedMade: { } made } => string.Format(culture, (string)FindResource("Autoruns_OldFeed"), made.ToLocalTime().ToString("d MMMM yyyy", culture)),
+                _ => null,
+            };
+            FeedNote.Text = feedNote ?? "";
+            FeedNote.Visibility = feedNote is null ? Visibility.Collapsed : Visibility.Visible;
             Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language)).ToList();
 
             // Most worrying checks first; simple mode shows only those that need attention.

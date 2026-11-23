@@ -67,11 +67,11 @@ Certum **Open Source Code Signing in the Cloud** (shop.certum.eu; লেখা�
 লাগবে: .NET 10 SDK, Inno Setup 6 বা 7, Windows SDK-এর signing tools (signtool), আর SimplySign Desktop-এ লগইন (মোবাইলের কোড দিয়ে; সার্টিফিকেট তখন `Cert:\CurrentUser\My`-তে দেখা যায়)। thumbprint দেখতে: `Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert | Format-List Subject, Thumbprint, NotAfter`।
 
 ```
-powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch x64 -Version 0.1.0 -Setup -SignThumbprint <thumbprint>
-powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch arm64 -Version 0.1.0 -Setup -SignThumbprint <thumbprint>
+powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch x64 -Version 1.0.0 -Setup -SignThumbprint <thumbprint>
+powershell -ExecutionPolicy Bypass -File windows\release\Build-Nirapotta.ps1 -Arch arm64 -Version 1.0.0 -Setup -SignThumbprint <thumbprint>
 ```
 
-একবারে যা হয়: অ্যাপ আর সার্ভিস বানানো → দুটো exe আর তিনটা PowerShell স্ক্রিপ্ট সাইন (SHA-256, `time.certum.pl` timestamp; টাইমস্ট্যাম্প সার্ভার সাড়া না দিলে ৩ বার চেষ্টা) → প্রতিটা সই যাচাই → সই করা ফাইলের ওপর `SHA256SUMS.txt` → সেই সই করা ফাইল দিয়ে setup বানানো, যেখানে Inno Setup নিজে uninstaller (`unins000.exe`) আর setup প্রোগ্রাম একই সার্টিফিকেটে সাইন করে → setup-এর সই যাচাই। ফল: `dist\Nirapotta\` (zip করার ফোল্ডার), `dist-setup\Nirapotta-Setup-0.1.0-x64.exe` আর তার `.sha256`। শুধু আগে বানানো ফোল্ডার সাইন করতে চাইলে `Sign-Nirapotta.ps1 -Folder <ফোল্ডার> -Thumbprint <thumbprint>` এখনো চলে।
+একবারে যা হয়: অ্যাপ আর সার্ভিস বানানো → দুটো exe আর তিনটা PowerShell স্ক্রিপ্ট সাইন (SHA-256, `time.certum.pl` timestamp; টাইমস্ট্যাম্প সার্ভার সাড়া না দিলে ৩ বার চেষ্টা) → প্রতিটা সই যাচাই → সই করা ফাইলের ওপর `SHA256SUMS.txt` → সেই সই করা ফাইল দিয়ে setup বানানো, যেখানে Inno Setup নিজে uninstaller (`unins000.exe`) আর setup প্রোগ্রাম একই সার্টিফিকেটে সাইন করে → setup-এর সই যাচাই। ফল: `dist\Nirapotta\` (zip করার ফোল্ডার), `dist-setup\Nirapotta-Setup-1.0.0-x64.exe` আর তার `.sha256`। শুধু আগে বানানো ফোল্ডার সাইন করতে চাইলে `Sign-Nirapotta.ps1 -Folder <ফোল্ডার> -Thumbprint <thumbprint>` এখনো চলে।
 
 CI-তে পরীক্ষা: Windows workflow-এর "Signed build, setup and uninstaller" ধাপ প্রতি push-এ ঠিক এই কমান্ড চালায়, রানারেই বানানো একটা ফেলে-দেওয়া পরীক্ষার সার্টিফিকেট দিয়ে (শুধু সেই রানারে বিশ্বস্ত, শেষে মোছা, সই করা কিছুই upload হয় না)। তারপর সই করা setup ইনস্টল করে দেখে: exe, স্ক্রিপ্ট, setup আর ইনস্টল হওয়া uninstaller সব সই করা আর Certum-এর সার্ভারে timestamp করা, checksum মেলে, uninstaller সব মুছে দেয়। তাই আসল সার্টিফিকেট এলে বাকি থাকে শুধু ওপরের কমান্ড।
 

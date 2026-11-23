@@ -16,6 +16,21 @@ public class RiskEngineTests
     }
 
     [Fact]
+    public void TheScanSaysWhetherItHadTheThreatListAndHowOldItIs()
+    {
+        var made = new DateTimeOffset(2026, 9, 1, 2, 17, 0, TimeSpan.Zero);
+        var feed = new Nirapotta.Core.Feed.ThreatFeed(7, made, made.AddDays(7), new HashSet<string>(), new HashSet<string>());
+        var clean = _engine.Assess([], []);
+
+        Assert.False(clean.FeedChecked);                                   // straight from the engine: nothing known
+        Assert.False(clean.WithFeed(null, made).FeedChecked);              // no list (feed off or not downloaded yet)
+        Assert.True(clean.WithFeed(feed, made.AddDays(6)).FeedChecked);
+        Assert.Null(clean.WithFeed(feed, made.AddDays(6)).StaleFeedMade);  // current
+        Assert.Equal(made, clean.WithFeed(feed, made.AddDays(8)).StaleFeedMade);
+        Assert.Equal(clean.Score, clean.WithFeed(feed, made.AddDays(8)).Score);
+    }
+
+    [Fact]
     public void EmbeddedRulesLoad()
     {
         Assert.Equal("windows", Rules.Platform);
