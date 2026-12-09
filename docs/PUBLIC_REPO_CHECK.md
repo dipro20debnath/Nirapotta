@@ -32,6 +32,8 @@
 1. GitHub → repo → **Settings → General** → একদম নিচে "Danger Zone" → **Change repository visibility → Make public**।
 2. **Settings → Advanced Security** (বা "Code security") → **Private vulnerability reporting → Enable** (u18)।
 3. **Settings → Actions → General → Fork pull request workflows** → বাইরের সবার জন্য অনুমোদন।
-4. আমাকে জানাও: আমি প্রাইভেসি পলিসি, ফিড আর গাইডের লিংক বাইরে থেকে খুলে দেখব, আর দোকানের লেখায় URL মিলিয়ে নেব।
+4. আমাকে জানাও: আমি `python3 tools/check_public_links.py` চালাব। এটা দুই অ্যাপের পলিসির লিংক, ফিড, গাইড, SECURITY.md, Issues আর Releases লগইন ছাড়া (অচেনা মানুষ যেভাবে দেখে) খুলে দেখে। private থাকা অবস্থায় সবগুলো 404 দেয় (৯ ডিসেম্বর ২০২৬-এ যাচাই করা)।
+
+জেনে রাখো: রিপোর ডিফল্ট branch-এর নাম এখন `ccr-c99941eb-o44sz7` (আমার কাজের branch)। অ্যাপের লিংকগুলো `blob/HEAD` ব্যবহার করে, তাই নাম যাই হোক কাজ করবে। পরে `main` নাম দিতে চাইলে আগে আমাকে বলো, কারণ আমি এই branch-এই push করি।
 
 Public না করতে চাইলে বিকল্প: প্রাইভেসি পলিসি আর থ্রেট-লিস্টের জন্য আলাদা ছোট public repo (বা নিজের ওয়েবসাইট)। তখন দুই অ্যাপের পলিসির লিংক, `FeedUpdater.FeedUrl` আর feed workflow বদলাতে হবে; বললে আমি করে দেব।
