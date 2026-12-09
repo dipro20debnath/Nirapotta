@@ -6,7 +6,7 @@
 
 | # | ধাপ | কে | সময় | বিস্তারিত |
 |---|---|---|---|---|
-| ১ | রিপো public, বা পলিসি আর ফিড অন্য জায়গায় (u29) | তুমি | কয়েক মিনিট | [PUBLIC_REPO_CHECK.md](PUBLIC_REPO_CHECK.md) |
+| ১ | ✓ রিপো public (u29), ৯ ডিসেম্বর ২০২৬ | তুমি | হয়ে গেছে | [PUBLIC_REPO_CHECK.md](PUBLIC_REPO_CHECK.md) |
 | ২ | ফিডের চাবি: `feed.py keygen`, abuse.ch Auth-Key, দুটো secret (u13, u14) | তুমি | প্রায় ৩০ মিনিট | [RUNNING.md](RUNNING.md), "থ্রেট ফিড চালু করা" |
 | ৩ | পাবলিক কী `data/feed-public-key.txt`-এ বসানো, ফিড workflow চালানো | আমি | একই দিন | |
 
