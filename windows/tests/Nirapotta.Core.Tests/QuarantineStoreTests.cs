@@ -220,7 +220,8 @@ public sealed class QuarantineStoreTests : IDisposable
         var path = Plant("tool.exe", bytes);
         var removedWhileOpen = false;
 
-        var (outcome, item) = _store.Put(path, Sha(bytes), "WIN-010", T0, OpenLocked, source =>
+        // Shared for delete only so the test can delete by name on every OS; the helper deletes through the handle itself.
+        var (outcome, item) = _store.Put(path, Sha(bytes), "WIN-010", T0, p => new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.Delete), source =>
         {
             Assert.True(source.CanRead); // still open: the delete goes through this handle, not the name
             File.Delete(path);
