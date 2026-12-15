@@ -7,7 +7,11 @@ fake. With --risky (Day 24), it also installs the dummy "Screen helper (Nirapott
 turns its do-nothing accessibility service on as a user would in Settings, and requires
 the scan to call it an app from outside Play that controls the screen (rule AND-004).
 Then (Day 25) runs the 15-minute background check several times (clock moved past each period,
-job forced) and reads its CPU cost from Android's battery statistics. Fails if the app crashes. Works with the release (R8) build, which is the point: R8
+job forced) and reads its CPU cost from Android's battery statistics. With --risky (decision 041),
+it also opens the screen helper's details, taps "Uninstall", confirms Android's own dialog, and
+requires the "was uninstalled" note and a "Removed" score card on the home screen; then installs
+it again with adb while the app is open and requires a "Newly installed" card (the live score).
+Fails if the app crashes. Works with the release (R8) build, which is the point: R8
 problems only show when the app runs. Used by .github/workflows/android.yml.
 
   android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-fakemfs-debug.apk \
@@ -41,6 +45,16 @@ RISKY = r"(App from outside Play controls your screen|Play-এর বাইর�
 RISKY_LABEL = r"Screen helper \(Nirapotta test\)"
 RISKY_SERVICE = "io.github.dipro20debnath.nirapotta.testfixture.riskyaccess/io.github.dipro20debnath.nirapotta.testfixture.NoopAccessibilityService"
 LOG_OK = r"(chain intact|চেইন অক্ষত)"
+RISKY_PACKAGE = "io.github.dipro20debnath.nirapotta.testfixture.riskyaccess"
+DETAILS = r"^(Details|বিস্তারিত)$"
+UNINSTALL = r"^(Uninstall Screen helper \(Nirapotta test\)|Screen helper \(Nirapotta test\) আনইনস্টল করুন)$"
+STALKER_GO = r"^(Uninstall now|এখন আনইনস্টল করুন)$"
+# Android's own confirmation (package installer, system language).
+SYSTEM_ASK = r"(uninstall this app|আনইনস্টল করতে চান)"
+SYSTEM_OK = r"^(OK|ঠিক আছে)$"
+UNINSTALLED = r"Screen helper \(Nirapotta test\) (was uninstalled|আনইনস্টল হয়েছে)"
+LIVE_REMOVED = r"^(Removed|সরানো হয়েছে): .*Screen helper \(Nirapotta test\)"
+LIVE_INSTALLED = r"^(Newly installed|নতুন ইনস্টল): .*Screen helper \(Nirapotta test\)"
 
 
 @dataclass
@@ -79,6 +93,13 @@ def find(nodes: list[Node], pattern: str) -> Node | None:
         if (n.text and rx.search(n.text)) or (n.desc and rx.search(n.desc)):
             return n
     return None
+
+
+def find_after(nodes: list[Node], anchor: str, pattern: str) -> Node | None:
+    """The first node matching pattern that comes after the anchor in screen order: the
+    "Details" button of one finding card, not of the card above it."""
+    a = find(nodes, anchor)
+    return find(nodes[nodes.index(a) + 1:], pattern) if a is not None else None
 
 
 ANR = r"(isn't responding|সাড়া দিচ্ছে না)"
@@ -166,7 +187,9 @@ class Device:
         raise AssertionError(f"not found within {timeout:.0f}s: {pattern}\nOn screen: {visible[:40]}")
 
     def tap(self, pattern: str, timeout: float = 30, scroll: bool = False) -> None:
-        node = self.wait_for(pattern, timeout, scroll)
+        self.tap_node(self.wait_for(pattern, timeout, scroll))
+
+    def tap_node(self, node: Node) -> None:
         x, y = node.center
         print(f"tap  {node.text or node.desc!r} at {x},{y}")
         self.shell("input", "tap", str(x), str(y))
@@ -178,12 +201,61 @@ class Device:
         r = subprocess.run([self.adb, "exec-out", "screencap", "-p"], capture_output=True, timeout=60)
         path.write_bytes(r.stdout)
 
+    def nudge(self) -> None:
+        """A short scroll down, so the end of a card comes into view without losing its top."""
+        x = self.width // 2
+        self.shell("input", "swipe", str(x), str(int(self.height * 0.6)), str(x), str(int(self.height * 0.4)), "300")
+        time.sleep(0.8)
+
+    def installed(self, package: str) -> bool:
+        return f"package:{package}" in self.shell("pm", "list", "packages", package, check=False).split()
+
     def alive(self) -> bool:
         return bool(self.shell("pidof", PACKAGE, check=False).strip())
 
     def crashes(self) -> str:
         log = self.run("logcat", "-b", "crash", "-d", check=False)
         return "\n".join(line for line in log.splitlines() if PACKAGE in line or "FATAL" in line)
+
+
+def uninstall_and_live_score(d: Device, risky_apk: str) -> None:
+    """Decision 041 on a real Android: the Uninstall button, Android's confirmation, the note,
+    the score card, then a reinstall while the app is open (the package broadcast)."""
+    d.wait_for(RISKY_LABEL, scroll=True)
+    for _ in range(6):
+        details = find_after(d.nodes(), RISKY_LABEL, DETAILS)
+        if details is not None:
+            break
+        d.nudge()
+    else:
+        d.screenshot("missing-risky-details")
+        raise AssertionError("no Details button under the screen helper's finding")
+    d.tap_node(details)
+    d.tap(UNINSTALL, scroll=True)
+    nodes = d.nodes()
+    if find(nodes, STALKER_GO):
+        d.tap(STALKER_GO)
+    d.wait_for(SYSTEM_ASK, timeout=20)
+    d.screenshot("uninstall-asked")
+    d.tap(SYSTEM_OK)
+    d.wait_for(UNINSTALLED, timeout=30)
+    d.screenshot("uninstalled")
+    if d.installed(RISKY_PACKAGE):
+        raise AssertionError("the app said uninstalled but the package is still there")
+    print("uninstalled through Android's own confirmation")
+    for _ in range(3):
+        if find(d.nodes(), LIVE_REMOVED) or find(d.nodes(), SCAN):
+            break
+        d.shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1.5)
+    card = d.wait_for(LIVE_REMOVED, timeout=30, scroll=True)
+    print(f"home says {card.text!r}")
+    d.screenshot("live-removed")
+    # Installed from outside while Nirapotta is open: only the package broadcast can tell it.
+    print(d.run("install", "-r", risky_apk).strip())
+    card = d.wait_for(LIVE_INSTALLED, timeout=45, scroll=True)
+    print(f"home says {card.text!r}")
+    d.screenshot("live-installed")
 
 
 # "Total cpu time: u=1s 234ms s=56ms" in dumpsys batterystats; times may carry h/m/s/ms parts.
@@ -419,6 +491,8 @@ def main(argv: list[str] | None = None) -> int:
         d.screenshot("risky-found")
     d.wait_for(LOG_OK, scroll=True)
     d.screenshot("log-intact")
+    if a.risky:
+        uninstall_and_live_score(d, a.risky)
 
     crashes = d.crashes()
     if crashes or not d.alive():
@@ -435,7 +509,7 @@ def main(argv: list[str] | None = None) -> int:
     if crashes:
         print("crashed during the background check:\n" + crashes, file=sys.stderr)
         return 1
-    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged" if a.risky else "") + ", log intact"
+    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged, uninstalled, live score updated twice" if a.risky else "") + ", log intact"
           + (", background check measured" if cost else ", background check NOT measured") + ", no crash")
     return 0
 

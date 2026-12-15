@@ -27,6 +27,29 @@ class DumpTest(unittest.TestCase):
         self.assertIsNone(e2e.find([e2e.Node("Next, open the app", "", (0, 0, 1, 1))], e2e.NEXT))
 
 
+class FindAfterTest(unittest.TestCase):
+    def test_details_of_the_right_card(self):
+        nodes = [
+            e2e.Node("bKash (Nirapotta test)", "", (0, 0, 10, 10)),
+            e2e.Node("Details", "", (0, 10, 10, 20)),
+            e2e.Node("Screen helper (Nirapotta test)", "", (0, 30, 10, 40)),
+            e2e.Node("Details", "", (0, 50, 10, 60)),
+        ]
+        self.assertEqual((5, 55), e2e.find_after(nodes, e2e.RISKY_LABEL, e2e.DETAILS).center)
+
+    def test_none_when_the_button_is_below_the_screen(self):
+        nodes = [e2e.Node("Details", "", (0, 0, 10, 10)), e2e.Node("Screen helper (Nirapotta test)", "", (0, 30, 10, 40))]
+        self.assertIsNone(e2e.find_after(nodes, e2e.RISKY_LABEL, e2e.DETAILS))
+        self.assertIsNone(e2e.find_after(nodes[:1], e2e.RISKY_LABEL, e2e.DETAILS))
+
+    def test_uninstall_texts_match_the_app_strings(self):
+        self.assertIsNotNone(e2e.find([e2e.Node("Screen helper (Nirapotta test) আনইনস্টল করুন", "", (0, 0, 1, 1))], e2e.UNINSTALL))
+        self.assertIsNotNone(e2e.find([e2e.Node("Uninstall Screen helper (Nirapotta test)", "", (0, 0, 1, 1))], e2e.UNINSTALL))
+        self.assertIsNotNone(e2e.find([e2e.Node("Screen helper (Nirapotta test) আনইনস্টল হয়েছে। স্কোর নতুন করে হিসাব হয়েছে।", "", (0, 0, 1, 1))], e2e.UNINSTALLED))
+        self.assertIsNotNone(e2e.find([e2e.Node("সরানো হয়েছে: Screen helper (Nirapotta test)", "", (0, 0, 1, 1))], e2e.LIVE_REMOVED))
+        self.assertIsNotNone(e2e.find([e2e.Node("Newly installed: bKash (Nirapotta test), Screen helper (Nirapotta test)", "", (0, 0, 1, 1))], e2e.LIVE_INSTALLED))
+
+
 class AnrTest(unittest.TestCase):
     def nodes(self, title):
         return [e2e.Node(title, "", (0, 0, 100, 40)), e2e.Node("Close app", "", (0, 50, 100, 90)), e2e.Node("Wait", "", (0, 100, 100, 140))]
