@@ -97,6 +97,18 @@ found 'App from outside Play controls your screen'
 OK: onboarding, consent, scan, fake bKash flagged, screen-control app flagged, log intact, no crash
 ```
 
+4. (সিদ্ধান্ত ০৪১) "Screen helper"-এর বিস্তারিত → "Uninstall Screen helper…" চাপা → Android-এর নিজের প্রশ্নে OK → "was uninstalled" লেখা আর প্যাকেজ সত্যিই নেই → হোমে "Removed: Screen helper…" স্কোর কার্ড → অ্যাপ খোলা রেখে adb দিয়ে আবার বসানো → package broadcast থেকে "Newly installed: Screen helper…" কার্ড।
+
+রান 943c3f8-এর লগ থেকে হুবহু:
+
+```
+tap  'Uninstall Screen helper (Nirapotta test)' at 160,228
+tap  'OK' at 260,381
+uninstalled through Android's own confirmation
+home says 'Removed: Screen helper (Nirapotta test)'
+home says 'Newly installed: Screen helper (Nirapotta test)'
+```
+
 পেছনের চেকের খরচ (দিন ২৫–২৭, রান ৪৩): প্রতিটা চেকের আগে ঘড়ি ১৬ মিনিট এগিয়ে, কাজ জোর করে চালিয়ে, WorkManager-এর লগে প্রতিটা চেক নিশ্চিত করে: প্রক্রিয়া চালু থাকলে প্রতি চেকে ২৬ ms CPU, নতুন চালু হলে ৯৭ ms, Android-এর অপটিমাইজেশনের পরে ৫৩ ms (docs/PERFORMANCE.md)।
 
 ```
