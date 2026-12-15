@@ -104,6 +104,9 @@ jobs:
       # Stop and quarantine (decision 039): the app's own code, with the runner user's rights.
       - name: Stop and quarantine, restore, and the refusals
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-Quarantine.ps1
+      # Administrator removal (decision 040): the helper the app starts with the Administrator prompt.
+      - name: Stop and quarantine with Administrator permission, and its refusals
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-AdminQuarantine.ps1
       # Review fix: an intruder clears the Security log (record numbers restart at 1). The
       # service must report the clearing and keep reading the events that come after it.
       - name: Clearing the Security log is noticed, and later events are still read

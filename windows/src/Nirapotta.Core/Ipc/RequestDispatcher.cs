@@ -65,6 +65,7 @@ public sealed class RequestDispatcher(IServiceBackend backend)
             Commands.CanaryAdd or Commands.CanaryRemove when request.Text is null || request.Text.Length > CanaryTextLimit => PipeResponse.Fail("malformed-request"),
             Commands.CanaryAdd => new PipeResponse(true, Paths: await backend.AddCanariesAsync(Lines(request.Text), ct).ConfigureAwait(false)),
             Commands.CanaryRemove => new PipeResponse(true, Paths: await backend.RemoveCanariesAsync(Lines(request.Text), ct).ConfigureAwait(false)),
+            Commands.GetAdminQuarantine => new PipeResponse(true, Quarantine: await backend.GetAdminQuarantineAsync(ct).ConfigureAwait(false)),
             _ => PipeResponse.Fail("unknown-command"),
         };
     }

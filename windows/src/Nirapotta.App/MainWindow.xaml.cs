@@ -37,7 +37,7 @@ public partial class MainWindow : FluentWindow
             ShowCanary(CanarySetup.Placed > 0 ? await CanarySetup.ResyncAsync(_service, CancellationToken.None) : 0);
             await LiveTickAsync();
             _liveTimer.Start();
-            RefreshQuarantine();
+            await RefreshQuarantineAsync();
         };
     }
 
@@ -45,18 +45,32 @@ public partial class MainWindow : FluentWindow
 
     private string S(string key) => FindResource(key) as string ?? key;
 
-    /// <summary>One file in quarantine, as the list shows it.</summary>
-    public sealed record QuarantineView(string Id, string Name, string Detail, string RestoreName, string DeleteName, Core.Quarantine.QuarantineItem Item);
+    /// <summary>What the Administrator helper put in %ProgramData%\Nirapotta\Quarantine, as the service last listed it.</summary>
+    private IReadOnlyList<Core.Quarantine.QuarantineEntry> _adminQuarantine = [];
 
-    private void RefreshQuarantine()
+    private bool IsQuarantined(string path, string sha) =>
+        _quarantine.FindFile(path, sha) is not null
+        || _adminQuarantine.Any(i => string.Equals(i.OriginalPath, path, StringComparison.OrdinalIgnoreCase) && string.Equals(i.Sha256, sha, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>One file in quarantine, as the list shows it.</summary>
+    /// <param name="Admin">In the Administrator quarantine: restore and delete go through Windows' Administrator prompt.</param>
+    public sealed record QuarantineView(string Id, string Name, string Detail, string RestoreName, string DeleteName, Core.Quarantine.QuarantineEntry Item, bool Admin);
+
+    private async Task RefreshQuarantineAsync()
     {
-        var culture = Culture;
-        var items = _quarantine.List();
-        QuarantineList.ItemsSource = items.Select(i =>
+        // The service lists the Administrator quarantine (the app cannot read that folder); kept as it was when the service does not answer.
+        if (await _service.TryGetAdminQuarantineAsync(CancellationToken.None) is { } admin)
         {
+            _adminQuarantine = admin;
+        }
+        var culture = Culture;
+        var items = _quarantine.List().Select(i => (Item: i.Entry(), Admin: false)).Concat(_adminQuarantine.Select(i => (Item: i, Admin: true))).OrderByDescending(x => x.Item.At).ToList();
+        QuarantineList.ItemsSource = items.Select(x =>
+        {
+            var i = x.Item;
             var name = System.IO.Path.GetFileName(i.OriginalPath);
-            var detail = string.Format(culture, S("Quarantine_Item"), i.OriginalPath, i.At.ToLocalTime().ToString("d MMM yyyy, HH:mm", culture), i.Rule ?? "");
-            return new QuarantineView(i.Id, name, detail, string.Format(culture, S("A11y_Restore"), name), string.Format(culture, S("A11y_Delete"), name), i);
+            var detail = string.Format(culture, S("Quarantine_Item"), i.OriginalPath, i.At.ToLocalTime().ToString("d MMM yyyy, HH:mm", culture), i.Rule ?? "") + (x.Admin ? S("Quarantine_AdminTag") : "");
+            return new QuarantineView(i.Id, name, detail, string.Format(culture, S("A11y_Restore"), name), string.Format(culture, S("A11y_Delete"), name), i, x.Admin);
         }).ToList();
         QuarantineHeader.Visibility = items.Count > 0 || QuarantineMessage.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
         // Cards whose file is now in (or back out of) quarantine.
@@ -64,7 +78,7 @@ public partial class MainWindow : FluentWindow
         {
             if (list.ItemsSource is IEnumerable<CheckView> views)
             {
-                list.ItemsSource = views.Select(v => v.WithQuarantineState(_quarantine)).ToList();
+                list.ItemsSource = views.Select(v => v.WithQuarantineState(IsQuarantined)).ToList();
             }
         }
     }
@@ -121,7 +135,26 @@ public partial class MainWindow : FluentWindow
             _ => string.Format(culture, S("Quarantine_NotAllowed"), name),
         };
         ShowQuarantineMessage(text);
-        RefreshQuarantine();
+        if (result.Outcome is Core.Quarantine.QuarantineOutcome.Denied or Core.Quarantine.QuarantineOutcome.InUse
+            && await ConfirmAsync(S("Admin_Offer_Title"), string.Format(culture, S("Admin_Offer"), name, path), S("Admin_Offer_Button")))
+        {
+            ShowQuarantineMessage(string.Format(culture, S("Admin_Working"), name));
+            var code = await AdminHelper.RunAsync(AdminHelper.Quarantine, path, sha);
+            ShowQuarantineMessage(code switch
+            {
+                0 => string.Format(culture, S("Quarantine_Done"), name, ""),
+                AdminHelper.Missing => S("Fix_Missing"),
+                AdminHelper.Cancelled => S("Admin_Cancelled"),
+                AdminHelper.NotFlagged => string.Format(culture, S("Admin_NotFlagged"), name),
+                AdminHelper.NoService => S("Admin_NoService"),
+                AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.Changed => string.Format(culture, S("Quarantine_Changed"), name),
+                AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.Missing => string.Format(culture, S("Quarantine_Missing"), name),
+                AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.NotAllowed => string.Format(culture, S("Admin_NotAllowed"), name),
+                AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.InUse => string.Format(culture, S("Admin_InUse"), name),
+                _ => string.Format(culture, S("Admin_Denied"), name),
+            });
+        }
+        await RefreshQuarantineAsync();
         if (sender is UIElement again)
         {
             again.IsEnabled = true;
@@ -139,16 +172,37 @@ public partial class MainWindow : FluentWindow
         {
             return;
         }
-        var outcome = await Task.Run(() => _quarantine.Restore(q.Id));
+        Core.Quarantine.QuarantineOutcome? outcome;
+        if (q.Admin)
+        {
+            var code = await AdminHelper.RunAsync(AdminHelper.Restore, q.Id);
+            outcome = code switch
+            {
+                0 => Core.Quarantine.QuarantineOutcome.Done,
+                >= AdminHelper.Outcome and < AdminHelper.Outcome + 10 => (Core.Quarantine.QuarantineOutcome)(code - AdminHelper.Outcome),
+                _ => null,
+            };
+            if (code == AdminHelper.Cancelled)
+            {
+                ShowQuarantineMessage(S("Admin_Cancelled"));
+                return;
+            }
+        }
+        else
+        {
+            outcome = await Task.Run(() => _quarantine.Restore(q.Id));
+        }
         ShowQuarantineMessage(outcome switch
         {
             Core.Quarantine.QuarantineOutcome.Done => string.Format(culture, S("Restore_Done"), q.Name, q.Item.OriginalPath),
             Core.Quarantine.QuarantineOutcome.Occupied => string.Format(culture, S("Restore_Occupied"), q.Name),
             Core.Quarantine.QuarantineOutcome.Damaged => string.Format(culture, S("Restore_Damaged"), q.Name),
             Core.Quarantine.QuarantineOutcome.Denied => string.Format(culture, S("Restore_Denied"), q.Name),
+            Core.Quarantine.QuarantineOutcome.NotAllowed when q.Admin => string.Format(culture, S("Admin_RestoreMoved"), q.Name),
+            Core.Quarantine.QuarantineOutcome.Missing when q.Admin => string.Format(culture, S("Admin_RestoreNoFolder"), q.Name),
             _ => string.Format(culture, S("Restore_Failed"), q.Name),
         });
-        RefreshQuarantine();
+        await RefreshQuarantineAsync();
     }
 
     private async void OnDeleteQuarantined(object sender, RoutedEventArgs e)
@@ -162,11 +216,21 @@ public partial class MainWindow : FluentWindow
         {
             return;
         }
-        if (await Task.Run(() => _quarantine.Delete(q.Id)))
+        if (q.Admin)
+        {
+            var code = await AdminHelper.RunAsync(AdminHelper.Delete, q.Id);
+            ShowQuarantineMessage(code switch
+            {
+                0 => string.Format(culture, S("Delete_Done"), q.Name),
+                AdminHelper.Cancelled => S("Admin_Cancelled"),
+                _ => string.Format(culture, S("Admin_DeleteFailed"), q.Name),
+            });
+        }
+        else if (await Task.Run(() => _quarantine.Delete(q.Id)))
         {
             ShowQuarantineMessage(string.Format(culture, S("Delete_Done"), q.Name));
         }
-        RefreshQuarantine();
+        await RefreshQuarantineAsync();
     }
 
     private static CultureInfo Culture =>
@@ -298,7 +362,7 @@ public partial class MainWindow : FluentWindow
             };
             FeedNote.Text = feedNote ?? "";
             FeedNote.Visibility = feedNote is null ? Visibility.Collapsed : Visibility.Visible;
-            Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language).WithQuarantineState(_quarantine)).ToList();
+            Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language).WithQuarantineState(IsQuarantined)).ToList();
 
             // Most worrying checks first; simple mode shows only those that need attention.
             _lastChecks = scan.Checks;
@@ -523,7 +587,7 @@ public partial class MainWindow : FluentWindow
         if (shown != _alertsShown)
         {
             _alertsShown = shown;
-            Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, Culture).WithQuarantineState(_quarantine)).ToList();
+            Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, Culture).WithQuarantineState(IsQuarantined)).ToList();
         }
         return alerts;
     }

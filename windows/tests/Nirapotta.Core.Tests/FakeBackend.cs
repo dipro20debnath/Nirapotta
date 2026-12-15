@@ -30,6 +30,11 @@ internal sealed class FakeBackend(ServiceStatus status, IReadOnlyList<CheckResul
         return Task.FromResult<IReadOnlyList<string>>(gone);
     }
 
+    public List<Quarantine.QuarantineEntry> AdminQuarantine { get; } = [];
+
+    public Task<IReadOnlyList<Quarantine.QuarantineEntry>> GetAdminQuarantineAsync(CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<Quarantine.QuarantineEntry>>(AdminQuarantine);
+
     public Links.LinkReport CheckLink(string text) => new Links.LinkChecker(Links.LinkRules.LoadEmbedded()).Check(text);
 
     public Task<(IReadOnlyList<Storage.ChainedEvent> Events, Storage.ChainStatus? Chain)> GetEventsAsync(long afterSeq, bool withCheck, CancellationToken ct)

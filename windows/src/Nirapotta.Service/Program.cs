@@ -13,6 +13,13 @@ if (args is ["--fix", var list])
     return Nirapotta.Core.Fixes.FixPlanner.Parse(list) is { } fixes ? SystemFixes.Run(fixes, Console.Out) : SystemFixes.BadArguments;
 }
 
+// "Stop and quarantine" with Administrator permission (decision 040): started by the app with
+// Windows' Administrator prompt, only for a file the service itself flagged.
+if (args is [var first, ..] && first.StartsWith(AdminRemoval.Prefix, StringComparison.Ordinal))
+{
+    return await AdminRemoval.RunAsync(args, Console.Out);
+}
+
 // What the device monitor sees (for bug reports and CI): one line per keyboard, USB drive and
 // USB network adapter, with the identity it remembers.
 if (args is ["--devices"])

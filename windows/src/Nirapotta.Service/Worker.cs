@@ -57,7 +57,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         using var canaries = new CanaryMonitor(store, loggers.CreateLogger<CanaryMonitor>());
         await canaries.LoadAsync(stoppingToken);
         var canaryTask = Task.Run(() => canaries.RunAsync(stoppingToken), stoppingToken);
-        using var backend = new ServiceBackend(store, probe, autoruns, processes, feed, canaries, engine, version, startedAt);
+        using var backend = new ServiceBackend(store, probe, autoruns, processes, feed, canaries, engine, version, startedAt, AdminRemoval.Folder(dataDir));
         var dispatcher = new RequestDispatcher(backend);
         // New services and tasks are judged with the same rules as the startup audit.
         var analyzer = new SecurityEventAnalyzer(

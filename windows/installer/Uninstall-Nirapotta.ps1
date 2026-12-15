@@ -1,8 +1,8 @@
 <#
 .SYNOPSIS
     Removes Nirapotta: stops and deletes the service, removes the program files
-    and the Start menu shortcut. Recorded events in %ProgramData%\Nirapotta are
-    kept unless -RemoveData is given.
+    and the Start menu shortcut. Recorded events and the Administrator quarantine in
+    %ProgramData%\Nirapotta are kept unless -RemoveData is given.
 
 .NOTES
     Works in Windows PowerShell 5.1 and PowerShell 7. Part of Nirapotta, GPL-3.0.

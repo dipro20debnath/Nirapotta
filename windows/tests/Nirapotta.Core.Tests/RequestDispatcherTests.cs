@@ -63,6 +63,21 @@ public class RequestDispatcherTests
     }
 
     [Fact]
+    public async Task AdminQuarantineIsListedWithoutKeys()
+    {
+        var backend = new FakeBackend(Sample);
+        backend.AdminQuarantine.Add(new Quarantine.QuarantineItem("20261215100000-0a1b2c3d", @"C:\Program Files\Tool\tool.exe", new string('a', 64), 12, DateTimeOffset.UnixEpoch, "WIN-010", "c2VjcmV0").Entry());
+        var response = await new RequestDispatcher(backend).DispatchAsync(Encoding.UTF8.GetBytes("""{"version":1,"command":"get-admin-quarantine"}"""), CancellationToken.None);
+        Assert.True(response.Ok);
+        Assert.Equal("WIN-010", Assert.Single(response.Quarantine!).Rule);
+        using var stream = new MemoryStream();
+        await PipeProtocol.WriteResponseAsync(stream, response, CancellationToken.None);
+        var wire = Encoding.UTF8.GetString(stream.ToArray());
+        Assert.DoesNotContain("c2VjcmV0", wire, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"key\"", wire, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task LinkReportSurvivesTheWire()
     {
         var response = await Send("""{"version":1,"command":"check-link","text":"https://bkash.com@login-verify.example/"}""");

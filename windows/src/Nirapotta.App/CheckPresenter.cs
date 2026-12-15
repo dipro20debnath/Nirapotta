@@ -15,8 +15,9 @@ public sealed record CheckView(string Icon, string Title, string StatusText, str
     public Visibility QuarantinedNote => Quarantined ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Marks the card when its file is in quarantine (the store is the user's own folder).</summary>
-    public CheckView WithQuarantineState(Nirapotta.Core.Quarantine.QuarantineStore store) =>
-        QuarantinePath is { } path && QuarantineSha is { } sha ? this with { Quarantined = store.FindFile(path, sha) is not null } : this;
+    /// <param name="isQuarantined">Whether this exact file (path, SHA-256) is in either quarantine (the user's or the Administrator one).</param>
+    public CheckView WithQuarantineState(Func<string, string, bool> isQuarantined) =>
+        QuarantinePath is { } path && QuarantineSha is { } sha ? this with { Quarantined = isQuarantined(path, sha) } : this;
 
     internal static (string? Path, string? Sha) Target(string? path, string? sha) =>
         Nirapotta.Core.Quarantine.QuarantineStore.MayQuarantine(path, sha) ? (path, sha) : (null, null);

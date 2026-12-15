@@ -73,6 +73,13 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
     public async Task<bool> TryRemoveCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct) =>
         await SendAsync(Commands.CanaryRemove, ct, text: string.Join('\n', paths)).ConfigureAwait(false) is { Ok: true };
 
+    /// <summary>The Administrator quarantine (no keys), or null when the service cannot be reached.</summary>
+    public async Task<IReadOnlyList<Quarantine.QuarantineEntry>?> TryGetAdminQuarantineAsync(CancellationToken ct)
+    {
+        var response = await SendAsync(Commands.GetAdminQuarantine, ct).ConfigureAwait(false);
+        return response is { Ok: true } ? response.Quarantine ?? [] : null;
+    }
+
     public async Task<PipeResponse?> SendAsync(string command, CancellationToken ct, long after = 0, string? text = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);

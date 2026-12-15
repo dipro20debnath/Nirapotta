@@ -22,7 +22,8 @@ internal sealed class ServiceBackend(
     CanaryMonitor canaries,
     RiskEngine engine,
     string version,
-    DateTimeOffset startedAt) : IServiceBackend, IDisposable
+    DateTimeOffset startedAt,
+    string adminQuarantineFolder) : IServiceBackend, IDisposable
 {
     public void Dispose() => _findingsGate.Dispose();
 
@@ -31,6 +32,10 @@ internal sealed class ServiceBackend(
     public Task<IReadOnlyList<string>> AddCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct) => canaries.AddAsync(paths, ct);
 
     public Task<IReadOnlyList<string>> RemoveCanariesAsync(IReadOnlyList<string> paths, CancellationToken ct) => canaries.RemoveAsync(paths, ct);
+
+    /// <summary>What the Administrator helper put in quarantine; the keys stay in the protected folder.</summary>
+    public Task<IReadOnlyList<Nirapotta.Core.Quarantine.QuarantineEntry>> GetAdminQuarantineAsync(CancellationToken ct) =>
+        Task.Run<IReadOnlyList<Nirapotta.Core.Quarantine.QuarantineEntry>>(() => new Nirapotta.Core.Quarantine.QuarantineStore(adminQuarantineFolder).List().Select(i => i.Entry()).ToList(), ct);
 
     /// <summary>Nothing is stored or logged: what people paste can be private.</summary>
     public Nirapotta.Core.Links.LinkReport CheckLink(string text)

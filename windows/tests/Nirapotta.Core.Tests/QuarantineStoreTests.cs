@@ -208,4 +208,149 @@ public sealed class QuarantineStoreTests : IDisposable
         }
         Assert.True(File.Exists(path));
     }
+
+    // The Administrator helper (decision 040): opens by handle, deletes through it, writes back into a new file.
+
+    private static FileStream OpenLocked(string p) => new(p, FileMode.Open, FileAccess.Read, FileShare.None);
+
+    [Fact]
+    public void TheHelperDeletesThroughItsOwnHandle()
+    {
+        var bytes = Program();
+        var path = Plant("tool.exe", bytes);
+        var removedWhileOpen = false;
+
+        var (outcome, item) = _store.Put(path, Sha(bytes), "WIN-010", T0, OpenLocked, source =>
+        {
+            Assert.True(source.CanRead); // still open: the delete goes through this handle, not the name
+            File.Delete(path);
+            removedWhileOpen = true;
+        });
+
+        Assert.Equal(QuarantineOutcome.Done, outcome);
+        Assert.True(removedWhileOpen);
+        Assert.False(File.Exists(path));
+        Assert.Equal(item, Assert.Single(_store.List()));
+    }
+
+    [Fact]
+    public void AFileThatIsNotWhereItsPathSaysIsLeftAlone()
+    {
+        var bytes = Program();
+        var path = Plant("tool.exe", bytes);
+
+        var (outcome, item) = _store.Put(path, Sha(bytes), null, T0, _ => throw new QuarantinePathException("a folder on the way is a link"), _ => Assert.Fail("must not delete"));
+
+        Assert.Equal(QuarantineOutcome.NotAllowed, outcome);
+        Assert.Null(item);
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+        Assert.Empty(_store.List());
+    }
+
+    [Fact]
+    public void WhenTheHandleDeleteIsRefusedNothingIsKept()
+    {
+        var bytes = Program();
+        var path = Plant("tool.exe", bytes);
+
+        var (outcome, _) = _store.Put(path, Sha(bytes), null, T0, OpenLocked, _ => throw new UnauthorizedAccessException());
+
+        Assert.Equal(QuarantineOutcome.Denied, outcome);
+        Assert.True(File.Exists(path));
+        Assert.Empty(Directory.GetFiles(_store.Folder));
+    }
+
+    [Fact]
+    public void TheHelperChecksTheHashBeforeDeleting()
+    {
+        var bytes = Program();
+        var path = Plant("tool.exe", bytes);
+
+        var (outcome, _) = _store.Put(path, new string('0', 64), null, T0, OpenLocked, _ => Assert.Fail("must not delete"));
+
+        Assert.Equal(QuarantineOutcome.Changed, outcome);
+        Assert.True(File.Exists(path));
+        Assert.Empty(Directory.GetFiles(_store.Folder));
+    }
+
+    private static FileStream CreateNew(string p) => new(p, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+
+    [Fact]
+    public void RestoreInPlaceWritesTheSameFileBack()
+    {
+        var bytes = Program();
+        var path = Plant("tool.exe", bytes);
+        var (_, item) = _store.Put(path, Sha(bytes), "WIN-010", T0);
+
+        Assert.Equal(QuarantineOutcome.Done, _store.RestoreInPlace(item!.Id, CreateNew, _ => Assert.Fail("not damaged")));
+
+        Assert.Equal(bytes, File.ReadAllBytes(path));
+        Assert.Empty(_store.List());
+        Assert.False(File.Exists(path + ".nirapotta-restore"));
+    }
+
+    [Fact]
+    public void RestoreInPlaceNeverOverwritesNorFollowsAMovedFolder()
+    {
+        var bytes = Program();
+        var path = Plant("tool.exe", bytes);
+        var (_, item) = _store.Put(path, Sha(bytes), null, T0);
+
+        Assert.Equal(QuarantineOutcome.NotAllowed, _store.RestoreInPlace(item!.Id, _ => throw new QuarantinePathException("moved"), _ => { }));
+        File.WriteAllText(path, "placeholder");
+        Assert.Equal(QuarantineOutcome.Occupied, _store.RestoreInPlace(item.Id, CreateNew, _ => { }));
+        Assert.Equal("placeholder", File.ReadAllText(path));
+        Assert.Single(_store.List());
+    }
+
+    [Fact]
+    public void RestoreInPlaceDoesNotRecreateAMissingFolder()
+    {
+        var bytes = Program();
+        var folder = Path.Combine(_root, "Downloads", "Vendor");
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "tool.exe");
+        File.WriteAllBytes(path, bytes);
+        var (_, item) = _store.Put(path, Sha(bytes), null, T0);
+        Directory.Delete(folder);
+
+        Assert.Equal(QuarantineOutcome.Missing, _store.RestoreInPlace(item!.Id, CreateNew, _ => { }));
+        Assert.False(Directory.Exists(folder));
+        Assert.Single(_store.List());
+    }
+
+    [Fact]
+    public void RestoreInPlaceDiscardsADamagedCopyThroughItsHandle()
+    {
+        var bytes = Program();
+        var path = Plant("tool.exe", bytes);
+        var (_, item) = _store.Put(path, Sha(bytes), null, T0);
+        var data = Path.Combine(_store.Folder, item!.Id + ".bin");
+        var stored = File.ReadAllBytes(data);
+        stored[^1] ^= 0xFF;
+        File.WriteAllBytes(data, stored);
+        var discarded = false;
+
+        var outcome = _store.RestoreInPlace(item.Id, CreateNew, target =>
+        {
+            target.Close();
+            File.Delete(path);
+            discarded = true;
+        });
+
+        Assert.Equal(QuarantineOutcome.Damaged, outcome);
+        Assert.True(discarded);
+        Assert.False(File.Exists(path));
+        Assert.Single(_store.List());
+    }
+
+    [Fact]
+    public void TheListEntryHasNoKey()
+    {
+        var bytes = Program();
+        var (_, item) = _store.Put(Plant("tool.exe", bytes), Sha(bytes), "WIN-010", T0);
+        var entry = item!.Entry();
+        Assert.Equal((item.Id, item.OriginalPath, item.Sha256, item.Size, item.At, item.Rule), (entry.Id, entry.OriginalPath, entry.Sha256, entry.Size, entry.At, entry.Rule));
+        Assert.DoesNotContain(typeof(QuarantineEntry).GetProperties(), p => p.Name == "Key");
+    }
 }

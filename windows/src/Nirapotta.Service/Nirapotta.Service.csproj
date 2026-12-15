@@ -15,4 +15,8 @@
   <ItemGroup>
     <ProjectReference Include="..\Nirapotta.Core\Nirapotta.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Ending the processes that run a file: the same code as the app's (AdminRemoval.cs). -->
+    <Compile Include="..\Nirapotta.App\NativeProcess.cs" Link="Shared\NativeProcess.cs" />
+  </ItemGroup>
 </Project>

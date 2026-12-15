@@ -80,7 +80,7 @@ RestartApplications=no
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [CustomMessages]
-english.AskRemoveData=Also delete the events Nirapotta recorded on this computer?%n%nরেকর্ড করা ঘটনাগুলোও মুছে ফেলবেন?%n%nChoose No to keep them in C:\ProgramData\Nirapotta (used again if you install Nirapotta later).%nনা দিলে সেগুলো থেকে যাবে, পরে আবার ইনস্টল করলে কাজে লাগবে।
+english.AskRemoveData=Also delete the events Nirapotta recorded on this computer, and any files it moved into quarantine with Administrator permission?%n%nরেকর্ড করা ঘটনাগুলো, আর Administrator অনুমতিতে কোয়ারেন্টাইনে রাখা ফাইলগুলোও মুছে ফেলবেন?%n%nChoose No to keep them in C:\ProgramData\Nirapotta (used again if you install Nirapotta later).%nনা দিলে সেগুলো থেকে যাবে, পরে আবার ইনস্টল করলে কাজে লাগবে।
 english.ServiceFailed=Nirapotta was installed, but its background service did not start (step: %1, code %2).%n%nনিরাপত্তা ইনস্টল হয়েছে, কিন্তু পেছনের সার্ভিস চালু হয়নি।%n%nRestart the computer, then open Nirapotta. If it still says the service is not running, please report it with the setup log from %3.
 english.OpenNow=Open Nirapotta (নিরাপত্তা খুলুন)
 
