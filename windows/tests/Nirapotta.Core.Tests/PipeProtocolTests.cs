@@ -29,6 +29,17 @@ public class PipeProtocolTests
     }
 
     [Fact]
+    public async Task StatusCarriesTheLiveScoreAndTheNewestAlert()
+    {
+        var at = new DateTimeOffset(2026, 12, 15, 10, 42, 0, TimeSpan.Zero);
+        var status = new ServiceStatus("1.0.0", at.AddHours(-1), 500, LastAlertId: 77, LiveScore: 58, LiveScoreAt: at, Watching: true);
+        using var stream = new MemoryStream();
+        await PipeProtocol.WriteResponseAsync(stream, new PipeResponse(true, Status: status), CancellationToken.None);
+        stream.Position = 0;
+        Assert.Equal(status, (await PipeProtocol.ReadResponseAsync(stream, CancellationToken.None)).Status);
+    }
+
+    [Fact]
     public async Task AssessmentKeepsWhetherTheThreatListWasUsed()
     {
         var made = new DateTimeOffset(2026, 9, 1, 2, 17, 0, TimeSpan.Zero);

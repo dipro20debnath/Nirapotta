@@ -84,6 +84,16 @@
                     <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
 
+                <!-- Real-time watch: when the live score was last updated, and a warning in words
+                     (never colour alone) when it falls or a serious alert arrives. -->
+                <TextBlock x:Name="LiveNote" Margin="0,4,0,0" HorizontalAlignment="Center" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
+                <Border x:Name="LiveWarning" Margin="0,12,0,0" Padding="12" BorderThickness="2" CornerRadius="8"
+                        BorderBrush="{DynamicResource BandCriticalBrush}" Visibility="Collapsed">
+                    <TextBlock x:Name="LiveWarningText" TextWrapping="Wrap" FontWeight="SemiBold" LineHeight="22"
+                               Foreground="{DynamicResource BandCriticalBrush}" AutomationProperties.LiveSetting="Assertive" />
+                </Border>
+
                 <!-- Day 20: one safety lesson a day (data/lessons/lessons.json). -->
                 <ui:Card Margin="0,16,0,0" Padding="16">
                     <StackPanel>
@@ -179,6 +189,8 @@
 
                 <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Text="{DynamicResource Home_ServiceChecking}" />
+                <TextBlock x:Name="WatchText" Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
 
                 <!-- Day 22: simple mode, larger text and only what needs attention. -->
                 <ui:ToggleSwitch x:Name="SimpleToggle" Margin="0,16,0,0" Content="{DynamicResource Simple_Mode}" Click="OnSimpleModeToggled" />

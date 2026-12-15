@@ -51,7 +51,11 @@ public static class Commands
 /// <param name="Text">Only for check-link: the pasted text.</param>
 public sealed record PipeRequest(int Version, string Command, long After = 0, string? Text = null);
 
-public sealed record ServiceStatus(string ServiceVersion, DateTimeOffset StartedAt, long EventCount);
+/// <param name="LastAlertId">Id of the newest alert (0: none). The tray asks for this every few seconds and fetches the alerts only when it grows.</param>
+/// <param name="LiveScore">The safety score now: the last scan's, lowered at once by the real-time watch. Null before the first scan.</param>
+/// <param name="LiveScoreAt">When the live score last changed.</param>
+/// <param name="Watching">Whether the real-time watch of starting programs is on.</param>
+public sealed record ServiceStatus(string ServiceVersion, DateTimeOffset StartedAt, long EventCount, long LastAlertId = 0, int? LiveScore = null, DateTimeOffset? LiveScoreAt = null, bool Watching = false);
 
 /// <param name="Id">Event id in the service's store; grows with every alert, so the tray can tell which ones it has shown.</param>
 public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time, IReadOnlyDictionary<string, string> Facts, long Id = 0);

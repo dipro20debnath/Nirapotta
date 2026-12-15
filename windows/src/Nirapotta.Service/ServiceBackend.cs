@@ -40,8 +40,37 @@ internal sealed class ServiceBackend(
             .WithFeedAge(current, DateTimeOffset.UtcNow);
     }
 
-    public async Task<ServiceStatus> GetStatusAsync(CancellationToken ct) =>
-        new(version, startedAt, await store.CountAsync(ct).ConfigureAwait(false));
+    public async Task<ServiceStatus> GetStatusAsync(CancellationToken ct)
+    {
+        var count = await store.CountAsync(ct).ConfigureAwait(false);
+        var newest = await store.ByKindAsync(AlertCodec.KindPrefix, DateTimeOffset.UtcNow - AlertWindow, 1, ct).ConfigureAwait(false);
+        var live = _live.Current;
+        return new(version, startedAt, count, newest.Count > 0 ? newest[0].Id : 0, live?.Score, live?.At, Watching);
+    }
+
+    /// <summary>Set by the worker once the real-time watch of starting programs runs.</summary>
+    public bool Watching { get; set; }
+
+    private readonly Nirapotta.Core.Watch.LiveScore _live = new(engine);
+
+    /// <summary>
+    /// Real-time watch: a program just started. Judged with the scan's rules; a high or critical
+    /// finding becomes an alert at once (the tray shows it within seconds) and lowers the live score.
+    /// </summary>
+    /// <returns>The program's findings (empty: nothing wrong found).</returns>
+    public async Task<IReadOnlyList<Finding>> JudgeLaunchAsync(string path, CancellationToken ct)
+    {
+        var entry = await Task.Run(() => Inspect([Nirapotta.Core.Watch.LaunchJudge.Entry(path)])[0], ct).ConfigureAwait(false);
+        var findings = Nirapotta.Core.Watch.LaunchJudge.Judge(engine, entry);
+        if (findings.Count == 0)
+        {
+            return findings;
+        }
+        _live.Add(findings, DateTimeOffset.UtcNow);
+        // Not a baseline: a dangerous program starting now is news even before the first scan.
+        await RecordNewFindingsAsync(new Assessment(0, findings, 0, 1), ct, firstIsBaseline: false).ConfigureAwait(false);
+        return findings;
+    }
 
     /// <summary>How far back the app's alert list reaches.</summary>
     public static readonly TimeSpan AlertWindow = TimeSpan.FromDays(7);
@@ -77,6 +106,7 @@ internal sealed class ServiceBackend(
         var summary = string.Create(CultureInfo.InvariantCulture,
             $"score={assessment.Score}; autoruns={assessment.AutorunCount}; processes={assessment.ProcessCount}; feed={feed.Describe(DateTimeOffset.UtcNow)}; findings={string.Join(",", assessment.Findings.Select(f => f.RuleId))}; {string.Join("; ", checks.Select(r => $"{r.Id}={r.Status}"))}");
         await store.AppendAsync("scan.completed", severity, summary, ct: ct).ConfigureAwait(false);
+        _live.Reset(assessment, DateTimeOffset.UtcNow);
         await RecordNewFindingsAsync(assessment, ct).ConfigureAwait(false);
         return new ScanResult(checks, assessment);
     }
@@ -85,7 +115,8 @@ internal sealed class ServiceBackend(
     private readonly SemaphoreSlim _findingsGate = new(1, 1);
 
     /// <summary>New high/critical program findings become alerts, so the tray can warn about them.</summary>
-    private async Task RecordNewFindingsAsync(Assessment assessment, CancellationToken ct)
+    /// <param name="firstIsBaseline">The very first scan only records what is already there (no flood of alerts at install).</param>
+    private async Task RecordNewFindingsAsync(Assessment assessment, CancellationToken ct, bool firstIsBaseline = true)
     {
         await _findingsGate.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -103,7 +134,7 @@ internal sealed class ServiceBackend(
                     seen = [];
                 }
             }
-            var (alerts, next) = FindingAlerts.Diff(assessment, seen);
+            var (alerts, next) = FindingAlerts.Diff(assessment, seen ?? (firstIsBaseline ? null : new List<string>()));
             foreach (var (sev, facts) in alerts)
             {
                 await store.AppendAsync(AlertCodec.KindPrefix + FindingAlerts.Kind, sev, AlertCodec.Encode(facts), ct: ct).ConfigureAwait(false);

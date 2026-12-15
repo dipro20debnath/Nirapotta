@@ -12,7 +12,8 @@ using Forms = System.Windows.Forms;
 namespace Nirapotta.App;
 
 /// <summary>
-/// The notification-area icon. Every minute it asks the service for alerts and shows the
+/// The notification-area icon. Every few seconds it asks the service for its status (one small
+/// message); when a newer alert exists (or once a minute) it fetches the alerts and shows the
 /// new high and critical ones as Windows notifications (a balloon from a tray icon is shown
 /// as a toast on Windows 10 and 11), following <see cref="AlertThrottle"/>. Medium and low
 /// alerts stay in the app. Polls only while the user's consent is valid.
@@ -20,7 +21,8 @@ namespace Nirapotta.App;
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Performance", "CA1863", Justification = "Format strings come from the language dictionary and change when the language does; toasts are rare.")]
 internal sealed partial class TrayHost : IDisposable
 {
-    private static readonly TimeSpan PollInterval = TimeSpan.FromMinutes(1);
+    // Real-time watch: an alert reaches the user within these seconds (LivePoll).
+    private static readonly TimeSpan PollInterval = Nirapotta.Core.Watch.LivePoll.Interval;
 
     private readonly Forms.NotifyIcon _icon = new();
     private readonly ServiceClient _service = new(ServerVerifier.IsGenuineService);
@@ -31,6 +33,9 @@ internal sealed partial class TrayHost : IDisposable
     private readonly Icon _alert;
     private TrayState _state;
     private bool _polling;
+    private long? _fetchedUpTo;
+    private DateTimeOffset? _lastFetch;
+    private int _serious;
 
     public TrayHost(Action showMain, Action exit)
     {
@@ -79,15 +84,26 @@ internal sealed partial class TrayHost : IDisposable
         _polling = true;
         try
         {
+            var status = await _service.TryGetStatusAsync(CancellationToken.None);
+            if (status is null)
+            {
+                return;
+            }
+            var now = DateTimeOffset.UtcNow;
+            if (!Nirapotta.Core.Watch.LivePoll.ShouldFetchAlerts(status.LastAlertId, _fetchedUpTo, _lastFetch, now))
+            {
+                ShowState(status);
+                return;
+            }
             var alerts = await _service.TryGetAlertsAsync(CancellationToken.None);
             if (alerts is null)
             {
                 return;
             }
-            var now = DateTimeOffset.UtcNow;
-            var serious = alerts.Count(a => NotificationPolicy.For(a.Severity) != Delivery.InApp && now - a.Time < TimeSpan.FromHours(24));
-            _icon.Icon = serious > 0 ? _alert : _calm;
-            _icon.Text = Clip(serious > 0 ? string.Format(Culture, S("Tray_TooltipAlerts"), serious) : S("Tray_Tooltip"));
+            _fetchedUpTo = status.LastAlertId;
+            _lastFetch = now;
+            _serious = alerts.Count(a => NotificationPolicy.For(a.Severity) != Delivery.InApp && now - a.Time < TimeSpan.FromHours(24));
+            ShowState(status);
 
             var maxId = alerts.Count == 0 ? 0 : alerts.Max(a => a.Id);
             if (_state.LastAlertId is not { } last)
@@ -108,6 +124,15 @@ internal sealed partial class TrayHost : IDisposable
         {
             _polling = false;
         }
+    }
+
+    /// <summary>The icon gets a dot while there are serious alerts; the tooltip says how many, or the live score.</summary>
+    private void ShowState(ServiceStatus status)
+    {
+        _icon.Icon = _serious > 0 ? _alert : _calm;
+        _icon.Text = Clip(_serious > 0
+            ? string.Format(Culture, S("Tray_TooltipAlerts"), _serious)
+            : status.LiveScore is { } score ? string.Format(Culture, S("Tray_TooltipScore"), score) : S("Tray_Tooltip"));
     }
 
     private void Toast(ThrottleResult result)

@@ -84,7 +84,7 @@ function Invoke-Nirapotta([string]$Command, [long]$After = 0, [string]$Text) {
 try {
     $response = Invoke-Nirapotta 'get-status'
     $ok = [bool]$response.ok -and $null -ne $response.status -and [int64]$response.status.eventCount -ge 1
-    Report 'Pipe' $ok ("version {0}, {1} events recorded" -f $response.status.serviceVersion, $response.status.eventCount)
+    Report 'Pipe' $ok ("version {0}, {1} events recorded, real-time watch on: {2}, live score: {3}" -f $response.status.serviceVersion, $response.status.eventCount, [bool]$response.status.watching, $response.status.liveScore)
 } catch {
     Report 'Pipe' $false $_.Exception.Message
 }

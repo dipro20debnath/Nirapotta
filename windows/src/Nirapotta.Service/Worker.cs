@@ -80,7 +80,13 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
         // A scan soon after start (fills the signature/hash cache, so the app's first scan is quick) and
         // every 30 minutes: new dangerous programs become alerts that the tray shows as toasts.
-        var warmup = Task.Run(() => ScanPeriodicallyAsync(backend, stoppingToken), stoppingToken);
+        var firstScan = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var warmup = Task.Run(() => ScanPeriodicallyAsync(backend, firstScan, stoppingToken), stoppingToken);
+
+        // Real-time watch: every program that starts is checked within about a second; a dangerous
+        // one is an alert at once. Starts after the first scan, for the same reason as the delay.
+        using var launches = new ProcessWatcher(backend.JudgeLaunchAsync, loggers.CreateLogger<ProcessWatcher>());
+        var launchTask = Task.Run(() => WatchLaunchesAsync(backend, launches, firstScan.Task, stoppingToken), stoppingToken);
 
         var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex));
 
@@ -100,6 +106,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             await Quietly(feedTask);
             await Quietly(integrity);
             await Quietly(warmup);
+            await Quietly(launchTask);
             await Quietly(deviceTask);
             await Quietly(canaryTask);
             await store.AppendAsync("service.stopped", Severity.Info, "Nirapotta service stopped", ct: CancellationToken.None);
@@ -115,7 +122,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
     // starts in the app is not delayed.
     private static readonly TimeSpan FirstScanDelay = TimeSpan.FromMinutes(2);
 
-    private async Task ScanPeriodicallyAsync(ServiceBackend backend, CancellationToken ct)
+    private async Task ScanPeriodicallyAsync(ServiceBackend backend, TaskCompletionSource firstScan, CancellationToken ct)
     {
         await Task.Delay(FirstScanDelay, ct);
         using var timer = new PeriodicTimer(ScanInterval);
@@ -129,8 +136,31 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
             {
                 LogBackgroundFailed(logger, ex.Message);
             }
+            finally
+            {
+                // Also after a failed scan: the watch must not wait for one that works.
+                firstScan.TrySetResult();
+            }
         }
         while (await timer.WaitForNextTickAsync(ct));
+    }
+
+    private static async Task WatchLaunchesAsync(ServiceBackend backend, ProcessWatcher launches, Task firstScan, CancellationToken ct)
+    {
+        await firstScan.WaitAsync(ct);
+        if (!launches.Start())
+        {
+            return; // logged; the 30-minute scan still runs
+        }
+        backend.Watching = true;
+        try
+        {
+            await launches.RunAsync(ct);
+        }
+        finally
+        {
+            backend.Watching = false;
+        }
     }
 
     private async Task Quietly(Task task)

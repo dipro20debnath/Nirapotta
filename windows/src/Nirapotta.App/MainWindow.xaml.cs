@@ -3,6 +3,7 @@ using System.Windows;
 using Nirapotta.Core.Checks;
 using Nirapotta.Core.Ipc;
 using Nirapotta.Core.Settings;
+using Nirapotta.Core.Watch;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
 
@@ -27,26 +28,103 @@ public partial class MainWindow : FluentWindow
         ShowTip();
         SimpleToggle.IsChecked = App.Current.Settings.SimpleMode;
         ApplySimpleMode();
+        _liveTimer = new System.Windows.Threading.DispatcherTimer { Interval = LivePoll.Interval };
+        _liveTimer.Tick += async (_, _) => await LiveTickAsync();
+        Closed += (_, _) => _liveTimer.Stop();
         Loaded += async (_, _) =>
         {
             Breathe(true);
             ShowCanary(CanarySetup.Placed > 0 ? await CanarySetup.ResyncAsync(_service, CancellationToken.None) : 0);
-            await RefreshServiceStatusAsync();
-            await RefreshAlertsAsync();
+            await LiveTickAsync();
+            _liveTimer.Start();
         };
     }
 
-    private async Task RefreshServiceStatusAsync()
+    private static CultureInfo Culture =>
+        App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+
+    private async Task<ServiceStatus?> RefreshServiceStatusAsync()
     {
         var status = await _service.TryGetStatusAsync(CancellationToken.None);
         if (status is null)
         {
             ServiceStatusText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Home_ServiceDown");
-            return;
+            WatchText.Visibility = Visibility.Collapsed;
+            return null;
         }
-        var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+        var culture = Culture;
         var format = (string)FindResource("Home_ServiceUp");
         ServiceStatusText.Text = string.Format(culture, format, status.ServiceVersion, status.EventCount.ToString("N0", culture));
+        WatchText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, status.Watching ? "Live_Watching" : "Live_NotWatching");
+        WatchText.Visibility = Visibility.Visible;
+        return status;
+    }
+
+    // Real-time watch on the home page: every few seconds one small status message; the alert
+    // list only when a newer alert exists, the score only when it changed.
+    private readonly System.Windows.Threading.DispatcherTimer _liveTimer;
+    private bool _liveBusy;
+    private long? _alertsUpTo;
+    private DateTimeOffset? _alertsFetched;
+    private int? _shownScore;
+
+    private async Task LiveTickAsync()
+    {
+        if (_liveBusy || WindowState == WindowState.Minimized)
+        {
+            return;
+        }
+        _liveBusy = true;
+        try
+        {
+            var status = await RefreshServiceStatusAsync();
+            if (status is null)
+            {
+                return;
+            }
+            var culture = Culture;
+            var now = DateTimeOffset.UtcNow;
+            if (LivePoll.ShouldFetchAlerts(status.LastAlertId, _alertsUpTo, _alertsFetched, now))
+            {
+                var before = _alertsUpTo;
+                var alerts = await RefreshAlertsAsync();
+                if (alerts is not null)
+                {
+                    _alertsUpTo = status.LastAlertId;
+                    _alertsFetched = now;
+                    if (before is { } upTo && alerts.Any(a => a.Id > upTo && Core.Notifications.NotificationPolicy.For(a.Severity) != Core.Notifications.Delivery.InApp))
+                    {
+                        Warn((string)FindResource("Live_NewAlert"));
+                    }
+                }
+            }
+            if (status.LiveScore is { } live && live != _shownScore)
+            {
+                var fell = LivePoll.Fell(_shownScore, live);
+                ShowScore(live, culture);
+                NotScannedCard.Visibility = Visibility.Collapsed;
+                if (fell)
+                {
+                    Warn(string.Format(culture, (string)FindResource("Live_Dropped"), live));
+                }
+            }
+            if (status.LiveScoreAt is { } at && _shownScore is not null)
+            {
+                LiveNote.Text = string.Format(culture, (string)FindResource("Live_Note"), at.ToLocalTime().ToString("t", culture));
+                LiveNote.Visibility = Visibility.Visible;
+            }
+        }
+        finally
+        {
+            _liveBusy = false;
+        }
+    }
+
+    private void Warn(string text)
+    {
+        LiveWarningText.Text = text;
+        LiveWarning.Visibility = Visibility.Visible;
+        LiveRegions.Announce(LiveWarningText);
     }
 
     private async void OnScan(object sender, RoutedEventArgs e) => await ScanAsync();
@@ -67,7 +145,8 @@ public partial class MainWindow : FluentWindow
             }
             var settings = App.Current.Settings;
             var culture = settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
-            ShowScore(scan.Assessment, culture);
+            ShowScore(scan.Assessment.Score, culture);
+            LiveWarning.Visibility = Visibility.Collapsed;
 
             var startup = scan.Assessment.Findings.Where(f => f.CheckId is null).ToList();
             AutorunSummary.Text = string.Format(culture, (string)FindResource(startup.Count == 0 ? "Autoruns_Clean" : "Autoruns_Summary"), scan.Assessment.AutorunCount, startup.Count, scan.Assessment.ProcessCount);
@@ -92,8 +171,7 @@ public partial class MainWindow : FluentWindow
             NotScannedCard.Visibility = Visibility.Collapsed;
             ScanMessage.Visibility = Visibility.Collapsed;
             ScanButton.SetResourceReference(ContentProperty, "Scan_Again");
-            await RefreshServiceStatusAsync();
-            await RefreshAlertsAsync();
+            await LiveTickAsync();
         }
         finally
         {
@@ -292,17 +370,18 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private async Task RefreshAlertsAsync()
+    private async Task<IReadOnlyList<AlertDto>?> RefreshAlertsAsync()
     {
         var alerts = await _service.TryGetAlertsAsync(CancellationToken.None);
         if (alerts is null)
         {
-            return; // service down; the status line already says so
+            return null; // service down; the status line already says so
         }
         var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
         AlertsHeader.Visibility = Visibility.Visible;
         AlertsNone.Visibility = alerts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, culture)).ToList();
+        return alerts;
     }
 
     /// <summary>Windows "Animation effects" (Settings → Accessibility → Visual effects); off means no motion.</summary>
@@ -318,9 +397,10 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private void ShowScore(Core.Rules.Assessment a, CultureInfo culture)
+    private void ShowScore(int score, CultureInfo culture)
     {
-        var band = Core.SecurityScore.BandOf(a.Score);
+        _shownScore = score;
+        var band = Core.SecurityScore.BandOf(score);
         var brushKey = $"Band{band}Brush";
         // Resource references, not brushes: they follow the light/dark swap in App.
         BandText.Text = (string)FindResource($"Band_{band}");
@@ -333,9 +413,9 @@ public partial class MainWindow : FluentWindow
         Gauge.SetResourceReference(ScoreGauge.StartDegreesProperty, "MotionGaugeStartDeg");
         Gauge.SetResourceReference(ScoreGauge.FullSweepDegreesProperty, "MotionGaugeSweepDeg");
         Gauge.NumberCulture = culture;
-        Gauge.Score = a.Score;
+        Gauge.Score = score;
         Gauge.Visibility = Visibility.Visible;
-        Gauge.Announce(string.Format(culture, (string)FindResource("Score_Spoken"), a.Score, BandText.Text));
+        Gauge.Announce(string.Format(culture, (string)FindResource("Score_Spoken"), score, BandText.Text));
         Gauge.BeginAnimation(ScoreGauge.ProgressProperty, null);
         if (!MotionAllowed)
         {

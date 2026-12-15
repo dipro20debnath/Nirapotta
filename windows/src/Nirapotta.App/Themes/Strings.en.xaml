@@ -124,6 +124,13 @@
     <sys:String x:Key="Alert_finding">{0}</sys:String>
     <sys:String x:Key="Tray_Tooltip">Nirapotta: watching this computer</sys:String>
     <sys:String x:Key="Tray_TooltipAlerts">Nirapotta: {0} serious alerts in the last 24 hours</sys:String>
+    <sys:String x:Key="Tray_TooltipScore">Nirapotta: watching · score {0}/100</sys:String>
+    <!-- Real-time watch: the live score and new alerts on the home page. -->
+    <sys:String x:Key="Live_Note">Live score · updated {0}</sys:String>
+    <sys:String x:Key="Live_Dropped">Warning: the score fell to {0}. A dangerous program has just started. Read the alert below, then scan again.</sys:String>
+    <sys:String x:Key="Live_NewAlert">Warning: a new serious alert has just arrived. See below.</sys:String>
+    <sys:String x:Key="Live_Watching">Real-time watch on: every program is checked as it starts.</sys:String>
+    <sys:String x:Key="Live_NotWatching">Real-time watch not on yet. It starts about 2 minutes after the service.</sys:String>
     <sys:String x:Key="Tray_Open">Open Nirapotta</sys:String>
     <sys:String x:Key="Tray_Exit">Exit (no more warnings until you open it again)</sys:String>
     <sys:String x:Key="Tray_Hint_Title">Nirapotta keeps watching</sys:String>

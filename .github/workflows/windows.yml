@@ -98,6 +98,9 @@ jobs:
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1" -ExpectAlerts -ExpectFindings -ExportTo "$env:RUNNER_TEMP\nirapotta-log.json"
       - name: The service's chain checks out with the Python reference checker
         run: python ../tools/event_chain.py verify "$env:RUNNER_TEMP\nirapotta-log.json"
+      # Real-time watch: a program is judged as it starts (Win32_ProcessStartTrace), not at the next scan.
+      - name: The real-time watch reports an unsigned program from Downloads within seconds
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-LiveWatch.ps1
       # Review fix: an intruder clears the Security log (record numbers restart at 1). The
       # service must report the clearing and keep reading the events that come after it.
       - name: Clearing the Security log is noticed, and later events are still read
