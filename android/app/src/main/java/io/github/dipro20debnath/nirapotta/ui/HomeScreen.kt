@@ -52,6 +52,7 @@ import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 import io.github.dipro20debnath.nirapotta.core.designsystem.color
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 import io.github.dipro20debnath.nirapotta.core.rules.Finding
+import io.github.dipro20debnath.nirapotta.core.rules.ScoreChange
 import io.github.dipro20debnath.nirapotta.core.rules.Severity
 
 /** How many findings the home screen shows; the rest are one tap away in the app list. */
@@ -76,6 +77,8 @@ fun HomeScreen(
     onCheckLink: () -> Unit = {},
     simpleMode: Boolean = false,
     onSimpleModeChange: (Boolean) -> Unit = {},
+    change: ScoreChange? = null,
+    onDismissChange: () -> Unit = {},
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -102,6 +105,7 @@ fun HomeScreen(
                     InventoryState.Idle -> Shield(description = null, modifier = Modifier.size(140.dp), breathe = true)
                 }
             }
+            if (change != null && scan is InventoryState.Done) LiveChangeCard(change, onOpenApp, onDismissChange)
             when (scan) {
                 is InventoryState.Done -> Result(scan, onOpenList, onOpenApp)
                 InventoryState.Scanning -> {
@@ -198,8 +202,48 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
             }
         }
     }
+    Text(stringResource(R.string.home_live_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     OutlinedButton(onClick = onOpenList, modifier = Modifier.fillMaxWidth()) {
         Text(pluralStringResource(R.plurals.score_open_list, done.apps.size, done.apps.size))
+    }
+}
+
+/** Decision 041: why the score moved by itself (an app installed, updated or removed while the app was open or away). */
+@Composable
+private fun LiveChangeCard(change: ScoreChange, onOpenApp: (String) -> Unit, onDismiss: () -> Unit) {
+    val band = ScoreBand.of(change.to)
+    val (sign, spoken, color) = when {
+        change.fell || change.newRisks.isNotEmpty() -> Triple(bandIcon(band), stringResource(bandLabel(band)), band.color())
+        else -> Triple("✓", stringResource(R.string.mark_no_concern), ScoreBand.Excellent.color())
+    }
+    fun names(labels: List<String>) = labels.take(3).joinToString(", ") + if (labels.size > 3) " …" else ""
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+            // One polite announcement with all of it, like the score above.
+            Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                Row {
+                    Mark("$sign ", spoken, color = color, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        when {
+                            change.to < change.from -> stringResource(R.string.live_fell, change.from, change.to)
+                            change.to > change.from -> stringResource(R.string.live_rose, change.from, change.to)
+                            else -> stringResource(R.string.live_same, change.to)
+                        },
+                        style = MaterialTheme.typography.titleMedium,
+                        color = color,
+                    )
+                }
+                if (change.installed.isNotEmpty()) Text(stringResource(R.string.live_installed, names(change.installed)), style = MaterialTheme.typography.bodyMedium)
+                if (change.removed.isNotEmpty()) Text(stringResource(R.string.live_removed, names(change.removed)), style = MaterialTheme.typography.bodyMedium)
+                if (change.newRisks.isNotEmpty()) {
+                    Text(pluralStringResource(R.plurals.live_new_risks, change.newRisks.size, change.newRisks.size), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            Row {
+                change.worstNewApp?.let { pkg -> TextButton(onClick = { onDismiss(); onOpenApp(pkg) }) { Text(stringResource(R.string.score_details)) } }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.live_dismiss)) }
+            }
+        }
     }
 }
 

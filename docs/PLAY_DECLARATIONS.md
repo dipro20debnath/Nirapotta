@@ -32,6 +32,12 @@ Core feature: **Antivirus / security: scanning installed apps for malware and fr
 
 > Nirapotta is a security app for users in Bangladesh. Its core feature is scanning every installed app to detect (1) fake mobile-money and banking apps that imitate bKash, Nagad, Rocket and banks, by comparing app names, package names, installer source and signing certificates with the genuine apps; (2) known stalkerware, by matching package names and certificate fingerprints against the public Echap indicator list; and (3) apps holding dangerous capabilities (Accessibility, device admin, notification access, SMS, overlay) that scammers use to steal PINs and one-time passwords. A fake app can have any package name, so the scan must see all installed apps; a fixed <queries> list cannot find them. The scan runs only after the user's explicit consent, all processing happens on the device, and the app list is never transmitted (the app has no INTERNET permission).
 
+## REQUEST_DELETE_PACKAGES (সিদ্ধান্ত ০৪১)
+
+"আনইনস্টল করুন" বোতাম শুধু Android-এর নিজের আনইনস্টল প্রশ্ন খোলে; Android 9+-এ এই সাধারণ পারমিশন ছাড়া সেটা আসে না। এর জন্য Play-তে আলাদা ঘোষণা ফর্ম আছে বলে খুঁজে পাইনি (REQUEST_INSTALL_PACKAGES-এর আছে)। জমা দেওয়ার সময় Play Console কিছু চাইলে:
+
+> Nirapotta shows an "Uninstall" button on apps it flags as fake banking apps, stalkerware or apps abusing dangerous capabilities. The button only opens Android's own uninstall confirmation (Intent.ACTION_DELETE); the app never removes anything by itself, and the user confirms every time.
+
 ## অন্য ফর্ম
 
 | ফর্ম | উত্তর | কেন |

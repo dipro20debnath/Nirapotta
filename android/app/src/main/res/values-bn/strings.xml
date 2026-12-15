@@ -216,4 +216,26 @@
     <!-- Day 22: simple mode switch on the home screen. -->
     <string name="simple_mode">সহজ মোড</string>
     <string name="simple_mode_body">বড় লেখা, শুধু সবচেয়ে জরুরি জিনিস।</string>
+    <!-- Decision 041: uninstall through Android's own confirmation, and the live score. -->
+    <string name="uninstall_button">%1$s আনইনস্টল করুন</string>
+    <string name="uninstall_hint">Android নিজে নিশ্চিত করতে বলবে। নিরাপত্তা নিজে থেকে কোনো অ্যাপ মুছতে পারে না।</string>
+    <string name="uninstall_preinstalled">এই অ্যাপ ফোনের সাথেই এসেছে, তাই আনইনস্টল করা যায় না। ব্যবহার না করলে নিচের সেটিং থেকে বন্ধ (Disable) করতে পারেন।</string>
+    <string name="uninstall_device_admin">এই অ্যাপ ডিভাইস অ্যাডমিন। Android আগে সেটা বন্ধ করতে বলতে পারে: Settings → Security → Device admin apps।</string>
+    <string name="uninstall_stalker_title">মোছার আগে</string>
+    <string name="uninstall_stalker_body">অন্য কেউ এই অ্যাপ আপনার ফোনে বসিয়ে থাকলে, এটা খবর পাঠানো বন্ধ করলে সে টের পেতে পারে। আপনার বিপদ হতে পারে মনে হলে আগে নিরাপদ কোনো ডিভাইস থেকে বিশ্বস্ত কারো বা হেল্পলাইনের সাথে কথা বলুন, আর প্রমাণ লাগতে পারলে স্ক্রিনশট রাখুন। এখন মুছবেন?</string>
+    <string name="uninstall_stalker_go">এখন আনইনস্টল করুন</string>
+    <string name="uninstall_cancel">এখন না</string>
+    <string name="uninstall_done">%1$s আনইনস্টল হয়েছে। স্কোর নতুন করে হিসাব হয়েছে।</string>
+    <string name="uninstall_not_done">%1$s এখনো ইনস্টল আছে।</string>
+    <string name="home_live_note">কোনো অ্যাপ ইনস্টল, আপডেট বা আনইনস্টল হলে স্কোর নিজে থেকেই বদলায়।</string>
+    <string name="live_fell">স্কোর কমেছে: %1$d → %2$d</string>
+    <string name="live_rose">স্কোর বেড়েছে: %1$d → %2$d</string>
+    <string name="live_same">অ্যাপ বদলেছে; স্কোর এখনো %1$d</string>
+    <string name="live_installed">নতুন ইনস্টল: %1$s</string>
+    <string name="live_removed">সরানো হয়েছে: %1$s</string>
+    <plurals name="live_new_risks">
+        <item quantity="one">%1$dটি নতুন বিষয় দেখে নিন</item>
+        <item quantity="other">%1$dটি নতুন বিষয় দেখে নিন</item>
+    </plurals>
+    <string name="live_dismiss">ঠিক আছে</string>
 </resources>

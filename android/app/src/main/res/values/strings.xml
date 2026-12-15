@@ -216,4 +216,26 @@
     <!-- Day 22: simple mode switch on the home screen. -->
     <string name="simple_mode">Simple mode</string>
     <string name="simple_mode_body">Larger text, only the most important things.</string>
+    <!-- Decision 041: uninstall through Android's own confirmation, and the live score. -->
+    <string name="uninstall_button">Uninstall %1$s</string>
+    <string name="uninstall_hint">Android asks you to confirm. Nirapotta cannot remove an app by itself.</string>
+    <string name="uninstall_preinstalled">This app came with the phone, so it cannot be uninstalled. If you do not use it, you can turn it off (Disable) in its settings below.</string>
+    <string name="uninstall_device_admin">This app is a device admin. Android may ask you to turn that off first: Settings → Security → Device admin apps.</string>
+    <string name="uninstall_stalker_title">Before you remove it</string>
+    <string name="uninstall_stalker_body">If someone else put this app on your phone, they may notice when it stops reporting. If you could be in danger, first talk to someone you trust or a helpline from a safe device, and take screenshots if you may need evidence. Remove it now?</string>
+    <string name="uninstall_stalker_go">Uninstall now</string>
+    <string name="uninstall_cancel">Not now</string>
+    <string name="uninstall_done">%1$s was uninstalled. The score has been updated.</string>
+    <string name="uninstall_not_done">%1$s is still installed.</string>
+    <string name="home_live_note">The score updates by itself when an app is installed, updated or removed.</string>
+    <string name="live_fell">Score fell: %1$d → %2$d</string>
+    <string name="live_rose">Score rose: %1$d → %2$d</string>
+    <string name="live_same">Apps changed; score still %1$d</string>
+    <string name="live_installed">Newly installed: %1$s</string>
+    <string name="live_removed">Removed: %1$s</string>
+    <plurals name="live_new_risks">
+        <item quantity="one">%1$d new thing to check</item>
+        <item quantity="other">%1$d new things to check</item>
+    </plurals>
+    <string name="live_dismiss">OK</string>
 </resources>

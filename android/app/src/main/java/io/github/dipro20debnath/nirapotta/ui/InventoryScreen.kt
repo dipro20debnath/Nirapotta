@@ -6,6 +6,11 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,10 +98,33 @@ private fun concern(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null):
     }
 }
 
+/**
+ * @param removal what the last "Uninstall" ended with, shown until dismissed.
+ * @param onUninstallReturned called when Android's uninstall confirmation closes; true when the app is gone.
+ */
 @Composable
-fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Unit, initialSelection: String? = null) {
+fun InventoryScreen(
+    state: InventoryState,
+    onScan: () -> Unit,
+    onBack: () -> Unit,
+    initialSelection: String? = null,
+    removal: Removal? = null,
+    onUninstallReturned: (packageName: String, label: String) -> Boolean = { _, _ -> false },
+    onDismissRemoval: () -> Unit = {},
+) {
     var selected by rememberSaveable { mutableStateOf(initialSelection) }
     LaunchedEffect(Unit) { if (state == InventoryState.Idle) onScan() }
+
+    // Android shows its own "Do you want to uninstall this app?"; Nirapotta cannot remove an app by itself.
+    var uninstalling by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    val uninstall = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        uninstalling?.let { (pkg, label) -> if (onUninstallReturned(pkg, label)) selected = null }
+        uninstalling = null
+    }
+    val startUninstall: (InstalledApp) -> Unit = { app ->
+        uninstalling = listOf(app.packageName, app.label)
+        uninstall.launch(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", app.packageName, null)))
+    }
 
     val done = state as? InventoryState.Done
     val selectedApp = done?.apps?.firstOrNull { it.packageName == selected }
@@ -108,12 +136,70 @@ fun InventoryScreen(state: InventoryState, onScan: () -> Unit, onBack: () -> Uni
                 Mark("‹ ", spoken = null)
                 Text(stringResource(if (selectedApp != null) R.string.inv_title else R.string.inv_back_home))
             }
+            if (removal != null) RemovalNote(removal, onDismissRemoval)
             when {
                 done == null -> Scanning()
-                selectedApp != null -> AppDetail(selectedApp, done.iocMatches[selectedApp.packageName], done.mfsMatches[selectedApp.packageName])
+                selectedApp != null -> AppDetail(selectedApp, done.iocMatches[selectedApp.packageName], done.mfsMatches[selectedApp.packageName], onUninstall = startUninstall)
                 else -> AppList(done, onSelect = { selected = it.packageName }, onRescan = onScan)
             }
         }
+    }
+}
+
+@Composable
+private fun RemovalNote(removal: Removal, onDismiss: () -> Unit) {
+    val (mark, spoken, color) = if (removal.removed) {
+        Triple("✓", stringResource(R.string.mark_no_concern), ScoreBand.Excellent.color())
+    } else {
+        Triple("!", stringResource(R.string.band_needs_attention), ScoreBand.NeedsAttention.color())
+    }
+    OutlinedCard(Modifier.fillMaxWidth().padding(bottom = Spacing.s)) {
+        Column(Modifier.padding(Spacing.l)) {
+            // Said once by TalkBack when it appears, like the score on the home screen.
+            Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
+                Mark("$mark ", spoken, color = color, style = MaterialTheme.typography.bodyLarge)
+                Text(
+                    stringResource(if (removal.removed) R.string.uninstall_done else R.string.uninstall_not_done, removal.label),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.live_dismiss)) }
+        }
+    }
+}
+
+/**
+ * "Uninstall" (decision 041): opens Android's own confirmation; nothing is removed without it.
+ * Apps that came with the phone cannot be uninstalled, only turned off in their settings. For
+ * stalkerware Nirapotta first says what removing it can mean for the user's safety.
+ */
+@Composable
+private fun UninstallSection(app: InstalledApp, flagged: Boolean, stalkerware: Boolean, onUninstall: () -> Unit) {
+    var warn by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        if (app.cameWithPhone) {
+            Text(stringResource(R.string.uninstall_preinstalled), style = MaterialTheme.typography.bodyMedium)
+        } else {
+            val go = { if (stalkerware) warn = true else onUninstall() }
+            if (flagged) {
+                Button(onClick = go, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.uninstall_button, app.label)) }
+            } else {
+                OutlinedButton(onClick = go, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.uninstall_button, app.label)) }
+            }
+            if (Capability.DeviceAdmin in app.grantedCapabilities) {
+                Text(stringResource(R.string.uninstall_device_admin), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(stringResource(R.string.uninstall_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+    if (warn) {
+        AlertDialog(
+            onDismissRequest = { warn = false },
+            title = { Text(stringResource(R.string.uninstall_stalker_title)) },
+            text = { Text(stringResource(R.string.uninstall_stalker_body)) },
+            confirmButton = { TextButton(onClick = { warn = false; onUninstall() }) { Text(stringResource(R.string.uninstall_stalker_go)) } },
+            dismissButton = { TextButton(onClick = { warn = false }) { Text(stringResource(R.string.uninstall_cancel)) } },
+        )
     }
 }
 
@@ -248,7 +334,7 @@ private fun AppRow(app: InstalledApp, match: IocMatch?, mfs: MfsMatch?, onClick:
 }
 
 @Composable
-private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null) {
+private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null, onUninstall: (InstalledApp) -> Unit = {}) {
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
@@ -260,6 +346,7 @@ private fun AppDetail(app: InstalledApp, match: IocMatch?, mfs: MfsMatch? = null
 
         if (mfs != null) FakeMfsCard(mfs)
         if (match != null) StalkerwareCard(match)
+        UninstallSection(app, flagged = mfs != null || match != null || app.capabilityConcern, stalkerware = match?.isStalkerware == true) { onUninstall(app) }
 
         Fact(stringResource(R.string.inv_source), sourceLine(app))
         Fact(stringResource(R.string.inv_version), "${app.versionName ?: "?"} (${app.versionCode})")

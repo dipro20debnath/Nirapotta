@@ -43,6 +43,16 @@ class AppInventory(context: Context) {
         return infos.filter { it.packageName != ownPackage }.map { PackageStamp(it.packageName, it.firstInstallTime, it.lastUpdateTime) }
     }
 
+    /** Whether the package is still on the phone (after Android's uninstall confirmation closes). */
+    fun isInstalled(packageName: String): Boolean = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(packageName, 0)
+        }
+    }.isSuccess
+
     /** Full details for a few packages (the ones that changed). Missing packages are skipped. */
     fun scan(packageNames: Set<String>): List<InstalledApp> {
         val systemGrants = audit.systemGrants()

@@ -13,6 +13,8 @@ import io.github.dipro20debnath.nirapotta.R
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithText
+import io.github.dipro20debnath.nirapotta.core.rules.ScoreChange
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
@@ -107,6 +109,23 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
     fun appDetail() {
         val done = scanned()
         check("app-detail") { InventoryScreen(done, onScan = {}, onBack = {}, initialSelection = SIDELOADED) }
+        // Decision 041: a risky sideloaded app offers Android's own uninstall.
+        compose.onNodeWithText(compose.activity.getString(R.string.uninstall_button, "Screen Helper")).assertExists()
+    }
+
+    /** Decision 041: the note that says why the score moved by itself, and what to open. */
+    @Test
+    fun homeLiveChange() {
+        val done = scanned()
+        val change = ScoreChange(100, done.assessment.score, installed = listOf("Screen Helper"), removed = emptyList(), newRisks = done.assessment.findings.take(1))
+        check("home-live-change") { HomeScreen(scan = done, change = change) }
+    }
+
+    /** Decision 041: the note after Android's uninstall confirmation closes. */
+    @Test
+    fun appUninstall() {
+        val done = scanned()
+        check("app-uninstalled") { InventoryScreen(done, onScan = {}, onBack = {}, removal = Removal("Screen Helper", removed = true)) }
     }
 
     private fun scanned(): InventoryState.Done = SamplePhone.scan(compose.activity)

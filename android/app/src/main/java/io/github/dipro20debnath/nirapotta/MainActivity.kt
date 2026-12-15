@@ -15,6 +15,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
@@ -49,6 +50,15 @@ import kotlinx.coroutines.launch
 // AppCompatActivity (not ComponentActivity) so per-app language works on Android 10-12.
 class MainActivity : AppCompatActivity() {
     private val settingsRepository by lazy { SettingsRepository(this) }
+
+    // The same instance that viewModel() gives the screens; here so that coming back to the app can refresh it.
+    private val inventoryModel: InventoryViewModel by viewModels()
+
+    override fun onResume() {
+        super.onResume()
+        // Live score: apps installed or removed while Nirapotta was in the background.
+        inventoryModel.refreshIfAppsChanged()
+    }
 
     /** Package to show when opened from a risk notification. */
     private var notificationFocus by mutableStateOf<String?>(null)
@@ -85,6 +95,8 @@ class MainActivity : AppCompatActivity() {
             val inventory: InventoryViewModel = viewModel()
             val inventoryState by inventory.state.collectAsState()
             val logStatus by inventory.log.collectAsState()
+            val scoreChange by inventory.change.collectAsState()
+            val removal by inventory.removal.collectAsState()
             LaunchedEffect(Unit) { inventory.refreshLog() }
             val exportLog = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
                 if (uri != null) {
@@ -105,6 +117,7 @@ class MainActivity : AppCompatActivity() {
 
             // The background new-app check runs only with consent.
             LaunchedEffect(current?.mayScan) {
+                current?.mayScan?.let { inventory.mayScan = it }
                 when (current?.mayScan) {
                     true -> NewAppWorker.schedule(applicationContext)
                     false -> NewAppWorker.cancel(applicationContext)
@@ -152,8 +165,11 @@ class MainActivity : AppCompatActivity() {
                     showInventory && current.mayScan -> InventoryScreen(
                         state = inventoryState,
                         onScan = inventory::scan,
-                        onBack = { showInventory = false; focusApp = null },
+                        onBack = { showInventory = false; focusApp = null; inventory.dismissRemoval() },
                         initialSelection = focusApp,
+                        removal = removal,
+                        onUninstallReturned = inventory::uninstallReturned,
+                        onDismissRemoval = inventory::dismissRemoval,
                     )
 
                     else -> HomeScreen(
@@ -170,6 +186,8 @@ class MainActivity : AppCompatActivity() {
                         onCheckLink = { linkText = null; showLinkCheck = true },
                         simpleMode = current.simpleMode,
                         onSimpleModeChange = { enabled -> scope.launch { settingsRepository.setSimpleMode(enabled) } },
+                        change = scoreChange,
+                        onDismissChange = inventory::dismissChange,
                     )
                 }
             }

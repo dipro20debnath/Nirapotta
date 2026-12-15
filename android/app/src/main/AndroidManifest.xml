@@ -15,6 +15,11 @@
          in context on the home screen (Android 13+), never at first launch. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Decision 041: the "Uninstall" button opens Android's own uninstall confirmation
+         (Intent.ACTION_DELETE). Apps targeting Android 9+ need this to show it at all; it is a
+         normal permission and removes nothing by itself: the user confirms every time. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
