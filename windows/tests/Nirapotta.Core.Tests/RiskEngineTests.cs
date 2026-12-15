@@ -160,4 +160,44 @@ public class RiskEngineTests
             new Ipc.PipeResponse(true, Checks: checks, Assessment: a), Ipc.IpcJson.Wire.PipeResponse);
         Assert.True(bytes.Length < Ipc.PipeProtocol.MaxMessageBytes / 2, $"{bytes.Length} bytes");
     }
+
+    [Fact]
+    public void AFindingCarriesItsProgramFileForQuarantine()
+    {
+        var f = _engine.Assess([], [Proc(@"C:\Users\rina\Downloads\invoice.exe", SignatureStatus.NotSigned)]).Findings.Single();
+        Assert.Equal(@"C:\Users\rina\Downloads\invoice.exe", f.Path);
+        Assert.Equal("ab".PadRight(64, 'c'), f.Sha256);
+
+        var (alerts, _) = Notifications.FindingAlerts.Diff(new Assessment(0, [f], 0, 1), []);
+        var facts = Assert.Single(alerts).Facts;
+        Assert.Equal(f.Path, facts["path"]);
+        Assert.Equal(f.Sha256, facts["sha256"]);
+    }
+
+    [Fact]
+    public void AMissingOrUnhashedFileOrAnOverlongPathGetsNoQuarantine()
+    {
+        var missing = new AutorunEntry(AutorunLocation.RunKey, "gone", @"C:\Users\rina\Downloads\gone.exe", @"C:\Users\rina\Downloads\gone.exe", "", false, false);
+        var unhashed = Proc(@"C:\Users\rina\Downloads\big.exe", SignatureStatus.NotSigned) with { Sha256 = null };
+        var overlong = Proc(@"C:\Users\rina\Downloads\" + new string('x', RiskEngine.MaxPathChars) + ".exe", SignatureStatus.NotSigned);
+        Assert.All(_engine.Assess([], [missing, unhashed, overlong]).Findings, f => Assert.Null(f.Path));
+    }
+
+    [Fact]
+    public void TheLongestPathThatKeepsQuarantineStillFitsThePipe()
+    {
+        var prefix = @"C:\Users\rina\Downloads\";
+        var entries = Enumerable.Range(0, 200).Select(i =>
+        {
+            var name = $"{i}.exe";
+            return Proc(prefix + new string('x', RiskEngine.MaxPathChars - prefix.Length - name.Length) + name, SignatureStatus.NotSigned, knownBad: true);
+        }).ToList();
+        var a = _engine.Assess([], entries);
+        Assert.All(a.Findings, f => Assert.Equal(RiskEngine.MaxPathChars, f.Path!.Length));
+        var checks = Enumerable.Range(0, 8).Select(i => new Checks.CheckResult($"check-{i}", Checks.CheckStatus.Warning,
+            new Dictionary<string, string> { ["a"] = new string('y', 200), ["b"] = new string('z', 200) })).ToList();
+        var bytes = System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(
+            new Ipc.PipeResponse(true, Checks: checks, Assessment: a), Ipc.IpcJson.Wire.PipeResponse);
+        Assert.True(bytes.Length < Ipc.PipeProtocol.MaxMessageBytes / 2, $"{bytes.Length} bytes");
+    }
 }

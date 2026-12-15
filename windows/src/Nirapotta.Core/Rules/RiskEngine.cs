@@ -47,7 +47,9 @@ public sealed record RuleSet(int SchemaVersion, string Platform, Scoring Scoring
 
 /// <param name="Subject">What the finding is about: a startup entry's name, or null for a check.</param>
 /// <param name="Detail">The command line for startup entries.</param>
-public sealed record Finding(string RuleId, string Severity, string? CheckId, string? Subject, string? Detail, LocalizedText? Title, LocalizedText? Why, LocalizedText? Fix);
+/// <param name="Path">The program file, when it is on disk: what "stop and quarantine" acts on.</param>
+/// <param name="Sha256">That file's SHA-256 when it was judged; quarantine refuses a file that has changed since.</param>
+public sealed record Finding(string RuleId, string Severity, string? CheckId, string? Subject, string? Detail, LocalizedText? Title, LocalizedText? Why, LocalizedText? Fix, string? Path = null, string? Sha256 = null);
 
 /// <param name="FeedChecked">Whether programs were compared with the threat list of known malware.</param>
 /// <param name="StaleFeedMade">When that list is past its expiry date (it could not be updated): the day it was made.</param>
@@ -71,6 +73,12 @@ public sealed class RiskEngine(RuleSet rules)
     /// <summary>Service command lines can be very long; the finding shows only the start.</summary>
     public const int MaxDetailChars = 300;
 
+    /// <summary>
+    /// A finding carries its program's path for "stop and quarantine" only up to this length, so
+    /// 25 findings still fit the pipe; a longer path (Windows allows 32,767) gets no button.
+    /// </summary>
+    public const int MaxPathChars = 1024;
+
     private readonly Dictionary<string, Regex> _regex = [];
 
     public Assessment Assess(IReadOnlyList<CheckResult> checks, IReadOnlyList<AutorunEntry> autoruns)
@@ -93,7 +101,8 @@ public sealed class RiskEngine(RuleSet rules)
             {
                 var command = e.Command.Length > MaxDetailChars ? e.Command[..MaxDetailChars] + "…" : e.Command;
                 var detail = e.Sha256 is { Length: > 0 } sha ? $"{command} · SHA-256 {sha}" : command;
-                findings.Add(new Finding(rule.Id, rule.Severity, null, $"{e.Location}: {e.Name}", detail, rule.Title, rule.Why, rule.Fix));
+                var onDisk = e.ImageExists && e.Sha256 is { Length: > 0 } && e.ImagePath is { Length: <= MaxPathChars };
+                findings.Add(new Finding(rule.Id, rule.Severity, null, $"{e.Location}: {e.Name}", detail, rule.Title, rule.Why, rule.Fix, onDisk ? e.ImagePath : null, onDisk ? e.Sha256 : null));
             }
         }
         var ordered = findings.OrderByDescending(f => Rank(f.Severity)).ThenBy(f => f.RuleId, StringComparer.Ordinal).ToList();

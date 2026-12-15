@@ -6,7 +6,21 @@ using Rules = Nirapotta.Core.Rules;
 namespace Nirapotta.App;
 
 /// <summary>One row on the home screen. Every status has an icon and a word as well as a colour.</summary>
-public sealed record CheckView(string Icon, string Title, string StatusText, string Message, Brush Accent);
+/// <param name="QuarantinePath">A program finding's file, when "stop and quarantine" may act on it.</param>
+/// <param name="Quarantined">That exact file is in quarantine now.</param>
+public sealed record CheckView(string Icon, string Title, string StatusText, string Message, Brush Accent, string? QuarantinePath = null, string? QuarantineSha = null, string? Rule = null, bool Quarantined = false)
+{
+    public Visibility QuarantineButton => QuarantinePath is not null && !Quarantined ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility QuarantinedNote => Quarantined ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>Marks the card when its file is in quarantine (the store is the user's own folder).</summary>
+    public CheckView WithQuarantineState(Nirapotta.Core.Quarantine.QuarantineStore store) =>
+        QuarantinePath is { } path && QuarantineSha is { } sha ? this with { Quarantined = store.FindFile(path, sha) is not null } : this;
+
+    internal static (string? Path, string? Sha) Target(string? path, string? sha) =>
+        Nirapotta.Core.Quarantine.QuarantineStore.MayQuarantine(path, sha) ? (path, sha) : (null, null);
+}
 
 /// <summary>
 /// Turns a check result into localised text: what happened, and what to do.
@@ -74,7 +88,8 @@ internal static class CheckPresenter
             _ => ("!", "TextMutedBrush"),
         };
         var lines = new[] { f.Subject ?? "", L(f.Why), L(f.Fix), f.Detail is { Length: > 0 } d ? string.Format(System.Globalization.CultureInfo.InvariantCulture, S("Finding_Command"), d) : "" };
-        return new CheckView(icon, L(f.Title), S($"Severity_{f.Severity}"), string.Join("\n", lines.Where(l => l.Length > 0)), resource(brushKey) as Brush ?? Brushes.Gray);
+        var (path, sha) = CheckView.Target(f.Path, f.Sha256);
+        return new CheckView(icon, L(f.Title), S($"Severity_{f.Severity}"), string.Join("\n", lines.Where(l => l.Length > 0)), resource(brushKey) as Brush ?? Brushes.Gray, path, sha, f.RuleId);
     }
 
     /// <summary>A Security-log alert: what happened, to which account, when, and what to do.</summary>
@@ -91,7 +106,8 @@ internal static class CheckPresenter
             var rule = RuleTexts.Value.Rules.FirstOrDefault(r => r.Id == F("rule"));
             string L(Nirapotta.Core.Rules.LocalizedText? t) => t is null ? "" : culture.TwoLetterISOLanguageName == "en" ? t.En : t.Bn;
             var body = string.Join("\n", new[] { F("subject"), L(rule?.Why), L(rule?.Fix) }.Where(l => l.Length > 0));
-            return new CheckView("✕", rule is null ? S("Alert_finding_Title") : L(rule.Title), when, body, brush);
+            var (path, sha) = CheckView.Target(a.Facts.GetValueOrDefault("path"), a.Facts.GetValueOrDefault("sha256"));
+            return new CheckView("✕", rule is null ? S("Alert_finding_Title") : L(rule.Title), when, body, brush, path, sha, F("rule"));
         }
         object[] args = a.Kind switch
         {

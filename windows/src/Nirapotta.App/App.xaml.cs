@@ -26,9 +26,40 @@ public partial class App : Application
     /// <summary>"--canary on" / "--canary off": the ransomware early warning without the window (CI, scripts).</summary>
     public const string CanaryArgument = "--canary";
 
+    /// <summary>
+    /// "--quarantine &lt;path&gt; &lt;sha256&gt;" and "--restore &lt;id&gt;": stop and quarantine without the window
+    /// (CI, scripts), with the same rights and checks as the button. Exit code 0 when done,
+    /// 10 + <see cref="Core.Quarantine.QuarantineOutcome"/> otherwise, 2 for a wrong command line.
+    /// </summary>
+    public const string QuarantineArgument = "--quarantine";
+
+    public const string RestoreArgument = "--restore";
+
+    private static int RunQuarantineCommand(string[] args)
+    {
+        var store = new Core.Quarantine.QuarantineStore(Core.Quarantine.QuarantineStore.DefaultFolder);
+        var outcome = args switch
+        {
+            [QuarantineArgument, var path, var sha] => Remediation.StopAndQuarantine(store, path, sha, null).Outcome,
+            [RestoreArgument, var id] => store.Restore(id),
+            _ => (Core.Quarantine.QuarantineOutcome?)null,
+        };
+        return outcome switch
+        {
+            null => 2,
+            Core.Quarantine.QuarantineOutcome.Done => 0,
+            { } o => 10 + (int)o,
+        };
+    }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        if (e.Args.Length > 0 && (string.Equals(e.Args[0], QuarantineArgument, StringComparison.OrdinalIgnoreCase) || string.Equals(e.Args[0], RestoreArgument, StringComparison.OrdinalIgnoreCase)))
+        {
+            Shutdown(RunQuarantineCommand([e.Args[0].ToLowerInvariant(), .. e.Args[1..]]));
+            return;
+        }
         var canary = Array.FindIndex(e.Args, a => string.Equals(a, CanaryArgument, StringComparison.OrdinalIgnoreCase));
         if (canary >= 0)
         {

@@ -143,6 +143,9 @@ public static class FindingAlerts
                     ["rule"] = f.RuleId,
                     ["subject"] = f.Subject ?? "",
                     ["detail"] = f.Detail ?? "",
+                    // What "stop and quarantine" in the app acts on (empty when the file is not on disk).
+                    ["path"] = f.Path ?? "",
+                    ["sha256"] = f.Sha256 ?? "",
                 }));
             }
         }

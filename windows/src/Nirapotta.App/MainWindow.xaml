@@ -27,6 +27,11 @@
                         <Run Text="{Binding StatusText, Mode=OneWay}" Foreground="{Binding Accent}" />
                     </TextBlock>
                     <TextBlock Margin="0,4,0,0" Text="{Binding Message}" TextWrapping="Wrap" LineHeight="22" />
+                    <!-- Stop and quarantine: only on program findings whose file is known (decision 039). -->
+                    <ui:Button Margin="0,8,0,0" HorizontalAlignment="Left" Content="{DynamicResource Quarantine_Button}"
+                               Visibility="{Binding QuarantineButton}" Click="OnQuarantine" />
+                    <TextBlock Margin="0,8,0,0" Text="{DynamicResource Quarantine_Done_Note}" TextWrapping="Wrap" FontWeight="SemiBold"
+                               Visibility="{Binding QuarantinedNote}" />
                 </StackPanel>
             </Grid>
         </ui:Card>
@@ -131,6 +136,31 @@
                 <TextBlock x:Name="AlertsNone" Text="{DynamicResource Alerts_None}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
                 <ItemsControl x:Name="Alerts" ItemTemplate="{StaticResource CardTemplate}" Focusable="False"
                               AutomationProperties.Name="{DynamicResource Alerts_Header}" />
+
+                <!-- Stop and quarantine: what is in this user's quarantine, with restore and delete. -->
+                <TextBlock x:Name="QuarantineHeader" Text="{DynamicResource Quarantine_Header}" Margin="0,16,0,8" FontWeight="SemiBold"
+                           Visibility="Collapsed" AutomationProperties.HeadingLevel="Level2" />
+                <TextBlock x:Name="QuarantineMessage" Margin="0,0,0,8" TextWrapping="Wrap" LineHeight="22" FontWeight="SemiBold"
+                           Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+                <ItemsControl x:Name="QuarantineList" Focusable="False" AutomationProperties.Name="{DynamicResource Quarantine_Header}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <ui:Card Margin="0,0,0,8" Padding="16">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Margin="0,4,0,0" Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12" LineHeight="20"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                    <WrapPanel Margin="0,8,0,0">
+                                        <ui:Button Margin="0,0,8,4" Content="{DynamicResource Quarantine_Restore}" Click="OnRestore"
+                                                   AutomationProperties.Name="{Binding RestoreName}" />
+                                        <ui:Button Margin="0,0,0,4" Content="{DynamicResource Quarantine_Delete}" Click="OnDeleteQuarantined"
+                                                   AutomationProperties.Name="{Binding DeleteName}" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </ui:Card>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
 
                 <!-- Day 17: paste a link from an SMS or chat; the service judges it without opening it. -->
                 <TextBlock Text="{DynamicResource Link_Header}" Margin="0,16,0,8" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />

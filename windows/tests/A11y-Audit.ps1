@@ -17,7 +17,7 @@
     ASCII only: Windows PowerShell 5.1 reads scripts without a BOM as ANSI.
 
 .EXAMPLE
-    ./tests/A11y-Audit.ps1 -Exe "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe" -Window main -PolicyVersion 2026-11-21
+    ./tests/A11y-Audit.ps1 -Exe "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe" -Window main -PolicyVersion 2026-12-15
 #>
 param(
     [Parameter(Mandatory = $true)] [string] $Exe,

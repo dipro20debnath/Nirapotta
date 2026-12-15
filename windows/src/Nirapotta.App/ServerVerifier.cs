@@ -18,48 +18,13 @@ namespace Nirapotta.App;
 internal static partial class ServerVerifier
 {
     private const string ServiceFileName = "Nirapotta.Service.exe";
-    private const uint QueryLimitedInformation = 0x1000;
 
-    public static bool IsGenuineService(NamedPipeClientStream pipe)
-    {
-        if (!GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pid))
-        {
-            return false;
-        }
-        var process = OpenProcess(QueryLimitedInformation, false, pid);
-        if (process == IntPtr.Zero)
-        {
-            return false; // already exited, or not ours to look at
-        }
-        try
-        {
-            var buffer = new char[1024];
-            var size = (uint)buffer.Length;
-            if (!QueryFullProcessImageName(process, 0, buffer, ref size))
-            {
-                return false;
-            }
-            var path = new string(buffer, 0, (int)size);
-            return string.Equals(Path.GetFileName(path), ServiceFileName, StringComparison.OrdinalIgnoreCase);
-        }
-        finally
-        {
-            CloseHandle(process);
-        }
-    }
+    public static bool IsGenuineService(NamedPipeClientStream pipe) =>
+        GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var pid)
+        && NativeProcess.ImagePath(pid) is { } path
+        && string.Equals(Path.GetFileName(path), ServiceFileName, StringComparison.OrdinalIgnoreCase);
 
     [LibraryImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static partial bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
-
-    [LibraryImport("kernel32.dll", SetLastError = true)]
-    private static partial IntPtr OpenProcess(uint access, [MarshalAs(UnmanagedType.Bool)] bool inherit, uint processId);
-
-    [LibraryImport("kernel32.dll", EntryPoint = "QueryFullProcessImageNameW", SetLastError = true, StringMarshalling = StringMarshalling.Utf16)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool QueryFullProcessImageName(IntPtr process, uint flags, [Out] char[] name, ref uint size);
-
-    [LibraryImport("kernel32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static partial bool CloseHandle(IntPtr handle);
 }

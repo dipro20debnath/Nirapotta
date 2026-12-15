@@ -101,6 +101,9 @@ jobs:
       # Real-time watch: a program is judged as it starts (Win32_ProcessStartTrace), not at the next scan.
       - name: The real-time watch reports an unsigned program from Downloads within seconds
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-LiveWatch.ps1
+      # Stop and quarantine (decision 039): the app's own code, with the runner user's rights.
+      - name: Stop and quarantine, restore, and the refusals
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-Quarantine.ps1
       # Review fix: an intruder clears the Security log (record numbers restart at 1). The
       # service must report the clearing and keep reading the events that come after it.
       - name: Clearing the Security log is noticed, and later events are still read

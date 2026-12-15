@@ -37,7 +37,136 @@ public partial class MainWindow : FluentWindow
             ShowCanary(CanarySetup.Placed > 0 ? await CanarySetup.ResyncAsync(_service, CancellationToken.None) : 0);
             await LiveTickAsync();
             _liveTimer.Start();
+            RefreshQuarantine();
         };
+    }
+
+    private readonly Core.Quarantine.QuarantineStore _quarantine = new(Core.Quarantine.QuarantineStore.DefaultFolder);
+
+    private string S(string key) => FindResource(key) as string ?? key;
+
+    /// <summary>One file in quarantine, as the list shows it.</summary>
+    public sealed record QuarantineView(string Id, string Name, string Detail, string RestoreName, string DeleteName, Core.Quarantine.QuarantineItem Item);
+
+    private void RefreshQuarantine()
+    {
+        var culture = Culture;
+        var items = _quarantine.List();
+        QuarantineList.ItemsSource = items.Select(i =>
+        {
+            var name = System.IO.Path.GetFileName(i.OriginalPath);
+            var detail = string.Format(culture, S("Quarantine_Item"), i.OriginalPath, i.At.ToLocalTime().ToString("d MMM yyyy, HH:mm", culture), i.Rule ?? "");
+            return new QuarantineView(i.Id, name, detail, string.Format(culture, S("A11y_Restore"), name), string.Format(culture, S("A11y_Delete"), name), i);
+        }).ToList();
+        QuarantineHeader.Visibility = items.Count > 0 || QuarantineMessage.Visibility == Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        // Cards whose file is now in (or back out of) quarantine.
+        foreach (var list in new[] { Alerts, Findings })
+        {
+            if (list.ItemsSource is IEnumerable<CheckView> views)
+            {
+                list.ItemsSource = views.Select(v => v.WithQuarantineState(_quarantine)).ToList();
+            }
+        }
+    }
+
+    private void ShowQuarantineMessage(string text)
+    {
+        QuarantineMessage.Text = text;
+        QuarantineMessage.Visibility = Visibility.Visible;
+        QuarantineHeader.Visibility = Visibility.Visible;
+        LiveRegions.Announce(QuarantineMessage);
+        QuarantineMessage.BringIntoView();
+    }
+
+    /// <summary>Asks first, every time; "Cancel" is the way out and nothing changes.</summary>
+    private async Task<bool> ConfirmAsync(string title, string body, string yes)
+    {
+        var box = new Wpf.Ui.Controls.MessageBox
+        {
+            Owner = this,
+            Title = title,
+            Content = new System.Windows.Controls.TextBlock { Text = body, TextWrapping = TextWrapping.Wrap, MaxWidth = 440, LineHeight = 22 },
+            PrimaryButtonText = yes,
+            CloseButtonText = S("Dialog_Cancel"),
+        };
+        return await box.ShowDialogAsync(true, CancellationToken.None) == Wpf.Ui.Controls.MessageBoxResult.Primary;
+    }
+
+    private async void OnQuarantine(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not CheckView { QuarantinePath: { } path, QuarantineSha: { } sha } view)
+        {
+            return;
+        }
+        var culture = Culture;
+        var name = System.IO.Path.GetFileName(path);
+        if (!await ConfirmAsync(S("Quarantine_Confirm_Title"), string.Format(culture, S("Quarantine_Confirm"), name, path), S("Quarantine_Button")))
+        {
+            return;
+        }
+        if (sender is UIElement button)
+        {
+            button.IsEnabled = false;
+        }
+        var result = await Task.Run(() => Remediation.StopAndQuarantine(_quarantine, path, sha, view.Rule));
+        var stopped = result.Stop.Stopped > 0 ? string.Format(culture, S("Quarantine_Stopped"), result.Stop.Stopped) : "";
+        var refused = result.Stop.Refused > 0 ? string.Format(culture, S("Quarantine_RunningAsAdmin"), result.Stop.Refused) : "";
+        var text = result.Outcome switch
+        {
+            Core.Quarantine.QuarantineOutcome.Done => string.Format(culture, S("Quarantine_Done"), name, stopped),
+            Core.Quarantine.QuarantineOutcome.Changed => string.Format(culture, S("Quarantine_Changed"), name),
+            Core.Quarantine.QuarantineOutcome.Missing => string.Format(culture, S("Quarantine_Missing"), name),
+            Core.Quarantine.QuarantineOutcome.Denied => string.Format(culture, S("Quarantine_Denied"), name) + refused,
+            Core.Quarantine.QuarantineOutcome.InUse => string.Format(culture, S("Quarantine_InUse"), name) + refused,
+            _ => string.Format(culture, S("Quarantine_NotAllowed"), name),
+        };
+        ShowQuarantineMessage(text);
+        RefreshQuarantine();
+        if (sender is UIElement again)
+        {
+            again.IsEnabled = true;
+        }
+    }
+
+    private async void OnRestore(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not QuarantineView q)
+        {
+            return;
+        }
+        var culture = Culture;
+        if (!await ConfirmAsync(S("Restore_Confirm_Title"), string.Format(culture, S("Restore_Confirm"), q.Name, q.Item.OriginalPath, q.Item.Rule ?? ""), S("Quarantine_Restore")))
+        {
+            return;
+        }
+        var outcome = await Task.Run(() => _quarantine.Restore(q.Id));
+        ShowQuarantineMessage(outcome switch
+        {
+            Core.Quarantine.QuarantineOutcome.Done => string.Format(culture, S("Restore_Done"), q.Name, q.Item.OriginalPath),
+            Core.Quarantine.QuarantineOutcome.Occupied => string.Format(culture, S("Restore_Occupied"), q.Name),
+            Core.Quarantine.QuarantineOutcome.Damaged => string.Format(culture, S("Restore_Damaged"), q.Name),
+            Core.Quarantine.QuarantineOutcome.Denied => string.Format(culture, S("Restore_Denied"), q.Name),
+            _ => string.Format(culture, S("Restore_Failed"), q.Name),
+        });
+        RefreshQuarantine();
+    }
+
+    private async void OnDeleteQuarantined(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not QuarantineView q)
+        {
+            return;
+        }
+        var culture = Culture;
+        if (!await ConfirmAsync(S("Delete_Confirm_Title"), string.Format(culture, S("Delete_Confirm"), q.Name), S("Quarantine_Delete")))
+        {
+            return;
+        }
+        if (await Task.Run(() => _quarantine.Delete(q.Id)))
+        {
+            ShowQuarantineMessage(string.Format(culture, S("Delete_Done"), q.Name));
+        }
+        RefreshQuarantine();
     }
 
     private static CultureInfo Culture =>
@@ -169,7 +298,7 @@ public partial class MainWindow : FluentWindow
             };
             FeedNote.Text = feedNote ?? "";
             FeedNote.Visibility = feedNote is null ? Visibility.Collapsed : Visibility.Visible;
-            Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language)).ToList();
+            Findings.ItemsSource = startup.Select(f => CheckPresenter.PresentFinding(f, FindResource, settings.Language).WithQuarantineState(_quarantine)).ToList();
 
             // Most worrying checks first; simple mode shows only those that need attention.
             _lastChecks = scan.Checks;
@@ -394,7 +523,7 @@ public partial class MainWindow : FluentWindow
         if (shown != _alertsShown)
         {
             _alertsShown = shown;
-            Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, Culture)).ToList();
+            Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, Culture).WithQuarantineState(_quarantine)).ToList();
         }
         return alerts;
     }
