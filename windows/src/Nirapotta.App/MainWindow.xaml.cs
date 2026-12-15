@@ -54,10 +54,19 @@ public partial class MainWindow : FluentWindow
         }
         var culture = Culture;
         var format = (string)FindResource("Home_ServiceUp");
-        ServiceStatusText.Text = string.Format(culture, format, status.ServiceVersion, status.EventCount.ToString("N0", culture));
-        WatchText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, status.Watching ? "Live_Watching" : "Live_NotWatching");
+        // Every 5 seconds: change the page only when something changed (CI measures the cost).
+        SetText(ServiceStatusText, string.Format(culture, format, status.ServiceVersion, status.EventCount.ToString("N0", culture)));
+        SetText(WatchText, (string)FindResource(status.Watching ? "Live_Watching" : "Live_NotWatching"));
         WatchText.Visibility = Visibility.Visible;
         return status;
+    }
+
+    private static void SetText(System.Windows.Controls.TextBlock block, string text)
+    {
+        if (!string.Equals(block.Text, text, StringComparison.Ordinal))
+        {
+            block.Text = text;
+        }
     }
 
     // Real-time watch on the home page: every few seconds one small status message; the alert
@@ -67,6 +76,7 @@ public partial class MainWindow : FluentWindow
     private long? _alertsUpTo;
     private DateTimeOffset? _alertsFetched;
     private int? _shownScore;
+    private string? _alertsShown;
 
     private async Task LiveTickAsync()
     {
@@ -110,7 +120,7 @@ public partial class MainWindow : FluentWindow
             }
             if (status.LiveScoreAt is { } at && _shownScore is not null)
             {
-                LiveNote.Text = string.Format(culture, (string)FindResource("Live_Note"), at.ToLocalTime().ToString("t", culture));
+                SetText(LiveNote, string.Format(culture, (string)FindResource("Live_Note"), at.ToLocalTime().ToString("t", culture)));
                 LiveNote.Visibility = Visibility.Visible;
             }
         }
@@ -377,10 +387,15 @@ public partial class MainWindow : FluentWindow
         {
             return null; // service down; the status line already says so
         }
-        var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
         AlertsHeader.Visibility = Visibility.Visible;
         AlertsNone.Visibility = alerts.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, culture)).ToList();
+        // The cards are rebuilt only when the list changed: drawing them is the costly part.
+        var shown = string.Join(',', alerts.Select(a => a.Id)) + "|" + App.Current.Settings.Language;
+        if (shown != _alertsShown)
+        {
+            _alertsShown = shown;
+            Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, Culture)).ToList();
+        }
         return alerts;
     }
 
