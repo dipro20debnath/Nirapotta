@@ -6,7 +6,7 @@ Play Console → **Policy and programs → App content**-এর ফর্মগ�
 
 ## Privacy policy
 
-URL: `https://github.com/dipro20debnath/Nirapotta/blob/HEAD/docs/PRIVACY_POLICY.md` (দুই অ্যাপের ভেতরেও এই লিংক আছে)। **জমার আগে পলিসিতে যোগাযোগের ইমেইল বসাতে হবে** (তোমার কাজ u06); Play ঠিকানা ছাড়া পলিসি মানবে না বলে ধরে নাও।
+URL: `https://github.com/dipro20debnath/Nirapotta/blob/HEAD/docs/PRIVACY_POLICY.md` (দুই অ্যাপের ভেতরেও এই লিংক আছে)। পলিসিতে যোগাযোগের ইমেইল আছে (diprodebnath200@gmail.com); Play Console-এর "Contact details"-এও একই ঠিকানা দিও।
 
 ## Data safety
 

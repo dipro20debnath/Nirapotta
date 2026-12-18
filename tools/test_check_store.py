@@ -22,6 +22,14 @@ class ListingTest(unittest.TestCase):
     def test_committed_versions_agree(self):
         self.assertEqual(cs.version_problems(), [])
 
+    def test_committed_policy_has_a_contact(self):
+        self.assertEqual(cs.contact_problems(), [])
+
+    def test_missing_or_mismatched_contact_is_reported(self):
+        self.assertTrue(cs.contact_problems("যোগাযোগ: **[প্রকাশের আগে যোগাযোগের ইমেইল বসাতে হবে]**\nContact: x"))
+        self.assertTrue(cs.contact_problems("যোগাযোগ: a@b.com\nContact: c@d.com."))
+        self.assertEqual(cs.contact_problems("যোগাযোগ: a@b.com (লিখুন)\nContact: a@b.com."), [])
+
     def test_limits_count_bengali_characters(self):
         with tempfile.TemporaryDirectory() as t:
             self.make(Path(t), **{"short_description.txt": "ক" * 81})

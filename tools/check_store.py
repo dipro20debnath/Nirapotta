@@ -129,8 +129,25 @@ def version_problems() -> list[str]:
     return []
 
 
+CONTACT = re.compile(r"^যোগাযোগ: (\S+@\S+\.\w+)", re.M)
+
+
+def contact_problems(text: str | None = None) -> list[str]:
+    """Play refuses a privacy policy without a way to reach the developer: the Bengali page and
+    the English summary must both carry the same address, and no placeholder may remain."""
+    text = text if text is not None else (ROOT / "docs/PRIVACY_POLICY.md").read_text(encoding="utf-8")
+    m = CONTACT.search(text)
+    if not m:
+        return ["privacy policy has no contact email (line starting 'যোগাযোগ:')"]
+    if f"Contact: {m.group(1)}" not in text:
+        return [f"privacy policy English summary does not give the same contact ({m.group(1)})"]
+    if re.search(r"\[(প্রকাশের আগে|to be added)", text):
+        return ["privacy policy still has a placeholder to fill in before publishing"]
+    return []
+
+
 def main() -> int:
-    problems = listing_problems() + image_problems() + version_problems()
+    problems = listing_problems() + image_problems() + version_problems() + contact_problems()
     for p in problems:
         print(p, file=sys.stderr)
     if not problems:
