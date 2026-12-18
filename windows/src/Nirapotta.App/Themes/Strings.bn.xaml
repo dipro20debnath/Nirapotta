@@ -162,6 +162,17 @@
     <sys:String x:Key="Delete_Confirm">{0} মুছে ফেলা হবে। এরপর আর ফেরত আনা যাবে না।</sys:String>
     <sys:String x:Key="Delete_Done">{0} চিরতরে মুছে ফেলা হয়েছে।</sys:String>
     <sys:String x:Key="Quarantine_AdminTag"> · Administrator অনুমতিতে সরানো</sys:String>
+    <sys:String x:Key="Stop_Button">এই কমান্ড থামান</sys:String>
+    <sys:String x:Key="Stop_Confirm_Title">এই কমান্ড থামাবেন?</sys:String>
+    <sys:String x:Key="Stop_Confirm">{0} (প্রসেস {2})&#x0a;{1}&#x0a;&#x0a;শুধু এই একটা প্রসেস বন্ধ হবে, অন্য কিছু নয়: আপনার নিজের খোলা PowerShell জানালা বা PowerShell প্রোগ্রাম নিজে অক্ষত থাকবে। কমান্ডটা এর মধ্যে যা করে ফেলেছে (যেমন কিছু নামানো), থামালে তা ফেরত যায় না; তাই এরপর Defender-এর Full scan চালান।</sys:String>
+    <sys:String x:Key="Stop_Done">{0} থামানো হয়েছে। এখন Defender-এর Full scan চালান, কমান্ডটা কিছু রেখে গেছে কিনা দেখতে।</sys:String>
+    <sys:String x:Key="Stop_Gone">{0} আগেই শেষ হয়ে গেছে, থামানোর কিছু নেই। সে কিছু রেখে গেছে কিনা দেখতে Defender-এর Full scan চালান।</sys:String>
+    <sys:String x:Key="Stop_Admin_Title">Administrator অনুমতি নিয়ে থামাবেন?</sys:String>
+    <sys:String x:Key="Stop_Admin_Offer">{0} Administrator বা Windows-এর নিজের হিসেবে চলছে, তাই আপনার সাধারণ অনুমতিতে থামানো গেল না।&#x0a;&#x0a;Administrator অনুমতি দিলে নিরাপত্তা আগে মিলিয়ে দেখবে যে নিরাপত্তা-র সার্ভিস ঠিক এই প্রসেসটাকেই (একই নম্বর, একই চালুর মুহূর্ত, একই প্রোগ্রাম) ঝুঁকিপূর্ণ বলেছে; না মিললে কিছুই করবে না। মিললে শুধু এটাকেই থামাবে।&#x0a;&#x0a;এরপর Windows অনুমতি চাইবে (প্রোগ্রাম: Nirapotta.Service)। আপনি এই বোতাম না চাপলেও কখনো এমন প্রশ্ন এলে No চাপুন।</sys:String>
+    <sys:String x:Key="Stop_Admin_Button">Administrator অনুমতি নিয়ে থামান</sys:String>
+    <sys:String x:Key="Stop_Refused">Administrator অনুমতিতেও Windows {0} থামাতে দেয়নি (সুরক্ষিত প্রসেস)। কম্পিউটার রিস্টার্ট করে Defender-এর Offline scan চালান।</sys:String>
+    <sys:String x:Key="Stop_NotFlagged">কিছুই করা হয়নি: নিরাপত্তা-র সার্ভিস এই প্রসেসটাকে ঝুঁকিপূর্ণ বলেনি (হয়তো এটা শেষ হয়ে গেছে আর নম্বরটা এখন অন্য প্রোগ্রামের)।</sys:String>
+    <sys:String x:Key="Stop_NoService">কিছুই করা হয়নি: নিরাপত্তা-র সার্ভিস সাড়া দেয়নি, তাই প্রসেসটা সত্যিই ঝুঁকিপূর্ণ বলা হয়েছিল কিনা মিলিয়ে দেখা যায়নি।</sys:String>
     <sys:String x:Key="Admin_Offer_Title">Administrator অনুমতি নিয়ে সরাবেন?</sys:String>
     <sys:String x:Key="Admin_Offer">{0}&#x0a;{1}&#x0a;&#x0a;আপনার সাধারণ অনুমতিতে Windows এটা সরাতে দেয়নি। Administrator অনুমতি দিলে নিরাপত্তা:&#x0a;• আগে মিলিয়ে দেখবে যে নিরাপত্তা-র সার্ভিস ঠিক এই ফাইলটাকেই (একই ঠিকানা, একই SHA-256) ঝুঁকিপূর্ণ বলেছে; না মিললে কিছুই করবে না।&#x0a;• প্রোগ্রামটা চালু থাকলে বন্ধ করবে, Administrator হিসেবে চললেও।&#x0a;• ফাইলটা একটা সুরক্ষিত কোয়ারেন্টাইনে সরাবে, যেটা শুধু Administrator খুলতে পারে। পরে &quot;ফেরত আনুন&quot; দিয়ে ফেরানো যাবে (তখনও অনুমতি লাগবে)।&#x0a;&#x0a;এরপর Windows অনুমতি চাইবে (প্রোগ্রাম: Nirapotta.Service)। আপনি এই বোতাম না চাপলেও কখনো এমন প্রশ্ন এলে No চাপুন।</sys:String>
     <sys:String x:Key="Admin_Offer_Button">Administrator অনুমতি নিয়ে সরান</sys:String>

@@ -15,6 +15,12 @@ internal static class AdminHelper
     public const string Restore = "--admin-restore";
     public const string Delete = "--admin-delete";
 
+    /// <summary>"--admin-stop pid started": one process the service flagged by its command line (decision 042).</summary>
+    public const string Stop = "--admin-stop";
+
+    /// <summary>"--admin-stop": the process had already exited.</summary>
+    public const int StopGone = 11;
+
     /// <summary>The helper program is not installed next to the app.</summary>
     public const int Missing = -2;
 

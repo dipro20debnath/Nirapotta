@@ -31,6 +31,8 @@ public enum SignatureStatus
 /// <param name="ImagePath">The executable the command starts, with environment variables expanded.</param>
 /// <param name="ImageExists">Whether that executable is on disk.</param>
 /// <param name="KnownBad">The file's SHA-256 is in the signed threat feed (MalwareBazaar).</param>
+/// <param name="ProcessId">For a command watched as it runs (decision 042): the process, so it can be stopped.</param>
+/// <param name="ProcessStarted">That process's start time (FILETIME, UTC): a reused process id is never mistaken for it.</param>
 public sealed record AutorunEntry(
     AutorunLocation Location,
     string Name,
@@ -42,7 +44,9 @@ public sealed record AutorunEntry(
     SignatureStatus Signature = SignatureStatus.Unknown,
     string? Signer = null,
     string? Sha256 = null,
-    bool KnownBad = false);
+    bool KnownBad = false,
+    int? ProcessId = null,
+    long? ProcessStarted = null);
 
 /// <summary>Splits a command line into the program and its arguments, as Windows would run it.</summary>
 public static class CommandLine

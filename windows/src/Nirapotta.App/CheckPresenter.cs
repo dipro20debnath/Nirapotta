@@ -8,9 +8,13 @@ namespace Nirapotta.App;
 /// <summary>One row on the home screen. Every status has an icon and a word as well as a colour.</summary>
 /// <param name="QuarantinePath">A program finding's file, when "stop and quarantine" may act on it.</param>
 /// <param name="Quarantined">That exact file is in quarantine now.</param>
-public sealed record CheckView(string Icon, string Title, string StatusText, string Message, Brush Accent, string? QuarantinePath = null, string? QuarantineSha = null, string? Rule = null, bool Quarantined = false)
+/// <param name="Process">A flagged running command (decision 042): what "stop this command" ends.</param>
+/// <param name="Command">That command, shown before it is stopped.</param>
+public sealed record CheckView(string Icon, string Title, string StatusText, string Message, Brush Accent, string? QuarantinePath = null, string? QuarantineSha = null, string? Rule = null, bool Quarantined = false, Rules.ProcessRef? Process = null, string? Command = null)
 {
     public Visibility QuarantineButton => QuarantinePath is not null && !Quarantined ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility StopButton => Process is not null ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility QuarantinedNote => Quarantined ? Visibility.Visible : Visibility.Collapsed;
 
@@ -90,7 +94,7 @@ internal static class CheckPresenter
         };
         var lines = new[] { f.Subject ?? "", L(f.Why), L(f.Fix), f.Detail is { Length: > 0 } d ? string.Format(System.Globalization.CultureInfo.InvariantCulture, S("Finding_Command"), d) : "" };
         var (path, sha) = CheckView.Target(f.Path, f.Sha256);
-        return new CheckView(icon, L(f.Title), S($"Severity_{f.Severity}"), string.Join("\n", lines.Where(l => l.Length > 0)), resource(brushKey) as Brush ?? Brushes.Gray, path, sha, f.RuleId);
+        return new CheckView(icon, L(f.Title), S($"Severity_{f.Severity}"), string.Join("\n", lines.Where(l => l.Length > 0)), resource(brushKey) as Brush ?? Brushes.Gray, path, sha, f.RuleId, Process: f.Process, Command: f.Detail);
     }
 
     /// <summary>A Security-log alert: what happened, to which account, when, and what to do.</summary>
@@ -106,9 +110,12 @@ internal static class CheckPresenter
             // A program finding found between scans: the rule supplies what / why / what to do.
             var rule = RuleTexts.Value.Rules.FirstOrDefault(r => r.Id == F("rule"));
             string L(Nirapotta.Core.Rules.LocalizedText? t) => t is null ? "" : culture.TwoLetterISOLanguageName == "en" ? t.En : t.Bn;
-            var body = string.Join("\n", new[] { F("subject"), L(rule?.Why), L(rule?.Fix) }.Where(l => l.Length > 0));
+            // A command (decision 042): the command itself is the evidence, so it is shown too.
+            var process = Nirapotta.Core.Watch.CommandAuthority.Ref(a);
+            var command = process is not null && a.Facts.GetValueOrDefault("detail") is { Length: > 0 } d ? d : null;
+            var body = string.Join("\n", new[] { F("subject"), L(rule?.Why), L(rule?.Fix), command is null ? "" : SafeFormat(culture, S("Finding_Command"), [command]) }.Where(l => l.Length > 0));
             var (path, sha) = CheckView.Target(a.Facts.GetValueOrDefault("path"), a.Facts.GetValueOrDefault("sha256"));
-            return new CheckView("✕", rule is null ? S("Alert_finding_Title") : L(rule.Title), when, body, brush, path, sha, F("rule"));
+            return new CheckView("✕", rule is null ? S("Alert_finding_Title") : L(rule.Title), when, body, brush, path, sha, F("rule"), Process: process, Command: command);
         }
         object[] args = a.Kind switch
         {

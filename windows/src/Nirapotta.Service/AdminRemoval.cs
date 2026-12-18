@@ -17,6 +17,7 @@ namespace Nirapotta.Service;
 ///   Nirapotta.Service.exe --admin-quarantine &lt;path&gt; &lt;sha256&gt;
 ///   Nirapotta.Service.exe --admin-restore &lt;id&gt;
 ///   Nirapotta.Service.exe --admin-delete &lt;id&gt;
+///   Nirapotta.Service.exe --admin-stop &lt;pid&gt; &lt;start time&gt;   (decision 042)
 /// </code>
 /// The rules that keep it from being turned against the computer:
 /// <list type="bullet">
@@ -27,6 +28,8 @@ namespace Nirapotta.Service;
 /// and the delete goes through it too. A folder swapped for a link meanwhile changes nothing.</item>
 /// <item>Restore creates a new file (never overwrites, never creates folders), checks where it
 /// really is before writing a byte, and does not start it.</item>
+/// <item>"--admin-stop" ends one process the service flagged by its command line, matched by id,
+/// start time and program together, so a reused process id is never ended.</item>
 /// <item>The quarantine is %ProgramData%\Nirapotta\Quarantine, which only SYSTEM and
 /// Administrators can read; the app lists it through the service, without the keys.</item>
 /// </list>
@@ -41,6 +44,12 @@ internal static partial class AdminRemoval
     public const int NoService = 23;
     public const int NotElevated = 64;
 
+    /// <summary>"--admin-stop": the process has already exited.</summary>
+    public const int Gone = 11;
+
+    /// <summary>"--admin-stop": even with Administrator permission Windows refused (a protected process).</summary>
+    public const int Refused = 13;
+
     public static string Folder(string dataDir) => Path.Combine(dataDir, "Quarantine");
 
     public static async Task<int> RunAsync(string[] args, TextWriter output)
@@ -52,6 +61,10 @@ internal static partial class AdminRemoval
                 output.WriteLine("Run as administrator (the app asks Windows for permission).");
                 return NotElevated;
             }
+        }
+        if (args is ["--admin-stop", var pidText, var startedText])
+        {
+            return await StopAsync(pidText, startedText, output).ConfigureAwait(false);
         }
         var store = new QuarantineStore(Folder(DataDirectory.EnsureCreated()));
         QuarantineOutcome outcome;
@@ -83,11 +96,61 @@ internal static partial class AdminRemoval
                 outcome = store.Delete(id) ? QuarantineOutcome.Done : QuarantineOutcome.Missing;
                 break;
             default:
-                output.WriteLine("Usage: --admin-quarantine <path> <sha256> | --admin-restore <id> | --admin-delete <id>");
+                output.WriteLine("Usage: --admin-quarantine <path> <sha256> | --admin-restore <id> | --admin-delete <id> | --admin-stop <pid> <start time>");
                 return BadArguments;
         }
         output.WriteLine(outcome);
         return outcome == QuarantineOutcome.Done ? 0 : 10 + (int)outcome;
+    }
+
+    private static async Task<int> StopAsync(string pidText, string startedText, TextWriter output)
+    {
+        if (!int.TryParse(pidText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var pid)
+            || !long.TryParse(startedText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var started))
+        {
+            output.WriteLine("Usage: --admin-stop <pid> <start time>");
+            return BadArguments;
+        }
+        var client = new ServiceClient(IsGenuineService);
+        var alerts = await client.TryGetAlertsAsync(CancellationToken.None).ConfigureAwait(false);
+        if (alerts is null)
+        {
+            output.WriteLine("The Nirapotta service did not answer; nothing was changed.");
+            return NoService;
+        }
+        var flagged = Nirapotta.Core.Watch.CommandAuthority.FlaggedProcess(pid, started, alerts, null);
+        if (flagged is null)
+        {
+            // Flagged at a scan without an alert (a medium finding): scan now.
+            var scan = await client.TryScanAsync(CancellationToken.None).ConfigureAwait(false);
+            if (scan is null)
+            {
+                output.WriteLine("The Nirapotta service did not answer; nothing was changed.");
+                return NoService;
+            }
+            flagged = Nirapotta.Core.Watch.CommandAuthority.FlaggedProcess(pid, started, [], scan.Assessment.Findings);
+        }
+        if (flagged is null)
+        {
+            output.WriteLine("The Nirapotta service has not flagged this process; nothing was changed.");
+            return NotFlagged;
+        }
+        try
+        {
+            Process.EnterDebugMode();
+        }
+        catch (InvalidOperationException)
+        {
+            // without it, some processes cannot be ended; the result says so
+        }
+        var result = NativeProcess.StopOne(flagged.Pid, flagged.Started, flagged.Image);
+        output.WriteLine(result);
+        return result switch
+        {
+            NativeProcess.StopOneResult.Stopped => 0,
+            NativeProcess.StopOneResult.Gone => Gone,
+            _ => Refused,
+        };
     }
 
     private static QuarantineOutcome Quarantine(QuarantineStore store, string path, string sha, string rule, TextWriter output)

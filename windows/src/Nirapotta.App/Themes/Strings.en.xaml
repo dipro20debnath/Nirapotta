@@ -162,6 +162,17 @@
     <sys:String x:Key="Delete_Confirm">{0} will be deleted. It cannot be restored after this.</sys:String>
     <sys:String x:Key="Delete_Done">{0} has been deleted for good.</sys:String>
     <sys:String x:Key="Quarantine_AdminTag"> · moved with Administrator permission</sys:String>
+    <sys:String x:Key="Stop_Button">Stop this command</sys:String>
+    <sys:String x:Key="Stop_Confirm_Title">Stop this command?</sys:String>
+    <sys:String x:Key="Stop_Confirm">{0} (process {2})&#x0a;{1}&#x0a;&#x0a;Only this one process is ended, nothing else: your own PowerShell windows and PowerShell itself stay untouched. What the command has already done (a download, say) is not undone by stopping it, so run a Defender full scan afterwards.</sys:String>
+    <sys:String x:Key="Stop_Done">{0} was stopped. Now run a Defender full scan to see whether the command left anything behind.</sys:String>
+    <sys:String x:Key="Stop_Gone">{0} had already finished; there is nothing to stop. Run a Defender full scan to see whether it left anything behind.</sys:String>
+    <sys:String x:Key="Stop_Admin_Title">Stop it with Administrator permission?</sys:String>
+    <sys:String x:Key="Stop_Admin_Offer">{0} runs as Administrator or as Windows itself, so your own account could not stop it.&#x0a;&#x0a;With Administrator permission, Nirapotta first checks that the Nirapotta service flagged exactly this process (same number, same start time, same program); if not, it does nothing. If so, it stops this one only.&#x0a;&#x0a;Windows will now ask for permission (program: Nirapotta.Service). If such a question ever appears when you did not press this button, answer No.</sys:String>
+    <sys:String x:Key="Stop_Admin_Button">Stop with Administrator permission</sys:String>
+    <sys:String x:Key="Stop_Refused">Even with Administrator permission Windows did not let {0} be stopped (a protected process). Restart the computer and run a Defender offline scan.</sys:String>
+    <sys:String x:Key="Stop_NotFlagged">Nothing was done: the Nirapotta service has not flagged this process (it may have finished, and its number now belongs to another program).</sys:String>
+    <sys:String x:Key="Stop_NoService">Nothing was done: the Nirapotta service did not answer, so it could not be checked that this process was flagged.</sys:String>
     <sys:String x:Key="Admin_Offer_Title">Move it with Administrator permission?</sys:String>
     <sys:String x:Key="Admin_Offer">{0}&#x0a;{1}&#x0a;&#x0a;Windows did not let your own account move it. With Administrator permission, Nirapotta will:&#x0a;• first check that the Nirapotta service flagged exactly this file (same path, same SHA-256); if not, it does nothing.&#x0a;• stop the program if it is running, even as Administrator.&#x0a;• move the file into a protected quarantine that only Administrators can open. &quot;Restore&quot; can put it back later (that asks for permission too).&#x0a;&#x0a;Windows will now ask for permission (program: Nirapotta.Service). If such a question ever appears when you did not press this button, answer No.</sys:String>
     <sys:String x:Key="Admin_Offer_Button">Move with Administrator permission</sys:String>

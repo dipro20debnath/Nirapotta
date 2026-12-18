@@ -63,9 +63,12 @@ internal sealed class ServiceBackend(
     /// finding becomes an alert at once (the tray shows it within seconds) and lowers the live score.
     /// </summary>
     /// <returns>The program's findings (empty: nothing wrong found).</returns>
-    public async Task<IReadOnlyList<Finding>> JudgeLaunchAsync(string path, CancellationToken ct)
+    public async Task<IReadOnlyList<Finding>> JudgeLaunchAsync(Nirapotta.Core.Watch.Launch launch, CancellationToken ct)
     {
-        var entry = await Task.Run(() => Inspect([Nirapotta.Core.Watch.LaunchJudge.Entry(path)])[0], ct).ConfigureAwait(false);
+        // A command (decision 042) is judged by what it was told to do; its program is Windows' own.
+        var entry = launch.CommandLine is { } command
+            ? Nirapotta.Core.Watch.CommandWatch.Entry(launch.Path, command, launch.Pid, launch.Started)
+            : await Task.Run(() => Inspect([Nirapotta.Core.Watch.LaunchJudge.Entry(launch.Path)])[0], ct).ConfigureAwait(false);
         var findings = Nirapotta.Core.Watch.LaunchJudge.Judge(engine, entry);
         if (findings.Count == 0)
         {
@@ -153,10 +156,11 @@ internal sealed class ServiceBackend(
     }
 
     /// <summary>Adds signature, signer, SHA-256 and the threat-feed verdict to every program outside the Windows folder.</summary>
+    /// <remarks>Not to running commands (decision 042): their program is not what quarantine may act on.</remarks>
     private List<AutorunEntry> Inspect(List<AutorunEntry> entries) =>
         entries.Select(e =>
         {
-            if (e.ImagePath is not { } image || !Path.IsPathRooted(image) || !e.ImageExists || FileVerifier.Inspect(image) is not { } facts)
+            if (e.ProcessId is not null || e.ImagePath is not { } image || !Path.IsPathRooted(image) || !e.ImageExists || FileVerifier.Inspect(image) is not { } facts)
             {
                 return e;
             }

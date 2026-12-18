@@ -161,6 +161,56 @@ public partial class MainWindow : FluentWindow
         }
     }
 
+    /// <summary>"Stop this command" (decision 042): ends this one flagged process, asking first.</summary>
+    private async void OnStopCommand(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.DataContext is not CheckView { Process: { } process } view)
+        {
+            return;
+        }
+        var culture = Culture;
+        var name = System.IO.Path.GetFileName(process.Image);
+        var pid = process.Pid.ToString(culture);
+        if (!await ConfirmAsync(S("Stop_Confirm_Title"), string.Format(culture, S("Stop_Confirm"), name, view.Command ?? "", pid), S("Stop_Button")))
+        {
+            return;
+        }
+        if (sender is UIElement button)
+        {
+            button.IsEnabled = false;
+        }
+        var result = await Task.Run(() => NativeProcess.StopOne(process.Pid, process.Started, process.Image));
+        if (result == NativeProcess.StopOneResult.Refused
+            && await ConfirmAsync(S("Stop_Admin_Title"), string.Format(culture, S("Stop_Admin_Offer"), name), S("Stop_Admin_Button")))
+        {
+            ShowQuarantineMessage(string.Format(culture, S("Admin_Working"), name));
+            var code = await AdminHelper.RunAsync(AdminHelper.Stop, process.Pid.ToString(System.Globalization.CultureInfo.InvariantCulture), process.Started.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            ShowQuarantineMessage(code switch
+            {
+                0 => string.Format(culture, S("Stop_Done"), name),
+                AdminHelper.StopGone => string.Format(culture, S("Stop_Gone"), name),
+                AdminHelper.Missing => S("Fix_Missing"),
+                AdminHelper.Cancelled => S("Admin_Cancelled"),
+                AdminHelper.NotFlagged => S("Stop_NotFlagged"),
+                AdminHelper.NoService => S("Stop_NoService"),
+                _ => string.Format(culture, S("Stop_Refused"), name),
+            });
+        }
+        else
+        {
+            ShowQuarantineMessage(result switch
+            {
+                NativeProcess.StopOneResult.Stopped => string.Format(culture, S("Stop_Done"), name),
+                NativeProcess.StopOneResult.Gone => string.Format(culture, S("Stop_Gone"), name),
+                _ => string.Format(culture, S("Quarantine_RunningAsAdmin"), 1),
+            });
+        }
+        if (sender is UIElement again)
+        {
+            again.IsEnabled = true;
+        }
+    }
+
     private async void OnRestore(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is not QuarantineView q)

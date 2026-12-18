@@ -49,7 +49,12 @@ public sealed record RuleSet(int SchemaVersion, string Platform, Scoring Scoring
 /// <param name="Detail">The command line for startup entries.</param>
 /// <param name="Path">The program file, when it is on disk: what "stop and quarantine" acts on.</param>
 /// <param name="Sha256">That file's SHA-256 when it was judged; quarantine refuses a file that has changed since.</param>
-public sealed record Finding(string RuleId, string Severity, string? CheckId, string? Subject, string? Detail, LocalizedText? Title, LocalizedText? Why, LocalizedText? Fix, string? Path = null, string? Sha256 = null);
+/// <param name="Process">A running command (decision 042): what "stop this command" acts on. Never the program file:
+/// powershell.exe is Windows' own and is not quarantined.</param>
+public sealed record Finding(string RuleId, string Severity, string? CheckId, string? Subject, string? Detail, LocalizedText? Title, LocalizedText? Why, LocalizedText? Fix, string? Path = null, string? Sha256 = null, ProcessRef? Process = null);
+
+/// <summary>One running process, exactly: its id, its start time (FILETIME, UTC) and its program.</summary>
+public sealed record ProcessRef(int Pid, long Started, string Image);
 
 /// <param name="FeedChecked">Whether programs were compared with the threat list of known malware.</param>
 /// <param name="StaleFeedMade">When that list is past its expiry date (it could not be updated): the day it was made.</param>
@@ -102,7 +107,8 @@ public sealed class RiskEngine(RuleSet rules)
                 var command = e.Command.Length > MaxDetailChars ? e.Command[..MaxDetailChars] + "…" : e.Command;
                 var detail = e.Sha256 is { Length: > 0 } sha ? $"{command} · SHA-256 {sha}" : command;
                 var onDisk = e.ImageExists && e.Sha256 is { Length: > 0 } && e.ImagePath is { Length: <= MaxPathChars };
-                findings.Add(new Finding(rule.Id, rule.Severity, null, $"{e.Location}: {e.Name}", detail, rule.Title, rule.Why, rule.Fix, onDisk ? e.ImagePath : null, onDisk ? e.Sha256 : null));
+                var process = e is { ProcessId: { } pid, ProcessStarted: { } started, ImagePath: { Length: > 0 and <= MaxPathChars } image } ? new ProcessRef(pid, started, image) : null;
+                findings.Add(new Finding(rule.Id, rule.Severity, null, $"{e.Location}: {e.Name}", detail, rule.Title, rule.Why, rule.Fix, onDisk ? e.ImagePath : null, onDisk ? e.Sha256 : null, process));
             }
         }
         var ordered = findings.OrderByDescending(f => Rank(f.Severity)).ThenBy(f => f.RuleId, StringComparer.Ordinal).ToList();

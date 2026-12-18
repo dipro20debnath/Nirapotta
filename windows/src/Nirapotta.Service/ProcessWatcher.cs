@@ -10,14 +10,15 @@ namespace Nirapotta.Service;
 /// Real-time watch of starting programs. Windows reports every new process
 /// (Win32_ProcessStartTrace, an event, not polling); the program file is checked at once
 /// (signature, folder, SHA-256 against the threat list) with the same rules as the scan.
-/// Programs under the Windows folder are left out, as in the scan. Never blocks or stops a
-/// program: it only looks and warns.
+/// Programs under the Windows folder are left out, as in the scan, except PowerShell and
+/// Windows' script tools: for those the command line is read and judged (decision 042). Never
+/// blocks or stops a program by itself: it only looks and warns.
 /// </summary>
 /// <remarks>
 /// A program that exits before it is looked at (well under a second) is missed here; the
 /// 30-minute scan and the startup audit still see whatever it left behind.
 /// </remarks>
-internal sealed partial class ProcessWatcher(Func<string, CancellationToken, Task<IReadOnlyList<Finding>>> judge, ILogger<ProcessWatcher> logger) : IDisposable
+internal sealed partial class ProcessWatcher(Func<Launch, CancellationToken, Task<IReadOnlyList<Finding>>> judge, ILogger<ProcessWatcher> logger) : IDisposable
 {
     /// <summary>The same file is looked at again after this long at most once.</summary>
     public static readonly TimeSpan LookAgain = TimeSpan.FromMinutes(5);
@@ -68,22 +69,41 @@ internal sealed partial class ProcessWatcher(Func<string, CancellationToken, Tas
         await foreach (var pid in _started.Reader.ReadAllAsync(ct).ConfigureAwait(false))
         {
             var path = ImagePath(pid);
-            if (path is null || FileVerifier.IsUnderWindows(path) || !_filter.ShouldLook(path, DateTimeOffset.UtcNow))
+            if (path is null)
             {
                 continue;
             }
-            try
+            var now = DateTimeOffset.UtcNow;
+            // PowerShell and Windows' script tools: what they were told to do is what matters.
+            // Read at once: a hidden command may finish within seconds.
+            if (CommandWatch.Watches(path)
+                && Nirapotta.App.NativeProcess.CommandLineOf(pid) is { Length: > 0 } command
+                && Nirapotta.App.NativeProcess.StartedAt(pid) is { } started
+                && _filter.ShouldLook(CommandWatch.FilterKey(path, command), now))
             {
-                var findings = await judge(path, ct).ConfigureAwait(false);
-                if (findings.Count > 0)
-                {
-                    LogFound(logger, path, findings[0].RuleId);
-                }
+                await JudgeAsync(new Launch(path, command, (int)pid, started), ct).ConfigureAwait(false);
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+            // The program file itself, outside the Windows folder (a "powershell.exe" in Downloads too).
+            if (!FileVerifier.IsUnderWindows(path) && _filter.ShouldLook(path, now))
             {
-                LogFailed(logger, path, ex.Message);
+                await JudgeAsync(new Launch(path, null, (int)pid, 0), ct).ConfigureAwait(false);
             }
+        }
+    }
+
+    private async Task JudgeAsync(Launch launch, CancellationToken ct)
+    {
+        try
+        {
+            var findings = await judge(launch, ct).ConfigureAwait(false);
+            if (findings.Count > 0)
+            {
+                LogFound(logger, findings[0].Subject ?? launch.Path, findings[0].RuleId);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            LogFailed(logger, launch.Path, ex.Message);
         }
     }
 

@@ -138,7 +138,7 @@ public static class FindingAlerts
             known.Add(Key(f));
             if (seen is not null)
             {
-                alerts.Add((f.Severity == "critical" ? Severity.Critical : Severity.High, new Dictionary<string, string>(StringComparer.Ordinal)
+                var facts = new Dictionary<string, string>(StringComparer.Ordinal)
                 {
                     ["rule"] = f.RuleId,
                     ["subject"] = f.Subject ?? "",
@@ -146,7 +146,15 @@ public static class FindingAlerts
                     // What "stop and quarantine" in the app acts on (empty when the file is not on disk).
                     ["path"] = f.Path ?? "",
                     ["sha256"] = f.Sha256 ?? "",
-                }));
+                };
+                if (f.Process is { } p)
+                {
+                    // What "stop this command" acts on (decision 042): this process and no other.
+                    facts["pid"] = p.Pid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    facts["started"] = p.Started.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    facts["image"] = p.Image;
+                }
+                alerts.Add((f.Severity == "critical" ? Severity.Critical : Severity.High, facts));
             }
         }
         if (known.Count > MaxRemembered)

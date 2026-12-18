@@ -30,6 +30,9 @@
                     <!-- Stop and quarantine: only on program findings whose file is known (decision 039). -->
                     <ui:Button Margin="0,8,0,0" HorizontalAlignment="Left" Content="{DynamicResource Quarantine_Button}"
                                Visibility="{Binding QuarantineButton}" Click="OnQuarantine" />
+                    <!-- Stop this command: only on a flagged running command, this one process (decision 042). -->
+                    <ui:Button Margin="0,8,0,0" HorizontalAlignment="Left" Content="{DynamicResource Stop_Button}"
+                               Visibility="{Binding StopButton}" Click="OnStopCommand" />
                     <TextBlock Margin="0,8,0,0" Text="{DynamicResource Quarantine_Done_Note}" TextWrapping="Wrap" FontWeight="SemiBold"
                                Visibility="{Binding QuarantinedNote}" />
                 </StackPanel>

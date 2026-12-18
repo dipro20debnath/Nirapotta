@@ -321,6 +321,132 @@
    }
   },
   {
+   "id": "WIN-012",
+   "severity": "high",
+   "match": {
+    "location": [
+     "Process"
+    ],
+    "exe": [
+     "powershell.exe",
+     "pwsh.exe",
+     "powershell_ise.exe"
+    ],
+    "argsMatch": [
+     "(?i)(^|\\s)[-/–—―]e[a-z]*\\s+['\\\"]?[A-Za-z0-9+/=]{20,}",
+     "(?i)\\b(iex|invoke-expression)\\b",
+     "(?i)frombase64string",
+     "(?i)(?=.*(^|\\s)[-/–—―]w[a-z]*\\s+['\\\"]?(hidden|h|1)\\b)(?=.*(downloadstring|downloadfile|downloaddata|invoke-webrequest|invoke-restmethod|\\b(iwr|irm|wget|curl)\\b|net\\.webclient|start-bitstransfer))"
+    ]
+   },
+   "title": {
+    "bn": "লুকানো বা এনকোড করা PowerShell কমান্ড এইমাত্র চলল",
+    "en": "Hidden or encoded PowerShell command just ran"
+   },
+   "why": {
+    "bn": "এনকোড করা কমান্ড, ইন্টারনেট থেকে কোড নামিয়ে চালানো (iex), বা লুকানো জানালায় ডাউনলোড: ফিশিং ফাইল আর ম্যালওয়্যার ঠিক এভাবেই চলে, আর সাধারণ ব্যবহারকারী এভাবে PowerShell চালান না।",
+    "en": "An encoded command, code downloaded and run (iex), or a download in a hidden window: this is exactly how phishing files and malware run, and ordinary users do not run PowerShell this way."
+   },
+   "fix": {
+    "bn": "আপনি বা আপনার IT বিভাগ এইমাত্র এমন কিছু না চালিয়ে থাকলে \"এই কমান্ড থামান\" চাপুন, তারপর Defender-এর Full scan চালান। কোনো ইমেইল বা ডাউনলোড খোলার পরপর হলে সেই ফাইল মুছে দিন।",
+    "en": "Unless you or your IT department just ran something like this, press \"Stop this command\", then run a Defender full scan. If it happened right after opening an email or a download, delete that file."
+   }
+  },
+  {
+   "id": "WIN-013",
+   "severity": "medium",
+   "match": {
+    "location": [
+     "Process"
+    ],
+    "exe": [
+     "powershell.exe",
+     "pwsh.exe",
+     "powershell_ise.exe"
+    ],
+    "argsMatch": [
+     "(?i)(^|\\s)[-/–—―]w[a-z]*\\s+['\\\"]?(hidden|h|1)\\b",
+     "(?i)downloadstring|downloadfile|downloaddata|invoke-webrequest|invoke-restmethod|\\b(iwr|irm|wget|curl)\\b|net\\.webclient|start-bitstransfer"
+    ]
+   },
+   "title": {
+    "bn": "লুকানো জানালায় বা ডাউনলোডসহ PowerShell চলল",
+    "en": "PowerShell ran in a hidden window or downloaded something"
+   },
+   "why": {
+    "bn": "লুকানো জানালা বা ইন্টারনেট থেকে নামানো কিছু প্রোগ্রামের আপডেটারও ব্যবহার করে, তাই একা এটা বিপদের প্রমাণ নয়; কিন্তু ম্যালওয়্যারও তাই করে।",
+    "en": "Some programs' updaters also use a hidden window or download files, so on its own this is not proof of harm; but malware does the same."
+   },
+   "fix": {
+    "bn": "কমান্ডটা দেখুন। না চিনলে \"এই কমান্ড থামান\" চাপুন আর Defender-এর Full scan চালান।",
+    "en": "Look at the command. If you do not recognise it, press \"Stop this command\" and run a Defender full scan."
+   }
+  },
+  {
+   "id": "WIN-014",
+   "severity": "high",
+   "match": {
+    "location": [
+     "Process"
+    ],
+    "exe": [
+     "mshta.exe",
+     "regsvr32.exe",
+     "certutil.exe",
+     "bitsadmin.exe"
+    ],
+    "argsMatch": [
+     "(?i)https?://",
+     "(?i)javascript:",
+     "(?i)vbscript:",
+     "(?i)scrobj",
+     "(?i)(^|\\s)[-/]urlcache\\b",
+     "(?i)(^|\\s)/transfer\\b"
+    ]
+   },
+   "title": {
+    "bn": "Windows-এর টুল দিয়ে ইন্টারনেট থেকে কোড চালানো হলো",
+    "en": "A Windows tool just ran code from the internet"
+   },
+   "why": {
+    "bn": "mshta, regsvr32, certutil বা bitsadmin দিয়ে ওয়েব থেকে কিছু নামানো বা চালানো ম্যালওয়্যারের পরিচিত কৌশল (LOLBAS): Windows-এর নিজের সাইন করা টুল, তাই অনেক ব্যবস্থা ধরে না।",
+    "en": "Fetching or running web content with mshta, regsvr32, certutil or bitsadmin is a known malware technique (LOLBAS): the tools are Windows' own and signed, so many defences let them through."
+   },
+   "fix": {
+    "bn": "\"এই কমান্ড থামান\" চাপুন আর Defender-এর Full scan চালান।",
+    "en": "Press \"Stop this command\" and run a Defender full scan."
+   }
+  },
+  {
+   "id": "WIN-015",
+   "severity": "high",
+   "match": {
+    "location": [
+     "Process"
+    ],
+    "exe": [
+     "wscript.exe",
+     "cscript.exe",
+     "mshta.exe"
+    ],
+    "argsMatch": [
+     "(?i)\\\\(downloads|temp|temp\\d*_[^\\\\]*\\.zip)\\\\[^\\\"]*\\.(js|jse|vbs|vbe|wsf|wsh|hta)\\b"
+    ]
+   },
+   "title": {
+    "bn": "Downloads বা zip থেকে স্ক্রিপ্ট ফাইল চলল",
+    "en": "Script file from Downloads or a zip just ran"
+   },
+   "why": {
+    "bn": ".js, .vbs বা .hta ফাইল ডাবল-ক্লিক করলে Windows সেটা সরাসরি চালায়। ফিশিং ইমেইলের সংযুক্তি (প্রায়ই zip-এর ভেতরে, \"invoice\" বা \"bKash statement\" নামে) এভাবেই কম্পিউটারে ঢোকে।",
+    "en": "Double-clicking a .js, .vbs or .hta file makes Windows run it directly. Phishing attachments (often inside a zip, named like an invoice or a bank statement) get in exactly this way."
+   },
+   "fix": {
+    "bn": "আপনি নিজে বিশ্বস্ত জায়গা থেকে এটা না চালিয়ে থাকলে \"এই কমান্ড থামান\" চাপুন, ফাইলটা মুছুন আর Defender-এর Full scan চালান।",
+    "en": "Unless you ran it yourself from a source you trust, press \"Stop this command\", delete the file and run a Defender full scan."
+   }
+  },
+  {
    "id": "WIN-101",
    "severity": "critical",
    "match": {
