@@ -146,11 +146,18 @@ class SweepTest(unittest.TestCase):
 class DataTest(unittest.TestCase):
     @staticmethod
     def nodes(*texts):
-        return [e2e.Node(t, "", (0, 0, 1, 1)) for t in texts]
+        """With an empty node before every line, as Compose puts there on a real screen."""
+        return [n for t in texts for n in (e2e.Node("", "", (0, 0, 1, 1)), e2e.Node(t, "", (0, 0, 1, 1)))]
 
     def test_sizes(self):
         self.assertEqual([2_100_000, 0], e2e.sizes("Sent 2.1 MB · while not on screen 0 B"))
         self.assertEqual([12_000, 1_500_000_000], e2e.sizes("12 kB, 1.5\u202fGB"))
+
+    def test_reads_the_screen_ci_saw(self):
+        nodes = self.nodes(
+            "Mobile 0 B · Wi-Fi 9.0 MB", "Sent 68 kB · while not on screen 118 kB", "Data user (Nirapotta test)", "7.3 MB",
+            "Mobile 0 B · Wi-Fi 7.3 MB", "Sent 2.1 MB · while not on screen 0 B", "Google Play services and 1 more (Android counts them together)", "5.0 MB")
+        self.assertEqual(e2e.DataLine(7_300_000, 2_100_000, 0, None), e2e.data_line(nodes))
 
     def test_reads_the_dummys_row_and_not_its_neighbours(self):
         row = ["Data user (Nirapotta test)", "14.6 MB", "Mobile 0 B · Wi-Fi 14.6 MB", "Sent 4.2 MB · while not on screen 7.3 MB"]
@@ -174,7 +181,8 @@ class DataRowTest(unittest.TestCase):
             self.moves = 0
 
         def nodes(self):
-            return [e2e.Node(t, "", (0, y, 320, y + 24)) for i, t in enumerate(self.lines) if 0 <= (y := i * 24 - self.at) < 600]
+            shown = [(t, i * 24 - self.at) for i, t in enumerate(self.lines) if 0 <= i * 24 - self.at < 600]
+            return [e2e.Node(text, "", (0, y, 320, y + 24)) for t, y in shown for text in ("", t)]
 
         def scroll(self, by):
             self.moves += 1

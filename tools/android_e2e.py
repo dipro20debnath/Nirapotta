@@ -495,6 +495,8 @@ class DataLine:
 
 def data_line(nodes: list[Node]) -> DataLine | None:
     """The dummy's row, when all of it is on the screen."""
+    # A real screen also has parts without text between the lines: the bar, the icon, the row itself.
+    nodes = [n for n in nodes if n.text]
     label = find(nodes, DATA_LABEL)
     if label is None:
         return None
