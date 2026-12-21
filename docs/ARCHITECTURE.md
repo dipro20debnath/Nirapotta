@@ -48,7 +48,7 @@ flowchart LR
 |---|---|---|
 | `Nirapotta.Core` | net10.0 | পাইপ প্রোটোকল, কমান্ড allow-list, `RequestDispatcher`, `PipeHost`, `ServiceClient`, `EventStore` (SQLite)। কোনো Windows API নেই, তাই Linux CI-তে পুরোটা টেস্ট হয় |
 | `Nirapotta.Service` | net10.0-windows | Windows সার্ভিস; পাইপের ACL (`SecurePipeFactory`), ডেটা ফোল্ডারের ACL (`DataDirectory`) |
-| `Nirapotta.App` | net10.0-windows | WPF + WPF-UI; পাইপের অপর প্রান্ত আসল সার্ভিস কি না যাচাই (`ServerVerifier`) |
+| `Nirapotta.App` | net10.0-windows10.0.19041.0 | WPF + WPF-UI; পাইপের অপর প্রান্ত আসল সার্ভিস কি না যাচাই (`ServerVerifier`) |
 | `Nirapotta.Core.Tests` | net10.0 | xUnit; আসল named pipe দিয়ে end-to-end টেস্টসহ |
 
 ### পাইপ প্রোটোকল v1
