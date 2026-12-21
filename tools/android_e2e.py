@@ -359,7 +359,7 @@ def _usage_access(d: Device, mode: str) -> None:
 def _open_sensors(d: Device) -> None:
     """The way the notification opens it: straight to the watch's screen."""
     d.shell("am", "start", "-W", "-n", ACTIVITY, "--ez", "open_sensors", "true")
-    d.wait_for(SENSOR_SWITCH)
+    d.wait_for(SENSOR_SWITCH, scroll=True)  # an open screen comes back where it was scrolled to
 
 
 def _sensor_notice(d: Device, title: str, after_ms: int) -> Notice | None:
