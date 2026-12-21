@@ -42,6 +42,18 @@ await Ask("30 days", now.AddDays(-30), now, list: true);
 await Ask("90 days", now.AddDays(-90), now);
 await Ask("end in the future", now.AddHours(-1), now.AddMinutes(5));
 
+// As the Settings app sees it: every connection, and the plain total.
+foreach (var p in profiles)
+{
+    try
+    {
+        var total = await p.GetNetworkUsageAsync(now.AddHours(-1), now, DataUsageGranularity.Total, any);
+        Console.WriteLine($"{p.ProfileName}: total last hour received {total.Sum(x => (double)x.BytesReceived):N0} sent {total.Sum(x => (double)x.BytesSent):N0}");
+    }
+    catch (Exception ex) { Console.WriteLine($"{p.ProfileName}: total {ex.GetType().Name}"); }
+}
+Console.WriteLine($"SRUM file: {File.Exists(@"C:\Windows\System32\sru\SRUDB.dat")}");
+
 var file = Path.Combine(Path.GetTempPath(), "probe.bin");
 using (var p = Process.Start(new ProcessStartInfo("curl.exe", ["-sSL", "-o", file, args[0]]))!)
 {
@@ -54,7 +66,9 @@ while (clock.Elapsed < TimeSpan.FromMinutes(double.Parse(args[1])))
     var to = DateTimeOffset.Now;
     foreach (var (what, from) in new[] { ("hour", to.AddHours(-1)), ("today", new DateTimeOffset(to.Date)) })
     {
-        var rows = await profile.GetAttributedNetworkUsageAsync(from, to, any);
+        IReadOnlyList<AttributedNetworkUsage> rows;
+        try { rows = await profile.GetAttributedNetworkUsageAsync(from, to, any); }
+        catch (Exception ex) { Console.WriteLine($"{what}: {ex.GetType().Name}"); continue; }
         var curl = rows.Where(x => x.AttributionId.Contains("curl", StringComparison.OrdinalIgnoreCase) || x.AttributionName.Contains("curl", StringComparison.OrdinalIgnoreCase)).ToList();
         Console.WriteLine($"{clock.Elapsed.TotalSeconds,5:F0} s, {what}: {rows.Count} rows; curl {string.Join("; ", curl.Select(x => $"'{x.AttributionName}' '{x.AttributionId}' sent={x.BytesSent} received={x.BytesReceived}"))}");
     }

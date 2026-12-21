@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-2025]
+        os: [windows-11-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
@@ -18,4 +18,4 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet run --project tools/probe -c Release -- https://nodejs.org/dist/v22.11.0/node-v22.11.0-x64.msi 4
+      - run: dotnet run --project tools/probe -c Release -- https://nodejs.org/dist/v22.11.0/node-v22.11.0-x64.msi 5
