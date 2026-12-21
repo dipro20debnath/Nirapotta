@@ -338,4 +338,36 @@
     <sys:String x:Key="A11y_LinkFindings">What was found in the link</sys:String>
     <sys:String x:Key="A11y_StartupFindings">Startup programs to look at</sys:String>
     <sys:String x:Key="A11y_Checks">Windows security checks</sys:String>
+    <!-- Decision 043: camera, microphone and location use; the "are they listening?" explainer. -->
+    <sys:String x:Key="Sensor_Camera">camera</sys:String>
+    <sys:String x:Key="Sensor_Microphone">microphone</sys:String>
+    <sys:String x:Key="Sensor_Location">location</sys:String>
+    <sys:String x:Key="Sensor_And" xml:space="preserve"> and </sys:String>
+    <sys:String x:Key="Sensor_Started">is using the {0}</sys:String>
+    <sys:String x:Key="Sensor_Stopped">stopped using the {0}</sys:String>
+    <sys:String x:Key="Sensor_InUse">In use now</sys:String>
+    <sys:String x:Key="Sensor_Off">Off</sys:String>
+    <sys:String x:Key="Sensor_WasOnFor">was on for {0}</sys:String>
+    <sys:String x:Key="Sensor_Dur_Under">under a minute</sys:String>
+    <sys:String x:Key="Sensor_Dur_Min">{0} min</sys:String>
+    <sys:String x:Key="Sensor_Dur_HourMin">{0} h {1} min</sys:String>
+    <sys:String x:Key="Sensor_Toast_Close">Close pop-up</sys:String>
+    <sys:String x:Key="Sensor_Header">Camera, microphone and location</sys:String>
+    <sys:String x:Key="Sensor_Explain">Which program used the camera, microphone or location and when, from the records Windows keeps itself. This never leaves the computer.</sys:String>
+    <sys:String x:Key="Sensor_NowHeader">In use now</sys:String>
+    <sys:String x:Key="Sensor_NoneNow">No program is using the camera, microphone or location right now.</sys:String>
+    <sys:String x:Key="Sensor_RecentHeader">Last 7 days</sys:String>
+    <sys:String x:Key="Sensor_NoneRecent">No program used them in the last 7 days.</sys:String>
+    <sys:String x:Key="Sensor_Row_Active">{0} · since {1}</sys:String>
+    <sys:String x:Key="Sensor_Row_Done">{0} · {1} · {2}</sys:String>
+    <sys:String x:Key="Sensor_Popups">Show a pop-up when the camera or microphone turns on</sys:String>
+    <sys:String x:Key="Sensor_Popups_Body">Location only appears in this list, not as a pop-up: maps, weather and Windows itself use it all day.</sys:String>
+    <sys:String x:Key="Sensor_OpenSettings">Change which programs may use them in Windows</sys:String>
+    <sys:String x:Key="Sensor_Limit">Limits: only programs Windows keeps records for appear here. A program that opens the camera through its own driver (very rare) may not. How much internet data each program uses comes in a later step.</sys:String>
+    <sys:String x:Key="Myth_Header">Do Facebook or Google listen to me to show ads?</sys:String>
+    <sys:String x:Key="Myth_Short">In short: there is still no evidence that they secretly listen to show ads. But you are tracked, in other ways that work better than a microphone.</sys:String>
+    <sys:String x:Key="Myth_Research">Research: Northeastern University researchers tested more than 17,000 apps and found no secret audio being sent; some apps did send screenshots and screen recordings to other companies (2018). Meta said in writing in 2016, and Zuckerberg told the US Congress in 2018, that they do not use the microphone for ads.</sys:String>
+    <sys:String x:Key="Myth_Caution">Still, stay alert: in 2024 a sales deck from the marketing company Cox Media Group, called "Active Listening", leaked, claiming ads could be targeted from what people say near their phones. Google then removed them from its partner programme and Meta said it was looking into it. Whether it really worked was never shown.</sys:String>
+    <sys:String x:Key="Myth_Why">So why a T-shirt ad after talking about T-shirts?&#10;• You, or someone on the same Wi‑Fi or in the same place, searched or looked earlier&#10;• The shop's website tells Facebook (Pixel) or Google (tags) which pages you saw&#10;• Location: which markets and shops you visit&#10;• Friends' interests and the season: before Eid almost everyone sees clothes ads&#10;• The mind's trick: you remember the ad after the talk and forget the hundreds of others (frequency illusion)</sys:String>
+    <sys:String x:Key="Myth_Do">What to do:&#10;• Facebook: Settings → Accounts Center → Your information and permissions → Your activity off Meta technologies → clear past activity and turn off future activity&#10;• Google: turn off Personalized ads at myadcenter.google.com&#10;• On a phone: Settings → Privacy (or Google) → Ads → Delete advertising ID&#10;• Take the microphone or camera away from programs that do not need it; the list above shows who used them and when</sys:String>
 </ResourceDictionary>

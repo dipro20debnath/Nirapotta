@@ -25,6 +25,24 @@ public class StringTableTests
             .ToDictionary(e => (string)e.Attribute(X + "Key")!, e => e.Value);
     }
 
+    [Theory]
+    [InlineData("bn")]
+    [InlineData("en")]
+    public void EverySensorHasANameAndThePopUpHasItsText(string lang)
+    {
+        var s = Load(lang);
+        foreach (var sensor in Enum.GetNames<Nirapotta.Core.Sensors.Sensor>())
+        {
+            Assert.Contains($"Sensor_{sensor}", s.Keys);
+        }
+        foreach (var key in new[] { "Sensor_Started", "Sensor_Stopped", "Sensor_WasOnFor", "Sensor_Dur_Min" })
+        {
+            Assert.Contains("{0}", s[key]);
+        }
+        Assert.Contains("{1}", s["Sensor_Dur_HourMin"]);
+        Assert.True(s["Sensor_And"].StartsWith(' ') && s["Sensor_And"].EndsWith(' '), "Sensor_And keeps its spaces");
+    }
+
     [Fact]
     public void BanglaAndEnglishHaveTheSameKeys()
     {

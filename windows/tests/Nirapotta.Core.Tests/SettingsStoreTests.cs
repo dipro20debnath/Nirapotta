@@ -27,6 +27,16 @@ public sealed class SettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void SensorPopUpsAreOnForSettingsSavedBeforeTheyExisted()
+    {
+        Directory.CreateDirectory(_dir);
+        File.WriteAllText(SettingsPath, """{"language":"en","onboardingDone":true}""");
+        Assert.True(SettingsStore.Load(SettingsPath).SensorPopups);
+        SettingsStore.Save(SettingsPath, new UserSettings(SensorPopups: false));
+        Assert.False(SettingsStore.Load(SettingsPath).SensorPopups);
+    }
+
+    [Fact]
     public void CorruptFileFallsBackToDefaults()
     {
         Directory.CreateDirectory(_dir);

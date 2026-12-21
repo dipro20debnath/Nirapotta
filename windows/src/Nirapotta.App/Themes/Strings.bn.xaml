@@ -338,4 +338,36 @@
     <sys:String x:Key="A11y_LinkFindings">লিংকে যা পাওয়া গেছে</sys:String>
     <sys:String x:Key="A11y_StartupFindings">যে স্টার্টআপ প্রোগ্রাম দেখে নেওয়া দরকার</sys:String>
     <sys:String x:Key="A11y_Checks">Windows-এর নিরাপত্তা চেক</sys:String>
+    <!-- Decision 043: camera, microphone and location use; the "are they listening?" explainer. -->
+    <sys:String x:Key="Sensor_Camera">ক্যামেরা</sys:String>
+    <sys:String x:Key="Sensor_Microphone">মাইক</sys:String>
+    <sys:String x:Key="Sensor_Location">লোকেশন</sys:String>
+    <sys:String x:Key="Sensor_And" xml:space="preserve"> ও </sys:String>
+    <sys:String x:Key="Sensor_Started">{0} ব্যবহার করছে</sys:String>
+    <sys:String x:Key="Sensor_Stopped">{0} ব্যবহার বন্ধ করেছে</sys:String>
+    <sys:String x:Key="Sensor_InUse">এখন চালু</sys:String>
+    <sys:String x:Key="Sensor_Off">বন্ধ</sys:String>
+    <sys:String x:Key="Sensor_WasOnFor">{0} চালু ছিল</sys:String>
+    <sys:String x:Key="Sensor_Dur_Under">১ মিনিটের কম</sys:String>
+    <sys:String x:Key="Sensor_Dur_Min">{0} মিনিট</sys:String>
+    <sys:String x:Key="Sensor_Dur_HourMin">{0} ঘণ্টা {1} মিনিট</sys:String>
+    <sys:String x:Key="Sensor_Toast_Close">পপ-আপ বন্ধ করুন</sys:String>
+    <sys:String x:Key="Sensor_Header">ক্যামেরা, মাইক ও লোকেশন</sys:String>
+    <sys:String x:Key="Sensor_Explain">কোন প্রোগ্রাম কখন ক্যামেরা, মাইক বা লোকেশন ব্যবহার করেছে, Windows নিজে যা লিখে রাখে সেখান থেকে দেখানো হয়। এই তথ্য কম্পিউটারের বাইরে যায় না।</sys:String>
+    <sys:String x:Key="Sensor_NowHeader">এখন চালু</sys:String>
+    <sys:String x:Key="Sensor_NoneNow">এখন কোনো প্রোগ্রাম ক্যামেরা, মাইক বা লোকেশন ব্যবহার করছে না।</sys:String>
+    <sys:String x:Key="Sensor_RecentHeader">গত ৭ দিনে</sys:String>
+    <sys:String x:Key="Sensor_NoneRecent">গত ৭ দিনে কোনো প্রোগ্রাম এগুলো ব্যবহার করেনি।</sys:String>
+    <sys:String x:Key="Sensor_Row_Active">{0} · {1} থেকে</sys:String>
+    <sys:String x:Key="Sensor_Row_Done">{0} · {1} · {2}</sys:String>
+    <sys:String x:Key="Sensor_Popups">ক্যামেরা বা মাইক চালু হলে পপ-আপ দেখাও</sys:String>
+    <sys:String x:Key="Sensor_Popups_Body">লোকেশন শুধু এই তালিকায় থাকে, পপ-আপ দেয় না: ম্যাপ, আবহাওয়া আর Windows নিজেই সারাদিন লোকেশন ব্যবহার করে।</sys:String>
+    <sys:String x:Key="Sensor_OpenSettings">কোন প্রোগ্রাম অনুমতি পাবে, Windows-এ বদলান</sys:String>
+    <sys:String x:Key="Sensor_Limit">সীমা: Windows যেসব প্রোগ্রামের হিসাব রাখে শুধু সেগুলোই দেখা যায়। কেউ নিজস্ব ড্রাইভার দিয়ে সরাসরি ক্যামেরা খুললে (খুব বিরল) এখানে না-ও আসতে পারে। কোন প্রোগ্রাম কত ইন্টারনেট ডেটা খরচ করছে, সেটা পরের ধাপে আসবে।</sys:String>
+    <sys:String x:Key="Myth_Header">ফেসবুক বা গুগল কি আমার কথা শুনে বিজ্ঞাপন দেখায়?</sys:String>
+    <sys:String x:Key="Myth_Short">সংক্ষেপে: গোপনে কথা শুনে বিজ্ঞাপন দেখানোর কোনো প্রমাণ এখনো পাওয়া যায়নি। কিন্তু আপনার ওপর নজর ঠিকই রাখা হয়, অন্য পথে, আর সেই পথগুলো মাইকের চেয়েও বেশি কাজের।</sys:String>
+    <sys:String x:Key="Myth_Research">গবেষণা: Northeastern University-র গবেষকেরা ১৭,০০০-এর বেশি অ্যাপ পরীক্ষা করে গোপনে অডিও পাঠানোর প্রমাণ পাননি; তবে কিছু অ্যাপ স্ক্রিনের ছবি আর ভিডিও অন্য কোম্পানিকে পাঠাচ্ছিল (২০১৮)। Meta ২০১৬ সালে লিখিতভাবে, আর জাকারবার্গ ২০১৮ সালে মার্কিন কংগ্রেসে বলেছেন, বিজ্ঞাপনের জন্য তারা মাইক ব্যবহার করে না।</sys:String>
+    <sys:String x:Key="Myth_Caution">তবে চোখ খোলা রাখুন: ২০২৪ সালে Cox Media Group নামের একটি মার্কেটিং কোম্পানির "Active Listening" নামের বিক্রির প্রেজেন্টেশন ফাঁস হয়, যেখানে দাবি ছিল ফোনের কাছে বলা কথা শুনে বিজ্ঞাপন দেওয়া যায়। এরপর Google তাদের পার্টনার প্রোগ্রাম থেকে বাদ দেয়, Meta বলে খতিয়ে দেখছে। দাবিটা আসলে কাজ করত কি না, প্রমাণ হয়নি।</sys:String>
+    <sys:String x:Key="Myth_Why">তাহলে T-shirt নিয়ে কথা বলার পর T-shirt-এর বিজ্ঞাপন কেন?&#10;• আপনি, বা একই Wi‑Fi বা একই জায়গার কেউ, আগে খুঁজেছেন বা দেখেছেন&#10;• দোকানের ওয়েবসাইটে Facebook Pixel বা Google-এর ট্যাগ আপনার দেখা পাতা জানিয়ে দেয়&#10;• লোকেশন: আপনি কোন মার্কেট বা দোকানে যান&#10;• বন্ধুদের আগ্রহ আর মৌসুম: ঈদের আগে পোশাকের বিজ্ঞাপন প্রায় সবাই পায়&#10;• মনের খেলা: কথার পরের বিজ্ঞাপনটা মনে থাকে, বাকি শত শত বিজ্ঞাপন ভুলে যাই (frequency illusion)</sys:String>
+    <sys:String x:Key="Myth_Do">কী করবেন:&#10;• Facebook: Settings → Accounts Center → Your information and permissions → Your activity off Meta technologies → আগের তথ্য মুছুন আর ভবিষ্যতের তথ্য বন্ধ করুন&#10;• Google: myadcenter.google.com-এ Personalized ads বন্ধ করুন&#10;• ফোনে: Settings → Privacy (বা Google) → Ads → Delete advertising ID&#10;• যে প্রোগ্রামের মাইক বা ক্যামেরা লাগে না, তার অনুমতি তুলে নিন; ওপরের তালিকা দেখায় কে কখন ব্যবহার করেছে</sys:String>
 </ResourceDictionary>

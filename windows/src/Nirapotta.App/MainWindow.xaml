@@ -39,6 +39,23 @@
             </Grid>
         </ui:Card>
                         </DataTemplate>
+        <!-- Decision 043: one program's use of the camera, microphone or location. -->
+        <DataTemplate x:Key="SensorRowTemplate">
+            <DockPanel Margin="0,4">
+                <Grid DockPanel.Dock="Left" Width="30" Height="30" Margin="0,0,10,0" VerticalAlignment="Top">
+                    <Ellipse Fill="{Binding Badge}" />
+                    <Viewbox Width="16" Height="16">
+                        <Canvas Width="24" Height="24">
+                            <Path Data="{Binding Icon}" Fill="{DynamicResource OnPrimaryBrush}" />
+                        </Canvas>
+                    </Viewbox>
+                </Grid>
+                <StackPanel AutomationProperties.Name="{Binding Spoken}">
+                    <TextBlock Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
+                    <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                </StackPanel>
+            </DockPanel>
+        </DataTemplate>
     </ui:FluentWindow.Resources>
     <Grid>
         <Grid.RowDefinitions>
@@ -205,6 +222,37 @@
                         <TextBlock x:Name="CanaryStatus" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
                                    AutomationProperties.LiveSetting="Polite" />
                         <ui:Button x:Name="CanaryButton" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnCanaryToggle" />
+                    </StackPanel>
+                </ui:Card>
+
+                <!-- Decision 043: who used the camera, microphone or location, from Windows' own records,
+                     and the honest answer to "is Facebook listening to me?". -->
+                <TextBlock Text="{DynamicResource Sensor_Header}" Margin="0,16,0,8" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level2" />
+                <ui:Card x:Name="SensorCard" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Sensor_Explain}" TextWrapping="Wrap" LineHeight="22" />
+                        <TextBlock Text="{DynamicResource Sensor_NowHeader}" Margin="0,12,0,4" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3" />
+                        <TextBlock x:Name="SensorNoneNow" Text="{DynamicResource Sensor_NoneNow}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                        <ItemsControl x:Name="SensorNow" ItemTemplate="{StaticResource SensorRowTemplate}" Focusable="False"
+                                      AutomationProperties.Name="{DynamicResource Sensor_NowHeader}" />
+                        <TextBlock Text="{DynamicResource Sensor_RecentHeader}" Margin="0,12,0,4" FontWeight="SemiBold" AutomationProperties.HeadingLevel="Level3" />
+                        <TextBlock x:Name="SensorNoneRecent" Text="{DynamicResource Sensor_NoneRecent}" TextWrapping="Wrap" Foreground="{DynamicResource TextMutedBrush}" />
+                        <ItemsControl x:Name="SensorRecent" ItemTemplate="{StaticResource SensorRowTemplate}" Focusable="False"
+                                      AutomationProperties.Name="{DynamicResource Sensor_RecentHeader}" />
+                        <ui:ToggleSwitch x:Name="SensorPopupToggle" Margin="0,12,0,0" Content="{DynamicResource Sensor_Popups}" Click="OnSensorPopupsToggled" />
+                        <TextBlock Text="{DynamicResource Sensor_Popups_Body}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                        <ui:Button Content="{DynamicResource Sensor_OpenSettings}" Appearance="Transparent" Margin="0,4,0,0" Padding="0,4" Click="OnSensorSettings" />
+                        <TextBlock Text="{DynamicResource Sensor_Limit}" Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" LineHeight="20"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                        <Expander Margin="0,12,0,0" Header="{DynamicResource Myth_Header}" AutomationProperties.Name="{DynamicResource Myth_Header}">
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock Text="{DynamicResource Myth_Short}" TextWrapping="Wrap" LineHeight="22" FontWeight="SemiBold" />
+                                <TextBlock Text="{DynamicResource Myth_Research}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                                <TextBlock Text="{DynamicResource Myth_Caution}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                                <TextBlock Text="{DynamicResource Myth_Why}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                                <TextBlock Text="{DynamicResource Myth_Do}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                            </StackPanel>
+                        </Expander>
                     </StackPanel>
                 </ui:Card>
 

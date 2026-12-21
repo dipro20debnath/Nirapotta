@@ -27,6 +27,7 @@ public partial class MainWindow : FluentWindow
         Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnSystemParameterChanged;
         ShowTip();
         SimpleToggle.IsChecked = App.Current.Settings.SimpleMode;
+        StartSensorCard();
         ApplySimpleMode();
         _liveTimer = new System.Windows.Threading.DispatcherTimer { Interval = LivePoll.Interval };
         _liveTimer.Tick += async (_, _) => await LiveTickAsync();

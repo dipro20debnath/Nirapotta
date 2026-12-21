@@ -23,7 +23,8 @@ public sealed record UserSettings(
     string Language = UserSettings.Bangla,
     bool SimpleMode = false,
     bool OnboardingDone = false,
-    ConsentRecord? Consent = null)
+    ConsentRecord? Consent = null,
+    bool SensorPopups = true)
 {
     public const string Bangla = "bn";
     public const string English = "en";

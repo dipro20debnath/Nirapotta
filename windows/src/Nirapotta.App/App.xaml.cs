@@ -18,6 +18,20 @@ public partial class App : Application
     private EventWaitHandle? _showRequest;
     private RegisteredWaitHandle? _showWait;
     private TrayHost? _tray;
+    private SensorWatcher? _sensors;
+
+    /// <summary>Decision 043: camera, microphone and location use; null without consent.</summary>
+    internal SensorWatcher? Sensors => _sensors;
+
+    /// <summary>Raised (on the watcher's thread) after every look at the records.</summary>
+    public event EventHandler? SensorsChanged;
+
+    /// <summary>
+    /// "--sensor-watch &lt;seconds&gt; &lt;log file&gt;": the camera and microphone watch and its pop-ups
+    /// without the window (CI on real Windows). Writes "ready" after the first look, then a line
+    /// per change and per pop-up shown.
+    /// </summary>
+    public const string SensorWatchArgument = "--sensor-watch";
 
     public UserSettings Settings { get; private set; } = new();
 
@@ -66,6 +80,11 @@ public partial class App : Application
             Shutdown(RunCanaryCommand(canary + 1 < e.Args.Length ? e.Args[canary + 1] : ""));
             return;
         }
+        if (e.Args.Length == 3 && string.Equals(e.Args[0], SensorWatchArgument, StringComparison.OrdinalIgnoreCase))
+        {
+            RunSensorWatch(e.Args[1], e.Args[2]);
+            return;
+        }
         var trayOnly = e.Args.Contains(TrayArgument, StringComparer.OrdinalIgnoreCase);
         _instance = new Mutex(initiallyOwned: true, InstanceName, out var first);
         _showRequest = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
@@ -89,6 +108,7 @@ public partial class App : Application
         ApplyPreferences(Settings);
 
         _tray = new TrayHost(ShowMain, ExitApp);
+        UpdateSensorWatch();
         if (!trayOnly)
         {
             ShowMain();
@@ -141,6 +161,58 @@ public partial class App : Application
 
     private void ExitApp() => Shutdown();
 
+    /// <summary>The watch runs only with consent; pop-ups follow the user's switch.</summary>
+    private void UpdateSensorWatch()
+    {
+        if (Settings.MayScan && _sensors is null)
+        {
+            _sensors = new SensorWatcher(notices => Dispatcher.InvokeAsync(() =>
+            {
+                if (Settings.SensorPopups && Settings.MayScan)
+                {
+                    SensorToast.Enqueue(notices);
+                }
+            }));
+            _sensors.Changed += (_, _) => SensorsChanged?.Invoke(this, EventArgs.Empty);
+        }
+        else if (!Settings.MayScan && _sensors is not null)
+        {
+            _sensors.Dispose();
+            _sensors = null;
+        }
+    }
+
+    private void RunSensorWatch(string seconds, string log)
+    {
+        if (!int.TryParse(seconds, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var s) || s is < 1 or > 3600)
+        {
+            Shutdown(2);
+            return;
+        }
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        SwapDictionary("Themes/Tokens.", "Light");
+        ApplyPreferences(Settings);
+        var path = System.IO.Path.GetFullPath(log);
+        SensorToast.LogPath = path;
+        void Write(string line) => System.IO.File.AppendAllText(path, line + Environment.NewLine);
+        _sensors = new SensorWatcher(notices => Dispatcher.InvokeAsync(() =>
+        {
+            foreach (var n in notices)
+            {
+                Write($"notice\t{n.App}\t{(n.Started ? "started" : "stopped")}\t{string.Join(",", n.Sensors)}\t{n.Duration?.TotalSeconds:0}");
+            }
+            SensorToast.Enqueue(notices);
+        }));
+        _sensors.Started.ContinueWith(_ => Dispatcher.InvokeAsync(() => Write("ready")), TaskScheduler.Default);
+        var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(s) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            Shutdown(0);
+        };
+        timer.Start();
+    }
+
     /// <summary>Opens the full privacy policy in the default browser.</summary>
     public static void OpenPrivacyPolicy()
     {
@@ -157,6 +229,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _tray?.Dispose();
+        _sensors?.Dispose();
         _showWait?.Unregister(null);
         _showRequest?.Dispose();
         if (_instance is not null)
@@ -180,6 +253,7 @@ public partial class App : Application
         Settings = settings;
         SettingsStore.Save(SettingsStore.DefaultPath, settings);
         ApplyPreferences(settings);
+        UpdateSensorWatch();
     }
 
     public void ApplyPreferences(UserSettings settings)

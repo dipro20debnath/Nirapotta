@@ -110,6 +110,15 @@ jobs:
       # Hidden PowerShell (decision 042): judged by its command line as it starts; stopped by process id and start time.
       - name: Hidden PowerShell and script files are caught as they start, and stopped exactly
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-CommandWatch.ps1
+      # Camera and microphone (decision 043): Windows' own usage records become a notice and a pop-up within seconds.
+      - name: Camera and microphone use becomes a pop-up within seconds
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-SensorWatch.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-sensor-popup
+          path: ${{ runner.temp }}/sensor/
+          if-no-files-found: ignore
       # Review fix: an intruder clears the Security log (record numbers restart at 1). The
       # service must report the clearing and keep reading the events that come after it.
       - name: Clearing the Security log is noticed, and later events are still read
