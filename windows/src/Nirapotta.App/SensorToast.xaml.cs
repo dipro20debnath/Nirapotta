@@ -40,20 +40,8 @@ public sealed partial class SensorToast : Window
     private static readonly Geometry MicrophoneIcon = Outline("M12,2 A3.2,3.2 0 0 1 15.2,5.2 V11 A3.2,3.2 0 0 1 8.8,11 V5.2 A3.2,3.2 0 0 1 12,2 Z M5,10.5 H7 A5,5 0 0 0 17,10.5 H19 A7,7 0 0 1 13,17.4 V20 H16 V22 H8 V20 H11 V17.4 A7,7 0 0 1 5,10.5 Z");
     private static readonly Geometry LocationIcon = Outline("M12,2 A7,7 0 0 1 19,9 C19,14 12,22 12,22 C12,22 5,14 5,9 A7,7 0 0 1 12,2 Z M12,6.4 A2.6,2.6 0 1 0 12,11.6 A2.6,2.6 0 1 0 12,6.4 Z");
 
-    private static Geometry Outline(string data)
-    {
-        var g = Geometry.Parse(data);
-        if (g is PathGeometry p)
-        {
-            p.FillRule = FillRule.EvenOdd;
-        }
-        else if (g is StreamGeometry s)
-        {
-            s.FillRule = FillRule.EvenOdd;
-        }
-        g.Freeze();
-        return g;
-    }
+    // "F0" = even-odd fill, in the data itself: Geometry.Parse returns a frozen geometry.
+    private static Geometry Outline(string data) => Geometry.Parse("F0 " + data);
 
     public static Geometry IconFor(Sensor sensor) => sensor switch
     {
