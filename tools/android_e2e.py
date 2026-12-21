@@ -413,6 +413,8 @@ def _idle_cost(d: Device, seconds: int = 30) -> int | None:
 
 def sensor_watch(d: Device, app_apk: str) -> None:
     """Decision 044 on a real Android: see the top of this file."""
+    # "install -g" gives Usage Access too; on a person's phone it is off until they turn it on.
+    d.shell("appops", "set", PACKAGE, "GET_USAGE_STATS", "ignore")
     d.shell("am", "start", "-W", "-n", ACTIVITY)
     d.wait_for(SENSOR_TITLE, timeout=60, scroll=True)
     for _ in range(6):
