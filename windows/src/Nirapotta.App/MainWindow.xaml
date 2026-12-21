@@ -50,7 +50,7 @@
                         </Canvas>
                     </Viewbox>
                 </Grid>
-                <StackPanel AutomationProperties.Name="{Binding Spoken}">
+                <StackPanel>
                     <TextBlock Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
                     <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>

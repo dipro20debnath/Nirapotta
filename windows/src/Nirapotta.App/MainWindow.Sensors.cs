@@ -10,7 +10,11 @@ public partial class MainWindow
     private static readonly TimeSpan SensorWindow = TimeSpan.FromDays(7);
 
     /// <summary>One row: a program and what it used (now, or when and for how long).</summary>
-    public sealed record SensorRow(string App, string? Path, string Detail, string Spoken, Geometry Icon, Brush Badge);
+    public sealed record SensorRow(string App, string? Path, string Detail, Geometry Icon, Brush Badge)
+    {
+        /// <summary>What Narrator reads for the row: WPF names a list item by its ToString.</summary>
+        public override string ToString() => $"{App}: {Detail}";
+    }
 
     private void StartSensorCard()
     {
@@ -38,7 +42,7 @@ public partial class MainWindow
                 var sensors = g.Select(u => u.Sensor).Distinct().Order().ToList();
                 var since = g.Min(u => u.Start).ToLocalTime().ToString("t", culture);
                 var detail = string.Format(culture, S("Sensor_Row_Active"), SensorToast.Devices(sensors, S), since);
-                return new SensorRow(g.Key.App, g.Key.Path, detail, $"{g.Key.App}: {detail}", SensorToast.IconFor(sensors[0]), on);
+                return new SensorRow(g.Key.App, g.Key.Path, detail, SensorToast.IconFor(sensors[0]), on);
             })
             .ToList();
 
@@ -49,7 +53,7 @@ public partial class MainWindow
                 var when = u.Stop!.Value.ToLocalTime().ToString("d MMM, t", culture);
                 var length = u.Duration is { } d ? SensorToast.Duration(d, S, culture) : "";
                 var detail = string.Format(culture, S("Sensor_Row_Done"), S("Sensor_" + u.Sensor), when, length).TrimEnd(' ', '·');
-                return new SensorRow(u.App, u.Path, detail, $"{u.App}: {detail}", SensorToast.IconFor(u.Sensor), off);
+                return new SensorRow(u.App, u.Path, detail, SensorToast.IconFor(u.Sensor), off);
             })
             .ToList();
 

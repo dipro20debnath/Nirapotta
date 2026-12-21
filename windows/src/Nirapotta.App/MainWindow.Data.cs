@@ -13,7 +13,11 @@ public partial class MainWindow
     private const int DataRowsShown = 8;
 
     /// <summary>One program: its name, total, what it received and sent, and its share of the largest.</summary>
-    public sealed record DataRow(string App, string? Path, string Total, string Detail, string News, Visibility NewsVisibility, double Share);
+    public sealed record DataRow(string App, string? Path, string Total, string Detail, string News, Visibility NewsVisibility, double Share)
+    {
+        /// <summary>What Narrator reads for the row: WPF names a list item by its ToString.</summary>
+        public override string ToString() => $"{App}: {Total}. {Detail}. {News}".TrimEnd(' ', '.');
+    }
 
     private DispatcherTimer? _dataTimer;
     private DataPeriod _dataPeriod = DataPeriod.Today;

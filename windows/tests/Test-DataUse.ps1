@@ -86,7 +86,8 @@ try {
         Start-Sleep -Milliseconds 500
         $row = @($win.FindAll($tree::Descendants, [System.Windows.Automation.Condition]::TrueCondition) | Where-Object { $_.Current.Name -match '\bcurl\b' }) | Select-Object -First 1
     }
-    Report 'The window lists curl' ($null -ne $row) $(if ($row) { $row.Current.Name } else { 'not found in 20 s' })
+    # The row's name is what Narrator reads: "The curl executable (curl.exe): 29.2 MB. ..."
+    Report 'The window lists curl, in words' ($null -ne $row -and $row.Current.Name -match '^[^{]*curl[^{]*: [\d.,]+ MB\. ') $(if ($row) { $row.Current.Name } else { 'not found in 20 s' })
 
     # Scroll the card to the top of the window and photograph it.
     $byId = New-Object System.Windows.Automation.PropertyCondition($AE::AutomationIdProperty, 'DataHeader')
@@ -102,8 +103,12 @@ try {
     Start-Sleep -Seconds 1
     $r = $win.Current.BoundingRectangle
     $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+    # The window's own picture, not the screen's: the runner's Windows 11 has its welcome page on top.
+    Add-Type -Namespace Nirapotta -Name Pic -MemberDefinition '[DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);'
     $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+    $dc = $g.GetHdc()
+    [void][Nirapotta.Pic]::PrintWindow([IntPtr]$win.Current.NativeWindowHandle, $dc, 2)   # PW_RENDERFULLCONTENT
+    $g.ReleaseHdc($dc)
     $g.Dispose()
     $bmp.Save($Screenshot, [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()

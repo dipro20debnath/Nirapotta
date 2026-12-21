@@ -12,6 +12,9 @@ namespace Nirapotta.App;
 /// <param name="Command">That command, shown before it is stopped.</param>
 public sealed record CheckView(string Icon, string Title, string StatusText, string Message, Brush Accent, string? QuarantinePath = null, string? QuarantineSha = null, string? Rule = null, bool Quarantined = false, Rules.ProcessRef? Process = null, string? Command = null)
 {
+    /// <summary>What Narrator reads for the card: WPF names a list item by its ToString.</summary>
+    public override string ToString() => $"{Title}: {StatusText}. {Message}";
+
     public Visibility QuarantineButton => QuarantinePath is not null && !Quarantined ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility StopButton => Process is not null ? Visibility.Visible : Visibility.Collapsed;

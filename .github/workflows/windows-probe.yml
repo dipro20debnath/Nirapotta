@@ -32,3 +32,4 @@ jobs:
         run: |
           $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\data\card.png"))
           for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host ("PNG:" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+# second look

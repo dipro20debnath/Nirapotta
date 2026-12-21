@@ -56,7 +56,11 @@ public partial class MainWindow : FluentWindow
 
     /// <summary>One file in quarantine, as the list shows it.</summary>
     /// <param name="Admin">In the Administrator quarantine: restore and delete go through Windows' Administrator prompt.</param>
-    public sealed record QuarantineView(string Id, string Name, string Detail, string RestoreName, string DeleteName, Core.Quarantine.QuarantineEntry Item, bool Admin);
+    public sealed record QuarantineView(string Id, string Name, string Detail, string RestoreName, string DeleteName, Core.Quarantine.QuarantineEntry Item, bool Admin)
+    {
+        /// <summary>What Narrator reads for the card: WPF names a list item by its ToString.</summary>
+        public override string ToString() => $"{Name}. {Detail}";
+    }
 
     private async Task RefreshQuarantineAsync()
     {

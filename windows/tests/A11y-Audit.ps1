@@ -6,6 +6,7 @@
 .DESCRIPTION
     Starts the installed app on onboarding or on the main window and checks:
       - every button, box and other control a keyboard can reach has a name Narrator can read;
+      - no name is program text (a list item named "CheckView { Icon = ...");
       - no name is only a sign (Narrator would say "multiplication x");
       - the window has headings, so Narrator users can jump between sections.
     With -HighContrast it turns on a Windows contrast theme first and checks the screenshot:
@@ -126,6 +127,10 @@ try {
         $interactive = $c.IsKeyboardFocusable -or ($named -contains $type)
         if ($interactive -and [string]::IsNullOrWhiteSpace($c.Name)) {
             $failures.Add("no name: $type (AutomationId '$($c.AutomationId)', class $($c.ClassName))")
+        }
+        # A C# record's own text ("CheckView { Icon = ..."): a list item whose ToString nobody wrote.
+        if ($c.Name -match '^\w+ \{ \w+ = ') {
+            $failures.Add("name is program code: $type '$($c.Name.Substring(0, [Math]::Min(40, $c.Name.Length)))'")
         }
         # Only signs or punctuation, no letter or digit in any script.
         if (-not [string]::IsNullOrWhiteSpace($c.Name) -and $c.Name -notmatch '[\p{L}\p{N}]') {
