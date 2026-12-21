@@ -21,6 +21,10 @@ internal sealed partial class SensorWatcher : IDisposable
     // In case a notification is ever missed (a key created after we armed the wait).
     private static readonly TimeSpan Fallback = TimeSpan.FromSeconds(30);
 
+    // On a new profile the per-user key does not exist until some program first asks for a
+    // device (found on the CI runner): look for it often until it appears, then wait on it.
+    private static readonly TimeSpan Missing = TimeSpan.FromSeconds(2);
+
     private static readonly Sensor[] Sensors = [Sensor.Camera, Sensor.Microphone, Sensor.Location];
 
     private readonly Action<IReadOnlyList<SensorNotice>> _notices;
@@ -143,16 +147,22 @@ internal sealed partial class SensorWatcher : IDisposable
         try
         {
             var before = Look(notify: false, []);
-            _started.TrySetResult();
             while (!token.IsCancellationRequested)
             {
+                var hadUser = user is not null;
                 // The keys appear the first time any program asks for a device: open them when they exist.
                 user ??= OpenQuietly(Registry.CurrentUser, SensorUsage.ConsentStore);
                 machine ??= OpenQuietly(Registry.LocalMachine, SensorUsage.ConsentStore);
                 // Arm each key once; a registration stays until it fires, so re-arming on a timeout would pile them up.
                 userArmed = userArmed || Arm(user, userChanged);
                 machineArmed = machineArmed || Arm(machine, machineChanged);
-                var which = WaitHandle.WaitAny([userChanged, machineChanged, token.WaitHandle], Fallback);
+                if (!hadUser && user is not null && _started.Task.IsCompleted)
+                {
+                    // The key appeared since the last look: what was written into it is news.
+                    before = Look(notify: true, before);
+                }
+                _started.TrySetResult();
+                var which = WaitHandle.WaitAny([userChanged, machineChanged, token.WaitHandle], userArmed ? Fallback : Missing);
                 if (which == 2 || token.WaitHandle.WaitOne(Settle))
                 {
                     return;
