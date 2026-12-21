@@ -366,11 +366,34 @@
     <sys:String x:Key="Sensor_Popups">Show a pop-up when the camera or microphone turns on</sys:String>
     <sys:String x:Key="Sensor_Popups_Body">Location only appears in this list, not as a pop-up: maps, weather and Windows itself use it all day.</sys:String>
     <sys:String x:Key="Sensor_OpenSettings">Change which programs may use them in Windows</sys:String>
-    <sys:String x:Key="Sensor_Limit">Limits: only programs Windows keeps records for appear here. A program that opens the camera through its own driver (very rare) may not. How much internet data each program uses comes in a later step.</sys:String>
+    <sys:String x:Key="Sensor_Limit">Limits: only programs Windows keeps records for appear here. A program that opens the camera through its own driver (very rare) may not.</sys:String>
     <sys:String x:Key="Myth_Header">Do Facebook or Google listen to me to show ads?</sys:String>
     <sys:String x:Key="Myth_Short">In short: there is still no evidence that they secretly listen to show ads. But you are tracked, in other ways that work better than a microphone.</sys:String>
     <sys:String x:Key="Myth_Research">Research: Northeastern University researchers tested more than 17,000 apps and found no secret audio being sent; some apps did send screenshots and screen recordings to other companies (2018). Meta said in writing in 2016, and Zuckerberg told the US Congress in 2018, that they do not use the microphone for ads.</sys:String>
     <sys:String x:Key="Myth_Caution">Still, stay alert: in 2024 a sales deck from the marketing company Cox Media Group, called "Active Listening", leaked, claiming ads could be targeted from what people say near their phones. Google then removed them from its partner programme and Meta said it was looking into it. Whether it really worked was never shown.</sys:String>
     <sys:String x:Key="Myth_Why">So why a T-shirt ad after talking about T-shirts?&#10;• You, or someone on the same Wi‑Fi or in the same place, searched or looked earlier&#10;• The shop's website tells Facebook (Pixel) or Google (tags) which pages you saw&#10;• Location: which markets and shops you visit&#10;• Friends' interests and the season: before Eid almost everyone sees clothes ads&#10;• The mind's trick: you remember the ad after the talk and forget the hundreds of others (frequency illusion)</sys:String>
     <sys:String x:Key="Myth_Do">What to do:&#10;• Facebook: Settings → Accounts Center → Your information and permissions → Your activity off Meta technologies → clear past activity and turn off future activity&#10;• Google: turn off Personalized ads at myadcenter.google.com&#10;• On a phone: Settings → Privacy (or Google) → Ads → Delete advertising ID&#10;• Take the microphone or camera away from programs that do not need it; the list above shows who used them and when</sys:String>
+
+    <!-- Decision 047: internet data by program. -->
+    <sys:String x:Key="Data_Header">Internet data by program</sys:String>
+    <sys:String x:Key="Data_Explain">How much internet data each program used, from the count Windows keeps itself. It is only the amount: not what was sent, or where. Nirapotta keeps no copy and sends nothing.</sys:String>
+    <sys:String x:Key="Data_Today">Today</sys:String>
+    <sys:String x:Key="Data_Week">7 days</sys:String>
+    <sys:String x:Key="Data_Month">30 days</sys:String>
+    <sys:String x:Key="Data_Reading">Reading Windows' count…</sys:String>
+    <sys:String x:Key="Data_None">Windows has counted no internet data in this time.</sys:String>
+    <sys:String x:Key="Data_Failed">Windows gave no count just now. Nirapotta will ask again in a minute.</sys:String>
+    <sys:String x:Key="Data_Unsupported">This version of Windows does not keep a count for each program.</sys:String>
+    <sys:String x:Key="Data_Partly">(Some connections gave no count.)</sys:String>
+    <sys:String x:Key="Data_Total">Total {0}: received {1}, sent {2}</sys:String>
+    <sys:String x:Key="Data_Networks">Wi-Fi {0} · mobile {1} · cable and other {2}</sys:String>
+    <sys:String x:Key="Data_Row">Received {0} · sent {1}</sys:String>
+    <sys:String x:Key="Data_News">+{0} in the last few minutes</sys:String>
+    <sys:String x:Key="Data_Unnamed">Windows does not say which program</sys:String>
+    <sys:String x:Key="Data_All">Show {0} more ({1} in all)</sys:String>
+    <sys:String x:Key="Data_Fewer">Show fewer</sys:String>
+    <sys:String x:Key="Data_OpenSettings">Open Windows' own data usage page</sys:String>
+    <sys:String x:Key="Data_Limit">Limits: this is Windows' count; it is about a minute behind and may differ a little from your internet company's. With a VPN, some data may be counted twice. A lot of data does not make a program bad.</sys:String>
+    <sys:String x:Key="Data_Listen_Header">If a program listened in secret, what would show here?</sys:String>
+    <sys:String x:Key="Data_Listen_Body">Compressed speech is usually about 24 kilobits a second, or about 10 MB an hour. A program sending sound 8 hours a day would show about 80 MB under "sent". A small number is not proof, though: speech turned into text on the computer needs very little data. Video calls, photos and backups also make "sent" large.</sys:String>
 </ResourceDictionary>

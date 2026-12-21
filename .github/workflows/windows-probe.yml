@@ -1,21 +1,34 @@
-# Temporary (decision 047): measures what Windows' own per-app data count gives. Removed after use.
+# Temporary (decision 047): the Windows 11 job of windows.yml, with the screenshot in the log. Removed after use.
 name: Windows probe
 on:
   push:
-    paths: ["tools/probe/**", ".github/workflows/windows-probe.yml"]
+    paths: [".github/workflows/windows-probe.yml"]
 permissions:
   contents: read
 jobs:
-  probe:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-11-arm]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+  # Windows 11 itself (the runner above is Windows Server): the unit tests, and the internet data
+  # list against a download of known size (decision 047). GitHub's Windows 11 machines are ARM64.
+  windows-11:
+    runs-on: windows-11-arm
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: windows
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet run --project tools/probe -c Release -- https://nodejs.org/dist/v22.11.0/node-v22.11.0-x64.msi 5
+      - name: Build the app
+        run: dotnet build src/Nirapotta.App -c Release -o "$env:RUNNER_TEMP/app"
+      - name: Internet data by program matches a known download
+        shell: powershell
+        run: |
+          $version = (Select-String -Path src/Nirapotta.Core/Settings/UserSettings.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
+          ./tests/Test-DataUse.ps1 -App "$env:RUNNER_TEMP\app\Nirapotta.exe" -PolicyVersion $version
+      - name: Picture
+        if: always()
+        shell: powershell
+        run: |
+          $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:RUNNER_TEMP\data\card.png"))
+          for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host ("PNG:" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }

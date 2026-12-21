@@ -33,6 +33,9 @@ public partial class App : Application
     /// </summary>
     public const string SensorWatchArgument = "--sensor-watch";
 
+    /// <summary>"--data-list &lt;file&gt;": today's internet data by program (decision 047), without the window (CI on real Windows).</summary>
+    public const string DataListArgument = "--data-list";
+
     public UserSettings Settings { get; private set; } = new();
 
     public static new App Current => (App)Application.Current;
@@ -83,6 +86,11 @@ public partial class App : Application
         if (e.Args.Length == 3 && string.Equals(e.Args[0], SensorWatchArgument, StringComparison.OrdinalIgnoreCase))
         {
             RunSensorWatch(e.Args[1], e.Args[2]);
+            return;
+        }
+        if (e.Args.Length == 2 && string.Equals(e.Args[0], DataListArgument, StringComparison.OrdinalIgnoreCase))
+        {
+            Shutdown(RunDataList(e.Args[1]));
             return;
         }
         var trayOnly = e.Args.Contains(TrayArgument, StringComparer.OrdinalIgnoreCase);
@@ -211,6 +219,20 @@ public partial class App : Application
             Shutdown(0);
         };
         timer.Start();
+    }
+
+    /// <summary>Today's list as the card shows it, one line per program, for tests/Test-DataUse.ps1.</summary>
+    private static int RunDataList(string file)
+    {
+        var reading = DataReader.ReadAsync(Core.Network.DataPeriod.Today).GetAwaiter().GetResult();
+        var drives = DataReader.Drives();
+        var lines = Core.Network.DataUse.PerApp(reading.Samples).Select(a =>
+        {
+            var (name, path) = Core.Network.DataUse.Name(a.Id, drives);
+            return $"app\t{name}\t{path}\t{a.Received}\t{a.Sent}\t{DataReader.Description(path)}";
+        });
+        System.IO.File.WriteAllLines(System.IO.Path.GetFullPath(file), [$"outcome\t{reading.Outcome}", .. lines]);
+        return 0;
     }
 
     /// <summary>Opens the full privacy policy in the default browser.</summary>

@@ -71,11 +71,13 @@ public partial class MainWindow
         }
     }
 
-    private void OnSensorSettings(object sender, RoutedEventArgs e)
+    private void OnSensorSettings(object sender, RoutedEventArgs e) => OpenSettings("ms-settings:privacy-webcam");
+
+    private static void OpenSettings(string page)
     {
         try
         {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ms-settings:privacy-webcam") { UseShellExecute = true });
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(page) { UseShellExecute = true });
         }
         catch (System.ComponentModel.Win32Exception)
         {

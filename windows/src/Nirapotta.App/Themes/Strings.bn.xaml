@@ -366,11 +366,34 @@
     <sys:String x:Key="Sensor_Popups">ক্যামেরা বা মাইক চালু হলে পপ-আপ দেখাও</sys:String>
     <sys:String x:Key="Sensor_Popups_Body">লোকেশন শুধু এই তালিকায় থাকে, পপ-আপ দেয় না: ম্যাপ, আবহাওয়া আর Windows নিজেই সারাদিন লোকেশন ব্যবহার করে।</sys:String>
     <sys:String x:Key="Sensor_OpenSettings">কোন প্রোগ্রাম অনুমতি পাবে, Windows-এ বদলান</sys:String>
-    <sys:String x:Key="Sensor_Limit">সীমা: Windows যেসব প্রোগ্রামের হিসাব রাখে শুধু সেগুলোই দেখা যায়। কেউ নিজস্ব ড্রাইভার দিয়ে সরাসরি ক্যামেরা খুললে (খুব বিরল) এখানে না-ও আসতে পারে। কোন প্রোগ্রাম কত ইন্টারনেট ডেটা খরচ করছে, সেটা পরের ধাপে আসবে।</sys:String>
+    <sys:String x:Key="Sensor_Limit">সীমা: Windows যেসব প্রোগ্রামের হিসাব রাখে শুধু সেগুলোই দেখা যায়। কেউ নিজস্ব ড্রাইভার দিয়ে সরাসরি ক্যামেরা খুললে (খুব বিরল) এখানে না-ও আসতে পারে।</sys:String>
     <sys:String x:Key="Myth_Header">ফেসবুক বা গুগল কি আমার কথা শুনে বিজ্ঞাপন দেখায়?</sys:String>
     <sys:String x:Key="Myth_Short">সংক্ষেপে: গোপনে কথা শুনে বিজ্ঞাপন দেখানোর কোনো প্রমাণ এখনো পাওয়া যায়নি। কিন্তু আপনার ওপর নজর ঠিকই রাখা হয়, অন্য পথে, আর সেই পথগুলো মাইকের চেয়েও বেশি কাজের।</sys:String>
     <sys:String x:Key="Myth_Research">গবেষণা: Northeastern University-র গবেষকেরা ১৭,০০০-এর বেশি অ্যাপ পরীক্ষা করে গোপনে অডিও পাঠানোর প্রমাণ পাননি; তবে কিছু অ্যাপ স্ক্রিনের ছবি আর ভিডিও অন্য কোম্পানিকে পাঠাচ্ছিল (২০১৮)। Meta ২০১৬ সালে লিখিতভাবে, আর জাকারবার্গ ২০১৮ সালে মার্কিন কংগ্রেসে বলেছেন, বিজ্ঞাপনের জন্য তারা মাইক ব্যবহার করে না।</sys:String>
     <sys:String x:Key="Myth_Caution">তবে চোখ খোলা রাখুন: ২০২৪ সালে Cox Media Group নামের একটি মার্কেটিং কোম্পানির "Active Listening" নামের বিক্রির প্রেজেন্টেশন ফাঁস হয়, যেখানে দাবি ছিল ফোনের কাছে বলা কথা শুনে বিজ্ঞাপন দেওয়া যায়। এরপর Google তাদের পার্টনার প্রোগ্রাম থেকে বাদ দেয়, Meta বলে খতিয়ে দেখছে। দাবিটা আসলে কাজ করত কি না, প্রমাণ হয়নি।</sys:String>
     <sys:String x:Key="Myth_Why">তাহলে T-shirt নিয়ে কথা বলার পর T-shirt-এর বিজ্ঞাপন কেন?&#10;• আপনি, বা একই Wi‑Fi বা একই জায়গার কেউ, আগে খুঁজেছেন বা দেখেছেন&#10;• দোকানের ওয়েবসাইটে Facebook Pixel বা Google-এর ট্যাগ আপনার দেখা পাতা জানিয়ে দেয়&#10;• লোকেশন: আপনি কোন মার্কেট বা দোকানে যান&#10;• বন্ধুদের আগ্রহ আর মৌসুম: ঈদের আগে পোশাকের বিজ্ঞাপন প্রায় সবাই পায়&#10;• মনের খেলা: কথার পরের বিজ্ঞাপনটা মনে থাকে, বাকি শত শত বিজ্ঞাপন ভুলে যাই (frequency illusion)</sys:String>
     <sys:String x:Key="Myth_Do">কী করবেন:&#10;• Facebook: Settings → Accounts Center → Your information and permissions → Your activity off Meta technologies → আগের তথ্য মুছুন আর ভবিষ্যতের তথ্য বন্ধ করুন&#10;• Google: myadcenter.google.com-এ Personalized ads বন্ধ করুন&#10;• ফোনে: Settings → Privacy (বা Google) → Ads → Delete advertising ID&#10;• যে প্রোগ্রামের মাইক বা ক্যামেরা লাগে না, তার অনুমতি তুলে নিন; ওপরের তালিকা দেখায় কে কখন ব্যবহার করেছে</sys:String>
+
+    <!-- Decision 047: internet data by program. -->
+    <sys:String x:Key="Data_Header">কোন প্রোগ্রাম কত ইন্টারনেট খরচ করছে</sys:String>
+    <sys:String x:Key="Data_Explain">কোন প্রোগ্রাম কত ইন্টারনেট ডেটা খরচ করেছে, Windows নিজে যে হিসাব রাখে সেখান থেকে দেখানো হয়। শুধু পরিমাণ জানা যায়; কী পাঠানো হলো বা কোথায়, তা নয়। নিরাপত্তা এর কোনো কপি রাখে না, কোথাও পাঠায়ও না।</sys:String>
+    <sys:String x:Key="Data_Today">আজ</sys:String>
+    <sys:String x:Key="Data_Week">৭ দিন</sys:String>
+    <sys:String x:Key="Data_Month">৩০ দিন</sys:String>
+    <sys:String x:Key="Data_Reading">Windows-এর হিসাব পড়া হচ্ছে…</sys:String>
+    <sys:String x:Key="Data_None">এই সময়ে Windows কোনো ইন্টারনেট ডেটা গোনেনি।</sys:String>
+    <sys:String x:Key="Data_Failed">Windows এখন হিসাব দিতে পারেনি। নিরাপত্তা এক মিনিট পরে আবার চাইবে।</sys:String>
+    <sys:String x:Key="Data_Unsupported">এই Windows সংস্করণ প্রতি প্রোগ্রামের আলাদা হিসাব রাখে না।</sys:String>
+    <sys:String x:Key="Data_Partly">(কিছু সংযোগের হিসাব পাওয়া যায়নি।)</sys:String>
+    <sys:String x:Key="Data_Total">মোট {0}: নিয়েছে {1}, পাঠিয়েছে {2}</sys:String>
+    <sys:String x:Key="Data_Networks">Wi-Fi {0} · মোবাইল {1} · তার ও অন্যান্য {2}</sys:String>
+    <sys:String x:Key="Data_Row">নিয়েছে {0} · পাঠিয়েছে {1}</sys:String>
+    <sys:String x:Key="Data_News">গত কয়েক মিনিটে +{0}</sys:String>
+    <sys:String x:Key="Data_Unnamed">কোন প্রোগ্রাম, Windows বলে না</sys:String>
+    <sys:String x:Key="Data_All">আরও {0}টি দেখুন (মোট {1})</sys:String>
+    <sys:String x:Key="Data_Fewer">কম দেখান</sys:String>
+    <sys:String x:Key="Data_OpenSettings">Windows-এর নিজের ডেটা খরচের পাতা খুলুন</sys:String>
+    <sys:String x:Key="Data_Limit">সীমা: এটা Windows-এর হিসাব; প্রায় এক মিনিট পিছিয়ে থাকে, আর ইন্টারনেট কোম্পানির হিসাবের সাথে একটু কম-বেশি হতে পারে। VPN চালালে কিছু ডেটা দুবার গোনা হতে পারে। বেশি ডেটা মানেই খারাপ প্রোগ্রাম নয়।</sys:String>
+    <sys:String x:Key="Data_Listen_Header">কেউ গোপনে কথা শুনলে এখানে কী দেখা যেত?</sys:String>
+    <sys:String x:Key="Data_Listen_Body">সংকুচিত কথার শব্দ সাধারণত সেকেন্ডে প্রায় ২৪ কিলোবিট, অর্থাৎ ঘণ্টায় প্রায় ১০ MB। কোনো প্রোগ্রাম দিনে ৮ ঘণ্টা শব্দ পাঠালে "পাঠিয়েছে"-তে প্রায় ৮০ MB দেখাত। তবে কম দেখালেই নির্দোষ প্রমাণ হয় না: কম্পিউটারেই কথাকে লেখায় বদলে পাঠালে খুব কম ডেটা লাগে। ভিডিও কল, ছবি আর ব্যাকআপেও "পাঠিয়েছে" বড় হয়।</sys:String>
 </ResourceDictionary>
