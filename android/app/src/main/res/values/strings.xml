@@ -128,7 +128,7 @@
     </plurals>
     <string name="notif_new_app_title">Possible risk: %1$s</string>
     <string name="notif_prompt_title">Get warned about dangerous new apps</string>
-    <string name="notif_prompt_body">Every 15 minutes Nirapotta checks newly installed apps on this phone. If one looks like a fake bKash or wants control of your screen, it can tell you right away. We send nothing else.</string>
+    <string name="notif_prompt_body">Every 15 minutes Nirapotta checks newly installed apps on this phone. If one looks like a fake bKash or wants control of your screen, it can tell you right away. We send nothing else, unless you turn on the camera and microphone watch.</string>
     <string name="notif_prompt_allow">Allow notifications</string>
     <string name="notif_prompt_later">Not now</string>
     <string name="finding_this_phone">This phone\'s settings</string>
@@ -238,4 +238,59 @@
         <item quantity="other">%1$d new things to check</item>
     </plurals>
     <string name="live_dismiss">OK</string>
+
+    <!-- Decision 044: camera and microphone watch, and the "are they listening?" explainer (same words as Windows). -->
+    <string name="sensor_camera">Camera</string>
+    <string name="sensor_microphone">Microphone</string>
+    <string name="sensor_both">Camera and microphone</string>
+    <string name="sensor_probably">Probably %1$s</string>
+    <string name="sensor_probably_background">Probably %1$s (in the background)</string>
+    <string name="sensor_unknown">Could not tell which app</string>
+    <string name="sensor_no_access">Give Usage Access to see which app</string>
+    <string name="sensor_turned_on">%1$s in use</string>
+    <string name="sensor_turned_off">%1$s off</string>
+    <string name="sensor_since">since %1$s</string>
+    <string name="sensor_was_on_for">was on for %1$s</string>
+    <string name="sensor_duration_short">under a minute</string>
+    <string name="sensor_duration_hours">%1$d h %2$d min</string>
+    <string name="sensor_channel_watch">Camera and microphone watch running</string>
+    <string name="sensor_channel_watch_desc">The lasting, silent notification Android asks for while the watch is on.</string>
+    <string name="sensor_channel_use">Camera or microphone turned on</string>
+    <string name="sensor_channel_use_desc">A small pop-up, without sound, when an app starts using the camera or microphone.</string>
+    <string name="sensor_watch_on">Camera and microphone watch is on</string>
+    <string name="sensor_none_now">No app is using the camera or microphone now</string>
+    <string name="sensor_now_using">In use now: %1$s</string>
+    <string name="sensor_turn_off">Turn off</string>
+    <string name="sensor_title">Camera and microphone watch</string>
+    <string name="sensor_home_off">Want to know when an app turns the camera or microphone on? Turn on the watch.</string>
+    <string name="sensor_open">Open</string>
+    <string name="sensor_switch">Watch is on</string>
+    <string name="sensor_switch_body">When an app turns the camera or microphone on, a small pop-up appears at the top, even while you use another app. While the watch runs there is a lasting notification; Android requires it. Nirapotta never opens the camera or microphone itself; it does not even have permission to.</string>
+    <string name="sensor_not_running">The watch is not running now. Android or a battery saver may have stopped it; turn the switch off and on again.</string>
+    <string name="sensor_no_notifications">Notifications are not allowed, so there will be no pop-up. Only the list on this page works.</string>
+    <string name="sensor_allow_notifications">Open notification settings</string>
+    <string name="sensor_access_title">Want to know which app, too?</string>
+    <string name="sensor_access_body">Android says that the camera or microphone was turned on, but not by whom. With Usage Access, Nirapotta looks at that very moment which app is on the screen or running in the background and has the permission, and says \"probably X\". When you use which app is not used for anything else, not kept, and never leaves the phone.</string>
+    <string name="sensor_access_open">Open Usage Access settings</string>
+    <string name="sensor_access_on">Usage Access is given: the likely app will be named.</string>
+    <string name="sensor_now">In use now</string>
+    <string name="sensor_recent">Last 7 days</string>
+    <string name="sensor_none_recent">No use seen yet while the watch was on.</string>
+    <string name="sensor_older">Older, not shown here: %1$d</string>
+    <string name="sensor_clear">Clear the list</string>
+    <string name="sensor_privacy_settings">Open Android\'s Privacy settings</string>
+    <string name="sensor_privacy_body">If you see something you do not recognise, go here: on Android 12 and later the Privacy dashboard says for certain which app used the camera or microphone and when, and you can take the permission away there.</string>
+    <string name="sensor_limits">Limits: the app\'s name is a guess, not proof, so it always says \"probably\". When several apps run in the background, none is named. Phone-call audio, recording the phone\'s own sound and the \"Ok Google\" listening chip are not counted. The watch tells you; it does not block.</string>
+    <string name="myth_header">Do Facebook or Google listen to me to show ads?</string>
+    <string name="myth_short">In short: there is still no evidence that they secretly listen to show ads. But you are tracked, in other ways that work better than a microphone.</string>
+    <string name="myth_research">Research: Northeastern University researchers tested more than 17,000 apps and found no secret audio being sent; some apps did send screenshots and screen recordings to other companies (2018). Meta said in writing in 2016, and Zuckerberg told the US Congress in 2018, that they do not use the microphone for ads.</string>
+    <string name="myth_caution">Still, stay alert: in 2024 a sales deck from the marketing company Cox Media Group, called \"Active Listening\", leaked, claiming ads could be targeted from what people say near their phones. Google then removed them from its partner programme and Meta said it was looking into it. Whether it really worked was never shown.</string>
+    <string name="myth_show">Read</string>
+    <string name="myth_hide">Hide</string>
+    <string name="myth_why">So why a T-shirt ad after talking about T-shirts?\n• You, or someone on the same Wi‑Fi or in the same place, searched or looked earlier\n• The shop\'s website tells Facebook (Pixel) or Google (tags) which pages you saw\n• Location: which markets and shops you visit\n• Friends\' interests and the season: before Eid almost everyone sees clothes ads\n• The mind\'s trick: you remember the ad after the talk and forget the hundreds of others (frequency illusion)</string>
+    <string name="myth_do">What to do:\n• Facebook: Settings → Accounts Center → Your information and permissions → Your activity off Meta technologies → clear past activity and turn off future activity\n• Google: turn off Personalized ads at myadcenter.google.com\n• On this phone: Settings → Privacy (or Google) → Ads → Delete advertising ID\n• Take the microphone, camera and location away from apps that do not need them</string>
+    <plurals name="sensor_duration_minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 </resources>

@@ -19,6 +19,9 @@ class AppAnalyzer(context: Context) {
 
     data class Result(val iocMatches: Map<String, IocMatch>, val mfsMatches: Map<String, MfsMatch>, val assessment: Assessment)
 
+    /** Hidden monitoring from Echap's list (not disclosed parental control). */
+    fun isStalkerware(app: InstalledApp): Boolean = iocs.match(app)?.isStalkerware == true
+
     /** @param deviceFlags phone-wide flags from DeviceChecks; empty for the background new-app check. */
     fun analyze(apps: List<InstalledApp>, deviceFlags: Set<String> = emptySet()): Result {
         val iocMatches = apps.mapNotNull { a -> iocs.match(a)?.let { a.packageName to it } }.toMap()

@@ -12,8 +12,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
 import io.github.dipro20debnath.nirapotta.core.model.Consent
 import io.github.dipro20debnath.nirapotta.core.model.PRIVACY_POLICY_VERSION
+import io.github.dipro20debnath.nirapotta.core.model.SensorHistory
+import io.github.dipro20debnath.nirapotta.core.model.SensorUse
 import io.github.dipro20debnath.nirapotta.core.model.UserSettings
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
@@ -34,6 +37,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             simpleMode = p[Keys.simpleMode] ?: false,
             onboardingDone = p[Keys.onboardingDone] ?: false,
             consent = consentVersion?.let { Consent(p[Keys.consentGranted] ?: false, it, p[Keys.consentAt] ?: 0L) },
+            sensorWatch = p[Keys.sensorWatch] ?: false,
         )
     }
 
@@ -52,8 +56,38 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             it[Keys.consentVersion] = PRIVACY_POLICY_VERSION
             it[Keys.consentAt] = atEpochMillis
             it[Keys.onboardingDone] = true
+            if (!granted) {
+                it[Keys.sensorWatch] = false
+                it.remove(Keys.sensorHistory)
+            }
         }
     }
+
+    suspend fun setSensorWatch(enabled: Boolean) {
+        store.edit { it[Keys.sensorWatch] = enabled }
+    }
+
+    /** Camera and microphone uses of the last days, newest first (decision 044). */
+    val sensorHistory: Flow<List<SensorUse>> = store.data.map { SensorHistory.decode(lines(it)) }.distinctUntilChanged()
+
+    suspend fun addSensorUses(uses: List<SensorUse>, nowMillis: Long = System.currentTimeMillis()) {
+        store.edit { it[Keys.sensorHistory] = SensorHistory.add(lines(it), uses, nowMillis).joinToString("\n") }
+    }
+
+    /** Uses older than [SensorHistory.KEEP_DAYS] go even when nothing new happens. */
+    suspend fun trimSensorHistory(nowMillis: Long = System.currentTimeMillis()) {
+        store.edit { p ->
+            val before = lines(p)
+            val after = SensorHistory.keep(before, nowMillis)
+            if (after.size != before.size) p[Keys.sensorHistory] = after.joinToString("\n")
+        }
+    }
+
+    suspend fun clearSensorHistory() {
+        store.edit { it.remove(Keys.sensorHistory) }
+    }
+
+    private fun lines(p: Preferences): List<String> = p[Keys.sensorHistory]?.takeIf { it.isNotEmpty() }?.split("\n").orEmpty()
 
     /** When the background new-app check last ran; null before its first run. */
     suspend fun lastAppCheck(): Long? = store.data.first()[Keys.lastAppCheck]
@@ -70,6 +104,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     private object Keys {
+        val sensorWatch = booleanPreferencesKey("sensor_watch")
+        val sensorHistory = stringPreferencesKey("sensor_history")
         val recentNotifications = stringSetPreferencesKey("recent_notifications")
         val lastAppCheck = longPreferencesKey("last_app_check")
         val language = stringPreferencesKey("language")

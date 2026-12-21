@@ -3,6 +3,8 @@
 //  - riskyaccess (Day 24): an accessibility service that does nothing, the shape of the
 //    SikkahBot-style apps that ask for Accessibility. Once the tester (or CI) turns it on,
 //    Nirapotta should raise AND-004. It reads nothing, taps nothing and has no permissions.
+//  - sensoruse (decision 044): opens the camera and microphone for a few seconds, keeping nothing,
+//    so that the watch has something real to report.
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -23,6 +25,7 @@ android {
     productFlavors {
         create("fakemfs") { applicationIdSuffix = ".fakemfs" }
         create("riskyaccess") { applicationIdSuffix = ".riskyaccess" }
+        create("sensoruse") { applicationIdSuffix = ".sensoruse" }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

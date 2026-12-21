@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One bounce, then three rings twice; then still (docs/MOTION.md). -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/sensor_camera_on">
+    <target android:name="badge" android:animation="@animator/sensor_badge_pop" />
+    <target android:name="ring1" android:animation="@animator/sensor_ring_grow_1" />
+    <target android:name="ring1_line" android:animation="@animator/sensor_ring_fade_1" />
+    <target android:name="ring2" android:animation="@animator/sensor_ring_grow_2" />
+    <target android:name="ring2_line" android:animation="@animator/sensor_ring_fade_2" />
+    <target android:name="ring3" android:animation="@animator/sensor_ring_grow_3" />
+    <target android:name="ring3_line" android:animation="@animator/sensor_ring_fade_3" />
+</animated-vector>

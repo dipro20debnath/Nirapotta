@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- At rest: the badge, rings invisible. Moved by sensor_camera_on_moving.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="48dp" android:height="48dp" android:viewportWidth="48" android:viewportHeight="48">
+    <group android:name="ring1" android:pivotX="24" android:pivotY="24">
+        <path android:name="ring1_line" android:strokeColor="#FF0F766E" android:strokeWidth="1.5" android:strokeAlpha="0" android:pathData="M24,8 A16,16 0 1 1 24,40 A16,16 0 1 1 24,8 Z" />
+    </group>
+    <group android:name="ring2" android:pivotX="24" android:pivotY="24">
+        <path android:name="ring2_line" android:strokeColor="#FF0F766E" android:strokeWidth="1.5" android:strokeAlpha="0" android:pathData="M24,8 A16,16 0 1 1 24,40 A16,16 0 1 1 24,8 Z" />
+    </group>
+    <group android:name="ring3" android:pivotX="24" android:pivotY="24">
+        <path android:name="ring3_line" android:strokeColor="#FF0F766E" android:strokeWidth="1.5" android:strokeAlpha="0" android:pathData="M24,8 A16,16 0 1 1 24,40 A16,16 0 1 1 24,8 Z" />
+    </group>
+    <group android:name="badge" android:pivotX="24" android:pivotY="24">
+        <path android:fillColor="#FF0F766E" android:pathData="M24,8 A16,16 0 1 1 24,40 A16,16 0 1 1 24,8 Z" />
+        <group android:translateX="15" android:translateY="15" android:scaleX="0.75" android:scaleY="0.75">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M4,7 H7 L9,5 H15 L17,7 H20 A2,2 0 0 1 22,9 V18 A2,2 0 0 1 20,20 H4 A2,2 0 0 1 2,18 V9 A2,2 0 0 1 4,7 Z M12,9.2 A3.8,3.8 0 1 0 12,16.8 A3.8,3.8 0 1 0 12,9.2 Z" />
+        </group>
+    </group>
+</vector>

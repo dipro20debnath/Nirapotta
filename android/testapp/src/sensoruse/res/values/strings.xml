@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label">Sensor user (Nirapotta test)</string>
+    <string name="notice">This test app opens the camera and the microphone for 10 seconds, so that Nirapotta\'s watch has something to see. It takes no picture, keeps no sound and has no internet permission.\n\nএই পরীক্ষার অ্যাপ ১০ সেকেন্ড ক্যামেরা ও মাইক খোলে, যেন নিরাপত্তার পাহারা দেখার মতো কিছু পায়। কোনো ছবি তোলে না, শব্দ রাখে না, ইন্টারনেট অনুমতিও নেই।</string>
+</resources>

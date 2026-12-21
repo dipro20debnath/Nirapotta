@@ -8,6 +8,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import io.github.dipro20debnath.nirapotta.core.model.Guess
+import io.github.dipro20debnath.nirapotta.core.model.GuessReason
+import io.github.dipro20debnath.nirapotta.core.model.Sensor
+import io.github.dipro20debnath.nirapotta.core.model.SensorUse
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -65,5 +69,28 @@ class SettingsRepositoryTest {
         assertEquals(null, repo.lastAppCheck())
         repo.setLastAppCheck(42L)
         assertEquals(42L, repo.lastAppCheck())
+    }
+
+    @Test
+    fun sensorWatchIsOffUntilTurnedOnAndWithdrawingConsentEndsItAndForgetsTheList() = runTest(UnconfinedTestDispatcher()) {
+        val repo = repository()
+        repo.recordConsent(granted = true)
+        assertFalse(repo.settings.first().mayWatchSensors)
+        repo.setSensorWatch(true)
+        assertTrue(repo.settings.first().mayWatchSensors)
+        val use = SensorUse(Sensor.Camera, Guess("com.example.call", GuessReason.OnScreen), 1_000, 2_000)
+        repo.addSensorUses(listOf(use), nowMillis = 3_000)
+        assertEquals(listOf(use), repo.sensorHistory.first())
+        repo.recordConsent(granted = false)
+        assertFalse(repo.settings.first().sensorWatch)
+        assertTrue(repo.sensorHistory.first().isEmpty())
+    }
+
+    @Test
+    fun oldSensorUsesAreForgotten() = runTest(UnconfinedTestDispatcher()) {
+        val repo = repository()
+        repo.addSensorUses(listOf(SensorUse(Sensor.Microphone, Guess(null, GuessReason.NoAccess), 1, 2)), nowMillis = 3)
+        repo.trimSensorHistory(nowMillis = 8 * 86_400_000L)
+        assertTrue(repo.sensorHistory.first().isEmpty())
     }
 }

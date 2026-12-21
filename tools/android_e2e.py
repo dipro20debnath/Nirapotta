@@ -11,11 +11,16 @@ job forced) and reads its CPU cost from Android's battery statistics. With --ris
 it also opens the screen helper's details, taps "Uninstall", confirms Android's own dialog, and
 requires the "was uninstalled" note and a "Removed" score card on the home screen; then installs
 it again with adb while the app is open and requires a "Newly installed" card (the live score).
+With --sensor (decision 044), it turns the camera and microphone watch on, gives Usage Access as
+Settings would, lets the dummy "Sensor user (Nirapotta test)" really open the camera, then the
+microphone, and requires a notification that says so, names it as "probably", and later says for how
+long; measures how late it came against the dummy's own log, and what the watch costs while idle;
+requires the watch to go on by itself after an app update, and to end when turned off.
 Fails if the app crashes. Works with the release (R8) build, which is the point: R8
 problems only show when the app runs. Used by .github/workflows/android.yml.
 
   android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-fakemfs-debug.apk \
-      --risky testapp-riskyaccess-debug.apk --out e2e/
+      --risky testapp-riskyaccess-debug.apk --sensor testapp-sensoruse-debug.apk --out e2e/
 
 Matches text in Bengali or English, whichever language the app shows.
 """
@@ -55,6 +60,19 @@ SYSTEM_OK = r"^(OK|ঠিক আছে)$"
 UNINSTALLED = r"Screen helper \(Nirapotta test\) (was uninstalled|আনইনস্টল হয়েছে)"
 LIVE_REMOVED = r"^(Removed|সরানো হয়েছে): .*Screen helper \(Nirapotta test\)"
 LIVE_INSTALLED = r"^(Newly installed|নতুন ইনস্টল): .*Screen helper \(Nirapotta test\)"
+
+SENSOR_PACKAGE = "io.github.dipro20debnath.nirapotta.testfixture.sensoruse"
+SENSOR_ACTIVITY = f"{SENSOR_PACKAGE}/io.github.dipro20debnath.nirapotta.testfixture.SensorActivity"
+SENSOR_TITLE = r"^(Camera and microphone watch|ক্যামেরা ও মাইক পাহারা)$"
+SENSOR_OPEN = r"^(Open|দেখুন)$"
+SENSOR_SWITCH = r"^(Watch is on|পাহারা চালু)$"
+SENSOR_IDLE = r"^(No app is using the camera or microphone now|এখন কোনো অ্যাপ ক্যামেরা বা মাইক ব্যবহার করছে না)$"
+SENSOR_ASK_ACCESS = r"^(Open Usage Access settings|Usage Access সেটিং খুলুন)$"
+SENSOR_WHO = r"(Probably|সম্ভবত) Sensor user \(Nirapotta test\)"
+SENSOR_ENDED = r"(was on for|চালু ছিল)"
+SENSOR_ON_TITLE = {"camera": r"^(Camera in use|ক্যামেরা চালু হয়েছে)$", "microphone": r"^(Microphone in use|মাইক চালু হয়েছে)$"}
+SENSOR_OFF_TITLE = {"camera": r"^(Camera off|ক্যামেরা বন্ধ হয়েছে)$", "microphone": r"^(Microphone off|মাইক বন্ধ হয়েছে)$"}
+SENSOR_USE_ID = 3  # SensorNotifier.USE_ID
 
 
 @dataclass
@@ -258,6 +276,162 @@ def uninstall_and_live_score(d: Device, risky_apk: str) -> None:
     d.screenshot("live-installed")
 
 
+@dataclass
+class Notice:
+    title: str
+    text: str
+    posted_ms: int
+    importance: int
+
+
+def notice(dump: str, notification_id: int) -> Notice | None:
+    """Nirapotta's notification with this id in 'dumpsys notification --noredact', as Android holds it."""
+    for part in dump.split("NotificationRecord(")[1:]:
+        if f"pkg={PACKAGE} " not in part or not re.search(rf"\bid={notification_id}\b", part.splitlines()[0]):
+            continue
+
+        def field(pattern: str) -> str:
+            m = re.search(pattern, part, re.M)
+            return m.group(1) if m else ""
+        return Notice(field(r"android\.title=(?:\w+ )?\((.*)\)$"), field(r"android\.text=(?:\w+ )?\((.*)\)$"),
+                      int(field(r"mUpdateTimeMs=(\d+)") or 0), int(field(r"\bimportance=(\d+)") or 0))
+    return None
+
+
+def fixture_ms(logcat: str, words: str) -> int | None:
+    """When the dummy last logged these words, from 'logcat -v epoch': seconds.milliseconds first on the line."""
+    found = re.findall(rf"^\s*(\d+)\.(\d{{3}}) .*NirapottaSensorTest\s*: {re.escape(words)}\s*$", logcat, re.M)
+    return int(found[-1][0]) * 1000 + int(found[-1][1]) if found else None
+
+
+def popped_up(events: str, after_ms: int) -> bool:
+    """Whether SystemUI's event log says one of Nirapotta's notifications came down over the screen since then."""
+    for line in events.splitlines():
+        m = re.match(r"\s*(\d+)\.\d{3} ", line)
+        if m and int(m.group(1)) * 1000 >= after_ms and "heads_up" in line and f"|{PACKAGE}|" in line:
+            return True
+    return False
+
+
+def _watching(d: Device) -> bool:
+    out = d.shell("dumpsys", "activity", "services", PACKAGE, check=False)
+    return "SensorWatchService" in out and "isForeground=true" in out
+
+
+def _wait(what: str, timeout: float, ready):
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if (got := ready()):
+            return got
+        time.sleep(0.5)
+    raise AssertionError(f"not within {timeout:.0f}s: {what}")
+
+
+def _open_sensors(d: Device) -> None:
+    """The way the notification opens it: straight to the watch's screen."""
+    d.shell("am", "start", "-W", "-n", ACTIVITY, "--ez", "open_sensors", "true")
+    d.wait_for(SENSOR_SWITCH)
+
+
+def _sensor_notice(d: Device, title: str, after_ms: int) -> Notice | None:
+    n = notice(d.shell("dumpsys", "notification", "--noredact", check=False), SENSOR_USE_ID)
+    return n if n and n.posted_ms >= after_ms and re.search(title, n.title) else None
+
+
+def _one_use(d: Device, sensor: str) -> dict:
+    d.shell("input", "keyevent", "KEYCODE_HOME")
+    begin = _device_ms(d)
+
+    def log() -> str:
+        return d.run("logcat", "-d", "-v", "epoch", "-s", "NirapottaSensorTest:*", check=False)
+    d.shell("am", "start", "-W", "-n", SENSOR_ACTIVITY, "--es", "use", sensor, "--ei", "seconds", "8")
+    try:
+        on = _wait(f"notification that the {sensor} is on", 20, lambda: _sensor_notice(d, SENSOR_ON_TITLE[sensor], begin))
+        d.screenshot(f"{sensor}-on")
+        off = _wait(f"notification that the {sensor} is off", 30, lambda: _sensor_notice(d, SENSOR_OFF_TITLE[sensor], begin))
+    except AssertionError:
+        d.screenshot(f"missing-{sensor}")
+        lines = d.shell("dumpsys", "notification", "--noredact", check=False).splitlines()
+        ours = [i for i, line in enumerate(lines) if "NotificationRecord(" in line and PACKAGE in line]
+        print("the dummy said:", log(), "Nirapotta's notifications:", *(line for i in ours for line in lines[i:i + 60]), sep="\n")
+        raise
+    if not re.search(SENSOR_WHO, on.text):
+        raise AssertionError(f"the {sensor} notification does not name the dummy as probable: {on.text!r}")
+    if not re.search(SENSOR_ENDED, off.text):
+        raise AssertionError(f"the {sensor} notification does not say for how long: {off.text!r}")
+    if on.importance < 4:
+        raise AssertionError(f"the {sensor} notification cannot pop up: importance {on.importance}")
+    said = log()
+    started, ended = fixture_ms(said, f"{sensor} on"), fixture_ms(said, f"{sensor} off")
+    if started is None or ended is None:
+        raise AssertionError(f"the dummy did not say when it used the {sensor}: {said!r}")
+    # SystemUI writes this when a notification really comes down over the screen.
+    popped = popped_up(d.run("logcat", "-b", "events", "-d", "-v", "epoch", check=False), begin)
+    print(f"{sensor}: {on.title!r}, {on.text!r}, {on.posted_ms - started} ms after it was opened; "
+          f"{off.title!r}, {off.text!r}, {off.posted_ms - ended} ms after it was closed; "
+          f"pop-up seen in Android's event log: {popped}")
+    return {"on_ms": on.posted_ms - started, "off_ms": off.posted_ms - ended}
+
+
+def _idle_cost(d: Device, seconds: int = 30) -> int | None:
+    """The app's CPU while the watch waits and nothing happens, from battery statistics."""
+    uid = app_uid(d.shell("cmd", "package", "list", "packages", "-U", PACKAGE, check=False))
+    d.shell("input", "keyevent", "KEYCODE_HOME")
+    time.sleep(3)
+    d.shell("dumpsys", "battery", "unplug", check=False)
+    try:
+        d.shell("dumpsys", "batterystats", "--checkin", check=False)
+        d.shell("dumpsys", "batterystats", "--reset", check=False)
+        time.sleep(seconds)
+        checkin = d.shell("dumpsys", "batterystats", "--checkin", check=False)
+    finally:
+        d.shell("dumpsys", "battery", "reset", check=False)
+    # No line for the app means Android booked no CPU to it at all.
+    return (checkin_cpu_ms(checkin, uid) or 0) if uid and "9," in checkin else None
+
+
+def sensor_watch(d: Device, app_apk: str) -> None:
+    """Decision 044 on a real Android: see the top of this file."""
+    d.shell("am", "start", "-W", "-n", ACTIVITY)
+    d.wait_for(SENSOR_TITLE, timeout=60, scroll=True)
+    for _ in range(6):
+        button = find_after(d.nodes(), SENSOR_TITLE, SENSOR_OPEN)
+        if button is not None:
+            break
+        d.nudge()
+    else:
+        d.screenshot("missing-sensor-button")
+        raise AssertionError("no button on the camera and microphone card")
+    d.tap_node(button)
+    if _watching(d):
+        raise AssertionError("the watch runs although nobody turned it on")
+    d.tap(SENSOR_SWITCH)
+    d.wait_for(SENSOR_IDLE, scroll=True)
+    _wait("the watch as a foreground service", 15, lambda: _watching(d))
+    d.wait_for(SENSOR_ASK_ACCESS, scroll=True)
+    d.screenshot("sensor-watch-on")
+    # What the user does in Settings > Special app access > Usage access.
+    d.shell("appops", "set", PACKAGE, "GET_USAGE_STATS", "allow")
+    times = {sensor: _one_use(d, sensor) for sensor in ("camera", "microphone")}
+    _open_sensors(d)
+    who = d.wait_for(SENSOR_WHO, scroll=True)
+    print(f"the list of the last days says {who.text!r}")
+    d.screenshot("sensor-history")
+    idle = _idle_cost(d)
+    print(f"the watch with nothing happening: {idle} ms of CPU in 30 s")
+    # An update ends the app; the watch must go on without anyone opening it.
+    print(d.run("install", "-r", app_apk).strip())
+    _wait("the watch after an update of the app", 60, lambda: _watching(d))
+    print("the watch went on by itself after an app update")
+    _open_sensors(d)
+    d.tap(SENSOR_SWITCH)
+    _wait("the end of the watch after it was turned off", 15, lambda: not _watching(d))
+    print("turned off: the service is gone")
+    late = {f"{s} {k}": v for s, t in times.items() for k, v in t.items() if v > 5_000}
+    if late:
+        raise AssertionError(f"the notification came later than 5 s: {late}")
+
+
 # "Total cpu time: u=1s 234ms s=56ms" in dumpsys batterystats; times may carry h/m/s/ms parts.
 CPU_LINE = re.compile(r"Total cpu time: u=(?P<u>[0-9hms ]+?) s=(?P<s>[0-9hms ]+?)(?:\s|$)")
 # Android 14+ (WorkManager uses a JobScheduler namespace):
@@ -456,6 +630,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--app", required=True)
     p.add_argument("--fixture", required=True)
     p.add_argument("--risky", help="the riskyaccess test app; its accessibility service is turned on before the scan")
+    p.add_argument("--sensor", help="the sensoruse test app; opens the camera and microphone for the watch to see")
     p.add_argument("--out", type=Path, default=Path("e2e"))
     a = p.parse_args(argv)
 
@@ -493,6 +668,10 @@ def main(argv: list[str] | None = None) -> int:
     d.screenshot("log-intact")
     if a.risky:
         uninstall_and_live_score(d, a.risky)
+    if a.sensor:
+        print(d.run("install", "-r", "-g", a.sensor).strip())
+        # Before the background check below: Android never ends an app whose foreground service runs.
+        sensor_watch(d, a.app)
 
     crashes = d.crashes()
     if crashes or not d.alive():
@@ -509,7 +688,8 @@ def main(argv: list[str] | None = None) -> int:
     if crashes:
         print("crashed during the background check:\n" + crashes, file=sys.stderr)
         return 1
-    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged, uninstalled, live score updated twice" if a.risky else "") + ", log intact"
+    print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged, uninstalled, live score updated twice" if a.risky else "")
+          + (", camera and microphone use reported" if a.sensor else "") + ", log intact"
           + (", background check measured" if cost else ", background check NOT measured") + ", no crash")
     return 0
 

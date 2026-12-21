@@ -26,9 +26,14 @@ data class UserSettings(
     val simpleMode: Boolean = false,
     val onboardingDone: Boolean = false,
     val consent: Consent? = null,
+    /** Decision 044: the user turned the camera and microphone watch on (off until then: it needs a lasting notification). */
+    val sensorWatch: Boolean = false,
 ) {
     /** Scanning installed apps needs consent to the current policy version. */
     val mayScan: Boolean get() = consent?.granted == true && consent.policyVersion == PRIVACY_POLICY_VERSION
+
+    /** The watch runs only while both the switch and the consent are on. */
+    val mayWatchSensors: Boolean get() = sensorWatch && mayScan
 
     /** Onboarding runs again if it never finished or the policy changed since the user chose. */
     val needsOnboarding: Boolean get() = !onboardingDone || consent?.policyVersion != PRIVACY_POLICY_VERSION

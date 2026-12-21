@@ -128,7 +128,7 @@
     </plurals>
     <string name="notif_new_app_title">সম্ভাব্য ঝুঁকি: %1$s</string>
     <string name="notif_prompt_title">বিপজ্জনক নতুন অ্যাপের সতর্কতা পান</string>
-    <string name="notif_prompt_body">প্রতি ১৫ মিনিটে নিরাপত্তা এই ফোনে নতুন ইনস্টল হওয়া অ্যাপ দেখে। কোনোটা ভুয়া bKash-এর মতো হলে বা পর্দার নিয়ন্ত্রণ চাইলে সঙ্গে সঙ্গে জানাতে পারে। এ ছাড়া অন্য কোনো নোটিফিকেশন পাঠাই না।</string>
+    <string name="notif_prompt_body">প্রতি ১৫ মিনিটে নিরাপত্তা এই ফোনে নতুন ইনস্টল হওয়া অ্যাপ দেখে। কোনোটা ভুয়া bKash-এর মতো হলে বা পর্দার নিয়ন্ত্রণ চাইলে সঙ্গে সঙ্গে জানাতে পারে। এ ছাড়া অন্য কোনো নোটিফিকেশন পাঠাই না, যদি না আপনি ক্যামেরা ও মাইক পাহারা চালু করেন।</string>
     <string name="notif_prompt_allow">নোটিফিকেশন চালু করুন</string>
     <string name="notif_prompt_later">এখন না</string>
     <string name="finding_this_phone">এই ফোনের সেটিং</string>
@@ -238,4 +238,59 @@
         <item quantity="other">%1$dটি নতুন বিষয় দেখে নিন</item>
     </plurals>
     <string name="live_dismiss">ঠিক আছে</string>
+
+    <!-- Decision 044: camera and microphone watch, and the "are they listening?" explainer (same words as Windows). -->
+    <string name="sensor_camera">ক্যামেরা</string>
+    <string name="sensor_microphone">মাইক</string>
+    <string name="sensor_both">ক্যামেরা ও মাইক</string>
+    <string name="sensor_probably">সম্ভবত %1$s</string>
+    <string name="sensor_probably_background">সম্ভবত %1$s (পেছনে চলছে)</string>
+    <string name="sensor_unknown">কোন অ্যাপ, বোঝা যায়নি</string>
+    <string name="sensor_no_access">কোন অ্যাপ, জানতে Usage Access দিন</string>
+    <string name="sensor_turned_on">%1$s চালু হয়েছে</string>
+    <string name="sensor_turned_off">%1$s বন্ধ হয়েছে</string>
+    <string name="sensor_since">%1$s থেকে</string>
+    <string name="sensor_was_on_for">%1$s চালু ছিল</string>
+    <string name="sensor_duration_short">১ মিনিটের কম</string>
+    <string name="sensor_duration_hours">%1$d ঘণ্টা %2$d মিনিট</string>
+    <string name="sensor_channel_watch">ক্যামেরা ও মাইক পাহারা চলছে</string>
+    <string name="sensor_channel_watch_desc">পাহারা চালু থাকলে Android এই স্থায়ী, শব্দহীন নোটিফিকেশন দেখাতে বলে।</string>
+    <string name="sensor_channel_use">ক্যামেরা বা মাইক চালু হলে</string>
+    <string name="sensor_channel_use_desc">কোনো অ্যাপ ক্যামেরা বা মাইক চালু করলেই ছোট পপ-আপ, শব্দ ছাড়া।</string>
+    <string name="sensor_watch_on">ক্যামেরা ও মাইক পাহারা চালু</string>
+    <string name="sensor_none_now">এখন কোনো অ্যাপ ক্যামেরা বা মাইক ব্যবহার করছে না</string>
+    <string name="sensor_now_using">এখন চালু: %1$s</string>
+    <string name="sensor_turn_off">পাহারা বন্ধ করুন</string>
+    <string name="sensor_title">ক্যামেরা ও মাইক পাহারা</string>
+    <string name="sensor_home_off">কোনো অ্যাপ ক্যামেরা বা মাইক চালু করলেই জানতে চান? পাহারা চালু করুন।</string>
+    <string name="sensor_open">দেখুন</string>
+    <string name="sensor_switch">পাহারা চালু</string>
+    <string name="sensor_switch_body">কোনো অ্যাপ ক্যামেরা বা মাইক চালু করলেই ওপরে ছোট পপ-আপ আসবে, আপনি অন্য অ্যাপে থাকলেও। পাহারা চলার সময় নোটিফিকেশন বারে একটা স্থায়ী নোটিফিকেশন থাকে; Android-এর নিয়ম। নিরাপত্তা নিজে ক্যামেরা বা মাইক কখনো খোলে না; সেই অনুমতিই অ্যাপটার নেই।</string>
+    <string name="sensor_not_running">পাহারা এখন চলছে না। Android বা ব্যাটারি সেভার থামিয়ে থাকতে পারে; সুইচটা বন্ধ করে আবার চালু করুন।</string>
+    <string name="sensor_no_notifications">নোটিফিকেশনের অনুমতি নেই, তাই পপ-আপ আসবে না। শুধু এই পাতার তালিকা কাজ করবে।</string>
+    <string name="sensor_allow_notifications">নোটিফিকেশন সেটিং খুলুন</string>
+    <string name="sensor_access_title">কোন অ্যাপ, সেটাও জানতে চান?</string>
+    <string name="sensor_access_body">Android জানায় ক্যামেরা বা মাইক চালু হয়েছে, কিন্তু কে চালু করেছে তা জানায় না। Usage Access দিলে নিরাপত্তা ঠিক সেই মুহূর্তে দেখে কোন অ্যাপ পর্দায় বা পেছনে চলছে আর তার অনুমতি আছে কি না, আর বলে \"সম্ভবত অমুক\"। কোন অ্যাপ কখন ব্যবহার করেন, সেই তথ্য আর কোনো কাজে লাগে না, জমা রাখা হয় না, ফোনের বাইরে যায় না।</string>
+    <string name="sensor_access_open">Usage Access সেটিং খুলুন</string>
+    <string name="sensor_access_on">Usage Access দেওয়া আছে: অ্যাপের সম্ভাব্য নাম দেখানো হবে।</string>
+    <string name="sensor_now">এখন চালু</string>
+    <string name="sensor_recent">গত ৭ দিনে</string>
+    <string name="sensor_none_recent">পাহারা চালু থাকার সময় এখনো কোনো ব্যবহার দেখা যায়নি।</string>
+    <string name="sensor_older">আরও পুরোনো, এখানে দেখানো হয়নি: %1$d</string>
+    <string name="sensor_clear">তালিকা মুছুন</string>
+    <string name="sensor_privacy_settings">Android-এর Privacy সেটিং খুলুন</string>
+    <string name="sensor_privacy_body">অচেনা কিছু দেখলে এখানে যান: Android ১২ আর পরের ফোনে Privacy dashboard নিশ্চিত করে বলে কোন অ্যাপ কখন ক্যামেরা বা মাইক ব্যবহার করেছে, আর সেখান থেকেই অনুমতি তুলে নেওয়া যায়।</string>
+    <string name="sensor_limits">সীমা: অ্যাপের নাম অনুমান, প্রমাণ নয়; তাই সবসময় \"সম্ভবত\" লেখা থাকে। একসাথে কয়েকটা অ্যাপ পেছনে চললে নাম বলা হয় না। ফোনকলের কথা, ফোনের নিজের শব্দ রেকর্ড আর \"Ok Google\" শোনার চিপ এখানে ধরা হয় না। পাহারা জানায়, আটকায় না।</string>
+    <string name="myth_header">ফেসবুক বা গুগল কি আমার কথা শুনে বিজ্ঞাপন দেখায়?</string>
+    <string name="myth_short">সংক্ষেপে: গোপনে কথা শুনে বিজ্ঞাপন দেখানোর কোনো প্রমাণ এখনো পাওয়া যায়নি। কিন্তু আপনার ওপর নজর ঠিকই রাখা হয়, অন্য পথে, আর সেই পথগুলো মাইকের চেয়েও বেশি কাজের।</string>
+    <string name="myth_research">গবেষণা: Northeastern University-র গবেষকেরা ১৭,০০০-এর বেশি অ্যাপ পরীক্ষা করে গোপনে অডিও পাঠানোর প্রমাণ পাননি; তবে কিছু অ্যাপ স্ক্রিনের ছবি আর ভিডিও অন্য কোম্পানিকে পাঠাচ্ছিল (২০১৮)। Meta ২০১৬ সালে লিখিতভাবে, আর জাকারবার্গ ২০১৮ সালে মার্কিন কংগ্রেসে বলেছেন, বিজ্ঞাপনের জন্য তারা মাইক ব্যবহার করে না।</string>
+    <string name="myth_caution">তবে চোখ খোলা রাখুন: ২০২৪ সালে Cox Media Group নামের একটি মার্কেটিং কোম্পানির \"Active Listening\" নামের বিক্রির প্রেজেন্টেশন ফাঁস হয়, যেখানে দাবি ছিল ফোনের কাছে বলা কথা শুনে বিজ্ঞাপন দেওয়া যায়। এরপর Google তাদের পার্টনার প্রোগ্রাম থেকে বাদ দেয়, Meta বলে খতিয়ে দেখছে। দাবিটা আসলে কাজ করত কি না, প্রমাণ হয়নি।</string>
+    <string name="myth_show">পড়ুন</string>
+    <string name="myth_hide">লুকান</string>
+    <string name="myth_why">তাহলে T-shirt নিয়ে কথা বলার পর T-shirt-এর বিজ্ঞাপন কেন?\n• আপনি, বা একই Wi‑Fi বা একই জায়গার কেউ, আগে খুঁজেছেন বা দেখেছেন\n• দোকানের ওয়েবসাইটে Facebook Pixel বা Google-এর ট্যাগ আপনার দেখা পাতা জানিয়ে দেয়\n• লোকেশন: আপনি কোন মার্কেট বা দোকানে যান\n• বন্ধুদের আগ্রহ আর মৌসুম: ঈদের আগে পোশাকের বিজ্ঞাপন প্রায় সবাই পায়\n• মনের খেলা: কথার পরের বিজ্ঞাপনটা মনে থাকে, বাকি শত শত বিজ্ঞাপন ভুলে যাই (frequency illusion)</string>
+    <string name="myth_do">কী করবেন:\n• Facebook: Settings → Accounts Center → Your information and permissions → Your activity off Meta technologies → আগের তথ্য মুছুন আর ভবিষ্যতের তথ্য বন্ধ করুন\n• Google: myadcenter.google.com-এ Personalized ads বন্ধ করুন\n• এই ফোনে: Settings → Privacy (বা Google) → Ads → Delete advertising ID\n• যে অ্যাপের মাইক, ক্যামেরা বা লোকেশন লাগে না, তার অনুমতি তুলে নিন</string>
+    <plurals name="sensor_duration_minutes">
+        <item quantity="one">%1$d মিনিট</item>
+        <item quantity="other">%1$d মিনিট</item>
+    </plurals>
 </resources>

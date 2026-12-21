@@ -45,6 +45,9 @@ import io.github.dipro20debnath.nirapotta.ui.InventoryScreen
 import io.github.dipro20debnath.nirapotta.ui.InventoryViewModel
 import io.github.dipro20debnath.nirapotta.ui.LinkCheckScreen
 import io.github.dipro20debnath.nirapotta.ui.OnboardingScreen
+import io.github.dipro20debnath.nirapotta.ui.SensorRoute
+import io.github.dipro20debnath.nirapotta.ui.rememberSensorWatch
+import io.github.dipro20debnath.nirapotta.sensors.SensorNotifier
 import kotlinx.coroutines.launch
 
 // AppCompatActivity (not ComponentActivity) so per-app language works on Android 10-12.
@@ -66,8 +69,12 @@ class MainActivity : AppCompatActivity() {
     /** Text shared to the app (a link or an SMS from Messages, WhatsApp...): opens the link check. */
     private var sharedText by mutableStateOf<String?>(null)
 
+    /** Opened from the camera and microphone notification: show who used them. */
+    private var sensorsAsked by mutableStateOf(false)
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        sensorsAsked = intent.getBooleanExtra(SensorNotifier.EXTRA_OPEN_SENSORS, false)
         notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
         sharedText = sharedTextOf(intent)
     }
@@ -81,6 +88,7 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             notificationFocus = intent.getStringExtra(RiskNotifier.EXTRA_FOCUS_PACKAGE)
             sharedText = sharedTextOf(intent)
+            sensorsAsked = intent.getBooleanExtra(SensorNotifier.EXTRA_OPEN_SENSORS, false)
         }
         // Channels exist from the first start, so they can be tuned in system settings before any alert.
         RiskNotifier(this).ensureChannels()
@@ -90,6 +98,7 @@ class MainActivity : AppCompatActivity() {
             var reviewingConsent by rememberSaveable { mutableStateOf(false) }
             var showInventory by rememberSaveable { mutableStateOf(false) }
             var showLinkCheck by rememberSaveable { mutableStateOf(false) }
+            var showSensors by rememberSaveable { mutableStateOf(false) }
             var linkText by rememberSaveable { mutableStateOf<String?>(null) }
             var focusApp by rememberSaveable { mutableStateOf<String?>(null) }
             val inventory: InventoryViewModel = viewModel()
@@ -124,11 +133,16 @@ class MainActivity : AppCompatActivity() {
                     null -> Unit
                 }
             }
+            val sensors = rememberSensorWatch(current, settingsRepository)
+            // The newest request wins over whichever screen was open.
             LaunchedEffect(sharedText) {
                 sharedText?.let { linkText = it; showLinkCheck = true; sharedText = null }
             }
             LaunchedEffect(notificationFocus) {
-                notificationFocus?.let { focusApp = it; showInventory = true; notificationFocus = null }
+                notificationFocus?.let { focusApp = it; showInventory = true; showSensors = false; notificationFocus = null }
+            }
+            LaunchedEffect(sensorsAsked) {
+                if (sensorsAsked) { showSensors = true; showLinkCheck = false; linkText = null; sensorsAsked = false }
             }
 
             NirapottaTheme(simpleMode = current?.simpleMode ?: false) {
@@ -161,6 +175,8 @@ class MainActivity : AppCompatActivity() {
                         onBack = { showLinkCheck = false; linkText = null },
                     )
 
+                    showSensors && current.mayScan -> SensorRoute(sensors, settingsRepository, onBack = { showSensors = false })
+
                     // The scan reads the app list, so it is only reachable with consent.
                     showInventory && current.mayScan -> InventoryScreen(
                         state = inventoryState,
@@ -188,6 +204,8 @@ class MainActivity : AppCompatActivity() {
                         onSimpleModeChange = { enabled -> scope.launch { settingsRepository.setSimpleMode(enabled) } },
                         change = scoreChange,
                         onDismissChange = inventory::dismissChange,
+                        sensors = sensors,
+                        onOpenSensors = { showSensors = true },
                     )
                 }
             }

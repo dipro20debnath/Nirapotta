@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Decision 044: the pop-up's content inside Android's own notification frame. The title says it all, so the badge is not read aloud. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false"
+    android:gravity="center_vertical"
+    android:orientation="horizontal">
+
+    <FrameLayout android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="8dp">
+        <ProgressBar android:id="@+id/badge_camera" android:layout_width="48dp" android:layout_height="48dp" android:minWidth="48dp" android:maxWidth="48dp"
+            android:minHeight="48dp" android:maxHeight="48dp" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/sensor_camera_on_moving"
+            android:importantForAccessibility="no" android:visibility="gone" />
+        <ProgressBar android:id="@+id/badge_microphone" android:layout_width="48dp" android:layout_height="48dp" android:minWidth="48dp" android:maxWidth="48dp"
+            android:minHeight="48dp" android:maxHeight="48dp" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/sensor_microphone_on_moving"
+            android:importantForAccessibility="no" android:visibility="gone" />
+        <ProgressBar android:id="@+id/badge_both" android:layout_width="48dp" android:layout_height="48dp" android:minWidth="48dp" android:maxWidth="48dp"
+            android:minHeight="48dp" android:maxHeight="48dp" android:indeterminateOnly="true" android:indeterminateDrawable="@drawable/sensor_both_on_moving"
+            android:importantForAccessibility="no" android:visibility="gone" />
+        <ImageView android:id="@+id/badge_off" android:layout_width="48dp" android:layout_height="48dp" android:importantForAccessibility="no" android:visibility="gone" />
+    </FrameLayout>
+
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/title" style="@style/TextAppearance.Compat.Notification.Title" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="1" />
+        <TextView android:id="@+id/text" style="@style/TextAppearance.Compat.Notification" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:maxLines="2" />
+    </LinearLayout>
+</LinearLayout>

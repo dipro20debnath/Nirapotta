@@ -124,5 +124,39 @@ class BatteryParseTest(unittest.TestCase):
         self.assertEqual(("androidx.work.systemjobscheduler", "1"), e2e.find_job(dump))
 
 
+class SensorTest(unittest.TestCase):
+    DUMP = """  Notification List:
+    NotificationRecord(0x01: pkg=io.github.dipro20debnath.nirapotta.testfixture.fakemfs user=UserHandle{0} id=3 tag=null importance=3 key=0|x: Notification(channel=a))
+          android.title=String (Not ours)
+    NotificationRecord(0x02: pkg=io.github.dipro20debnath.nirapotta user=UserHandle{0} id=2 tag=null importance=2 key=0|x: Notification(channel=sensor_watch))
+          android.title=String (Camera and microphone watch is on)
+    NotificationRecord(0x03: pkg=io.github.dipro20debnath.nirapotta user=UserHandle{0} id=3 tag=null importance=4 key=0|x: Notification(channel=sensor_use))
+          android.title=String (Camera in use)
+          android.text=String (Probably Sensor user (Nirapotta test) · since 3:05 PM)
+      mCreationTimeMs=1700000000000
+      mUpdateTimeMs=1700000001234
+"""
+
+    def test_reads_our_notification_only(self):
+        n = e2e.notice(self.DUMP, 3)
+        self.assertEqual(("Camera in use", 1700000001234, 4), (n.title, n.posted_ms, n.importance))
+        self.assertRegex(n.text, e2e.SENSOR_WHO)
+        self.assertRegex(n.title, e2e.SENSOR_ON_TITLE["camera"])
+        self.assertIsNone(e2e.notice(self.DUMP, 9))
+
+    def test_last_time_the_dummy_spoke(self):
+        log = ("  1700000000.100  5  5 I NirapottaSensorTest: camera on\n"
+               "  1700000008.250  5  5 I NirapottaSensorTest: camera off\n"
+               "  1700000020.007  5  5 I NirapottaSensorTest: camera on\n")
+        self.assertEqual(1700000020007, e2e.fixture_ms(log, "camera on"))
+        self.assertEqual(1700000008250, e2e.fixture_ms(log, "camera off"))
+        self.assertIsNone(e2e.fixture_ms(log, "microphone on"))
+
+    def test_pop_up_after_the_given_time(self):
+        line = "  1700000010.100  5  5 I sysui_heads_up_status: [0|io.github.dipro20debnath.nirapotta|3|null|10192,1]\n"
+        self.assertTrue(e2e.popped_up(line, 1700000009000))
+        self.assertFalse(e2e.popped_up(line, 1700000020000))
+
+
 if __name__ == "__main__":
     unittest.main()

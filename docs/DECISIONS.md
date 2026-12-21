@@ -441,3 +441,32 @@ EICAR পরীক্ষায় দেখা গেল GitHub-এর Windows-�
 প্রমাণ: unit test ১৪টা (`SensorUsageTests` ১১: নাম, Stop = 0, কখনো-ব্যবহার-হয়নি, শুরু/শেষ, ছোট ব্যবহার একটাই খবর, প্রথম ব্যবহার, ক্যামেরা+মাইক এক পপ-আপ, আলাদা প্রোগ্রাম আলাদা, তালিকার ক্রম, ভাঙা সময়, লোকেশন পপ-আপ নয়; সেটিং ১; লেখার ফাইল ২)। CI-তে আসল Windows-এ `tests/Test-SensorWatch.ps1`: Windows যে রেকর্ড লেখে হুবহু সেটা লিখে (রানারে ক্যামেরা নেই) সময় মাপে, পপ-আপ খোলে কি না দেখে আর ছবি তোলে।
 
 উৎস: [Northeastern: why phones that secretly listen to us are a myth](https://news.northeastern.edu/in-the-media/why-phones-that-secretly-listen-to-us-are-a-myth/), [Gizmodo: the year-long test](https://gizmodo.com/these-academics-spent-the-last-year-testing-whether-your-phone-is-secretly-listening-to-you-1826961188), [Meta 2016](https://about.fb.com/news/h/facebook-does-not-use-your-phones-microphone-for-ads-or-news-feed-stories/), [TechCrunch: Zuckerberg to Congress](https://techcrunch.com/2018/04/10/zuckerberg-tells-congress-facebook-is-not-listening-to-you-through-your-phone), [404 Media: the Active Listening deck](https://404media.co/heres-the-pitch-deck-for-active-listening-ad-targeting/), [EMARKETER on CMG](https://www.emarketer.com/content/cox-media-active-listening-pitch-deck-ad-targeting-privacy), [Android privacy indicators](https://source.android.com/docs/core/permissions/privacy-indicators), [CameraManager.AvailabilityCallback](https://developer.android.com/reference/android/hardware/camera2/CameraManager.AvailabilityCallback), [ConsentStore timestamps (TheWindowsClub)](https://www.thewindowsclub.com/delete-last-accessed-timestamp-for-location-camera-microphone), [ElevenForum: camera last accessed](https://www.elevenforum.com/t/clear-camera-last-accessed-history-in-windows-11.8832).
+
+## ০৪৪: Android-এ ক্যামেরা ও মাইক পাহারা: কে খুলেছে "সম্ভবত", বন্ধ অ্যাপেও, ছোট অ্যানিমেটেড পপ-আপ
+
+০৪৩-এর Android অংশ। ব্যবহারকারী তিনটা প্রস্তাবেই রাজি: Usage Access দিয়ে "সম্ভবত X", স্থায়ী নোটিফিকেশনসহ পাহারা, আর অন্য অ্যাপের ওপর আঁকার বদলে নোটিফিকেশন।
+
+**Android যা দেয় আর দেয় না।** `CameraManager.AvailabilityCallback` আর `AudioManager.AudioRecordingCallback` কোনো পারমিশন ছাড়াই বলে ক্যামেরা বা মাইক চালু হয়েছে, কিন্তু *কোন* অ্যাপ তা কখনো বলে না। নিজের Privacy Dashboard-এর তথ্যও Android কোনো অ্যাপকে পড়তে দেয় না। তাই নামটা অনুমান, আর সব জায়গায় "সম্ভবত" লেখা।
+
+- **ব্যবহারকারী চালু না করলে কিছুই নেই** (ডিফল্ট বন্ধ; সম্মতি তুলে নিলে পাহারা বন্ধ আর ইতিহাস মুছে যায়)।
+- **`SensorWatchService`** (foreground service, ধরন `specialUse`): Android কলব্যাক শুধু চলমান অ্যাপকে দেয়, আর পেছনের অ্যাপ বন্ধ করে দেয়। শব্দহীন স্থায়ী নোটিফিকেশনে "পাহারা বন্ধ করুন" বোতাম আছে। কোনো poll নেই: Android না ডাকলে কিছু চলে না। ফোন রিস্টার্ট বা অ্যাপ আপডেটের পরে নিজে আবার চালু হয়।
+- **কী খবর (`SensorTracker`, core/model, খাঁটি Kotlin):** সংকেতের পরে ০.৬ সেকেন্ড অপেক্ষা, তাই ভিডিও কলের ক্যামেরা আর মাইক একটাই খবর; সামনের থেকে পেছনের ক্যামেরায় বদল (২ সেকেন্ডের মধ্যে আবার খোলা) কোনো খবর নয়; অপেক্ষার চেয়েও ছোট ব্যবহার শেষ হলে একবার জানায়। পাহারা শুরুর আগে থেকেই যা চালু, তা নিয়ে পপ-আপ নয়, শুধু তালিকায়।
+- **কে (`SensorAttribution`):** Android 9+ পর্দায় না থাকা আর foreground service না চালানো অ্যাপকে ক্যামেরা বা মাইক দেয় না। তাই প্রার্থী শুধু (১) ঠিক তখন পর্দায় থাকা অ্যাপ, (২) না পেলে, পেছনে সার্ভিস চালানো একমাত্র অ্যাপ; দুই ক্ষেত্রেই ওই অনুমতি থাকতে হবে। একাধিক মিললে নাম বলা হয় না ("কোন অ্যাপ, বোঝা যায়নি"): ভুল নামে দোষ দেওয়ার চেয়ে না বলা ভালো। Usage Access না দিলেও পাহারা চলে, শুধু নাম ছাড়া।
+- **পপ-আপ (`SensorNotifier`):** Android-এর নিজের heads-up নোটিফিকেশন, শব্দ বা কম্পন ছাড়া; ব্যাজ বাউন্স করে আসে আর তিনটা রিং ছড়ায় (animated vector)। বন্ধ হলে একই নোটিফিকেশন চুপচাপ বদলে "৩ মিনিট চালু ছিল" হয়, ১০ মিনিট পরে সরে যায়। লক স্ক্রিনে শুধু কী, কে নয়। স্টকারওয়্যার তালিকার অ্যাপের নাম নোটিফিকেশনে কখনো নয় (দিন ১১-র নিয়ম): নজরদারি অ্যাপ নোটিফিকেশন পড়তে পারে।
+- **পর্দা:** হোমে একটা কার্ড; ভেতরে সুইচ, Usage Access কেন লাগে (Settings খোলার *আগে* পুরো লেখা), এখন চালু, গত ৭ দিন (ফোনেই, সর্বোচ্চ ২০০টা, মোছার বোতাম), Android-এর নিজের Privacy পাতার বোতাম (নিশ্চিত উত্তর সেখানেই), সীমা, আর "ফেসবুক বা গুগল কি আমার কথা শুনে?" (Windows-এর একই লেখা আর উৎস)।
+
+**`SYSTEM_ALERT_WINDOW` ইচ্ছা করে নেই:** আমাদের নিজের স্ক্যানার এই ক্ষমতাকে ঝুঁকি বলে। অ্যাপের CAMERA বা RECORD_AUDIO পারমিশনও নেই, তাই সে নিজে শুনতে বা দেখতে পারেই না।
+
+**সীমা, সৎভাবে:**
+
+- নাম অনুমান। পর্দা ভাগ করে দুটো অ্যাপ চললে শেষে সামনে আসাটার নাম বলা হয়, সেটা ভুল হতে পারে। নিশ্চিত উত্তর Android 12+-এর Privacy Dashboard।
+- ব্যবহার চলার মাঝে অ্যাপ বদলালে নাম বদলায় না (শুরুতে যে ছিল)।
+- ফোনকলের কথা, ফোনের নিজের শব্দ রেকর্ড আর "Ok Google"-এর চিপ ইচ্ছা করে গোনা হয় না। সিস্টেম বা রুট-স্তরের গুপ্তচর কলব্যাক এড়াতে পারে।
+- Xiaomi, Oppo, Vivo-র মতো ফোনের ব্যাটারি সেভার সার্ভিস থামাতে পারে; তখন অ্যাপ খুললে আবার চালু হয়। আসল ফোনে মাপা বাকি।
+- Play-এর বাইরে থেকে বসানো অ্যাপকে Android 15+ Usage Access দিতে বাধা দেয় (restricted settings), তাই পরীক্ষকদের একটা বাড়তি ধাপ লাগে (USER_GUIDE ১.৪.২)।
+- Google Play `specialUse` ধরন হাতে রিভিউ করে, আর না-ও মানতে পারে। না মানলে বিকল্প: শুধু অ্যাপ খোলা থাকলে পাহারা (সার্ভিস আর দুটো পারমিশন বাদ)।
+- প্রতি-অ্যাপ ইন্টারনেট ডেটা এখনো নয়।
+
+প্রমাণ: unit test (`SensorUseTest`, `SettingsRepositoryTest`, `SensorNotifierTest`), পর্দার অ্যাক্সেসিবিলিটি পরীক্ষা ৫ রূপে, আর CI-র এমুলেটরে একটা পরীক্ষার অ্যাপ সত্যিই ক্যামেরা আর মাইক খোলে (`tools/android_e2e.py --sensor`; ফল TEST_REPORT-এ)।
+
+উৎস: [CameraManager.AvailabilityCallback](https://developer.android.com/reference/android/hardware/camera2/CameraManager.AvailabilityCallback), [AudioRecordingConfiguration](https://developer.android.com/reference/android/media/AudioRecordingConfiguration), [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [foreground service-এর ধরন](https://developer.android.com/develop/background-work/services/fgs/service-types), [Play-এর foreground service ঘোষণা](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en), [Android 15-এ রিস্টার্টের পরে কোন ধরন চালু করা যায় না](https://developer.android.com/about/versions/15/changes/foreground-service-types) (তালিকায় `specialUse` নেই), [Android 15-এর restricted settings](https://androidauthority.com/android-15-restricted-settings-sideloading-3481098), [Android privacy indicators](https://source.android.com/docs/core/permissions/privacy-indicators)।

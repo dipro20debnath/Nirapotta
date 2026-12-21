@@ -19,6 +19,13 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
 import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
+import io.github.dipro20debnath.nirapotta.core.model.Guess
+import io.github.dipro20debnath.nirapotta.core.model.GuessReason
+import io.github.dipro20debnath.nirapotta.core.model.Sensor
+import io.github.dipro20debnath.nirapotta.core.model.SensorUse
+import io.github.dipro20debnath.nirapotta.sensors.SensorText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -126,6 +133,45 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
     fun appUninstall() {
         val done = scanned()
         check("app-uninstalled") { InventoryScreen(done, onScan = {}, onBack = {}, removal = Removal("Screen Helper", removed = true)) }
+    }
+
+    /** Decision 044: the watch's card at home, and its screen with everything on it: in use now, history, the explainer. */
+    @Test
+    fun homeSensors() = check("home-sensors") { HomeScreen(sensors = watching(), onOpenSensors = {}) }
+
+    @Test
+    fun sensorsOff() = check("sensors-off") { Sensors(SensorWatchState()) }
+
+    @Test
+    fun sensorsOn() = check("sensors-on") { Sensors(watching()) }
+
+    /** What the explainer says is read in full, and the use that may be a guess is never without "probably". */
+    @Test
+    fun sensorsExplained() {
+        check("sensors-explained") { Sensors(watching().copy(hasUsageAccess = false, mayNotify = false)) }
+        val app = compose.activity
+        compose.onNodeWithText(SensorText.who(app, Guess(app.packageName, GuessReason.OnScreen))).assertExists()
+        compose.onNodeWithText(app.getString(R.string.myth_show)).performScrollTo().performClick()
+        compose.onNodeWithText(app.getString(R.string.myth_do)).assertExists()
+        val problems = A11yScreens.problems(compose, tallWindow)
+        assertTrue("sensors-explained-$variant open: ${problems.joinToString("; ")}", problems.isEmpty())
+    }
+
+    @Composable
+    private fun Sensors(state: SensorWatchState) = SensorScreen(state, {}, {}, {}, {}, {}, {})
+
+    private fun watching(): SensorWatchState {
+        val start = 1_797_840_000_000L
+        val guess = Guess(compose.activity.packageName, GuessReason.OnScreen)
+        return SensorWatchState(
+            on = true,
+            now = listOf(SensorUse(Sensor.Camera, guess, start)),
+            recent = listOf(
+                SensorUse(Sensor.Microphone, Guess(null, GuessReason.Unknown), start - 9_000_000, start - 8_000_000),
+                SensorUse(Sensor.Camera, Guess(null, GuessReason.NoAccess), start - 90_000_000, start - 89_990_000),
+            ),
+            hasUsageAccess = true,
+        )
     }
 
     private fun scanned(): InventoryState.Done = SamplePhone.scan(compose.activity)

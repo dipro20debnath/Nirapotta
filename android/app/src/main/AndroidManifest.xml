@@ -20,6 +20,18 @@
          normal permission and removes nothing by itself: the user confirms every time. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- Decision 044, only if the user turns the camera and microphone watch on: Android tells a
+         running app that the camera or microphone is in use, never by whom. The service keeps the
+         app running for that (with a lasting notification); Usage Access, which the user gives in
+         Settings, says which app was on the screen, for "probably WhatsApp". The app has no CAMERA
+         or RECORD_AUDIO permission and cannot use either. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
+
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -53,6 +65,24 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <service
+            android:name=".sensors.SensorWatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <!-- Read by Google Play's reviewers (docs/PLAY_DECLARATIONS.md). -->
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Security app feature the user turns on: tells the user at once when any app starts using the camera or microphone. Listens to CameraManager.AvailabilityCallback and AudioManager.AudioRecordingCallback, which are only delivered to a running app. Does not use the camera or microphone itself." />
+        </service>
+        <receiver
+            android:name=".sensors.SensorWatchRestart"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Stores the per-app language on Android 10-12; Android 13+ keeps it in system settings. -->
         <service

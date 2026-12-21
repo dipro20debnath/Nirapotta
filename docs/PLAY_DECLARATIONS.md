@@ -20,7 +20,7 @@ Google-এর সংজ্ঞায় শুধু ফোনের ভেতর
 
 বিস্তারিত ব্যাখ্যা চাইলে (ফর্মে নোট রাখার জায়গা থাকলে):
 
-> Nirapotta reads the list of installed apps, their signing certificates and granted capabilities, and a few device settings, only on the device, to detect fake banking apps and stalkerware. Nothing is transmitted off the device: the app has no INTERNET permission and contains no third-party SDKs. Exported logs are written only to a location the user picks.
+> Nirapotta reads the list of installed apps, their signing certificates and granted capabilities, and a few device settings, only on the device, to detect fake banking apps and stalkerware. Nothing is transmitted off the device: the app has no INTERNET permission and contains no third-party SDKs. If the user turns on the optional camera and microphone watch, the times of use and the likely app are kept on the device for 7 days. Exported logs are written only to a location the user picks.
 
 ## Permissions declaration: QUERY_ALL_PACKAGES
 
@@ -37,6 +37,18 @@ Core feature: **Antivirus / security: scanning installed apps for malware and fr
 "আনইনস্টল করুন" বোতাম শুধু Android-এর নিজের আনইনস্টল প্রশ্ন খোলে; Android 9+-এ এই সাধারণ পারমিশন ছাড়া সেটা আসে না। এর জন্য Play-তে আলাদা ঘোষণা ফর্ম আছে বলে খুঁজে পাইনি (REQUEST_INSTALL_PACKAGES-এর আছে)। জমা দেওয়ার সময় Play Console কিছু চাইলে:
 
 > Nirapotta shows an "Uninstall" button on apps it flags as fake banking apps, stalkerware or apps abusing dangerous capabilities. The button only opens Android's own uninstall confirmation (Intent.ACTION_DELETE); the app never removes anything by itself, and the user confirms every time.
+
+## Foreground service: specialUse (সিদ্ধান্ত ০৪৪)
+
+Play Console → App content → **Foreground service permissions**। `specialUse` ধরন হাতে রিভিউ হয়, আর ফর্ম ভিডিওর লিংক চাইতে পারে (অ্যাপে পাহারা চালু করা → ক্যামেরা অ্যাপ খোলা → পপ-আপ → "পাহারা বন্ধ করুন"; নিজের ফোনের Screen record-এই হবে)। Play না মানলে কী করব, DECISIONS ০৪৪-এ।
+
+> Type: Special use. The user can turn on "Camera and microphone watch" (off by default). While it is on, Nirapotta tells the user at once when any app starts using the camera or microphone. Android delivers CameraManager.AvailabilityCallback and AudioManager.AudioRecordingCallback only to a running process, so the watch must keep running while the user is in other apps; a deferred or periodic job would miss the use or report it too late, which defeats a security warning. No other foreground service type describes this: the app does not itself use the camera, microphone or location, and has no permission to. The service is started by the user's switch, shows a lasting notification with a "Turn off" button, does no work until Android reports a use, and stops at once when turned off.
+
+## PACKAGE_USAGE_STATS / Usage Access (সিদ্ধান্ত ০৪৪)
+
+ব্যবহারকারী নিজে Settings থেকে দেন; তার আগে অ্যাপ পুরো কারণ লেখে (prominent disclosure)। এই পারমিশনের জন্য Play-র আলাদা ফর্ম আছে কি না খুঁজে নিশ্চিত হতে পারিনি; Console চাইলে:
+
+> Optional. Used only for the camera and microphone watch, only at the moment a use begins, to name the app that was on the screen or running a foreground service ("Probably X"). Usage history is not stored, not used for anything else and never leaves the device (the app has no INTERNET permission). The app explains this on screen before it opens the system's Usage Access settings, and the watch works without it.
 
 ## অন্য ফর্ম
 
