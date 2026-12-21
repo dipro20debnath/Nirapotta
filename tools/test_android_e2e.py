@@ -124,6 +124,24 @@ class BatteryParseTest(unittest.TestCase):
         self.assertEqual(("androidx.work.systemjobscheduler", "1"), e2e.find_job(dump))
 
 
+class SweepTest(unittest.TestCase):
+    def test_turns_round_at_the_ends_of_the_page(self):
+        # A page of five screens, looked at from the third, as Device.wait_for does it.
+        sweep, at, seen = e2e.Sweep(), 2, []
+        for _ in range(14):
+            seen.append(at)
+            down = sweep.down([e2e.Node(f"screen {at}", "", (0, 0, 1, 1))])
+            at = min(at + 1, 4) if down else max(at - 1, 0)
+        self.assertEqual({0, 1, 2, 3, 4}, set(seen))
+        self.assertEqual([2, 3, 4, 4, 3, 2, 1, 0, 0, 1], seen[:10])
+
+    def test_turns_round_in_a_very_long_list(self):
+        sweep = e2e.Sweep()
+        ways = [sweep.down([e2e.Node(str(i), "", (0, 0, 1, 1))]) for i in range(40)]
+        self.assertIn(False, ways)
+        self.assertTrue(all(ways[:15]))
+
+
 class SensorTest(unittest.TestCase):
     DUMP = """  Notification List:
     NotificationRecord(0x01: pkg=io.github.dipro20debnath.nirapotta.testfixture.fakemfs user=UserHandle{0} id=3 tag=null importance=3 key=0|x: Notification(channel=a))

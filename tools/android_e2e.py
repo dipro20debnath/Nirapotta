@@ -139,6 +139,27 @@ def own_anr(nodes: list[Node]) -> str | None:
     return anr.text if anr is not None and re.search(OWN_APP, anr.text or "") else None
 
 
+class Sweep:
+    """Which way to scroll while looking for something: down the page, and the other way when
+    the last swipe moved nothing (the page's end) or after many swipes (a very long list)."""
+    LONG = 15
+
+    def __init__(self) -> None:
+        self._down = True
+        self._swipes = 0
+        self._last: list[tuple[str, tuple[int, int, int, int]]] | None = None
+
+    def down(self, nodes: list[Node]) -> bool:
+        seen = [(n.text or n.desc, n.bounds) for n in nodes]
+        if seen == self._last or self._swipes >= self.LONG:
+            self._down = not self._down
+            self._swipes = 0
+            seen = None  # the next look, after turning round, is compared with nothing
+        self._last = seen
+        self._swipes += 1
+        return self._down
+
+
 class Device:
     def __init__(self, out: Path):
         sdk = os.environ.get("ANDROID_HOME") or os.environ.get("ANDROID_SDK_ROOT")
@@ -179,8 +200,9 @@ class Device:
 
     def wait_for(self, pattern: str, timeout: float = 30, scroll: bool = False) -> Node:
         """Waits until a node matches; with scroll, also looks further down (then back up)."""
-        deadline = time.time() + timeout
-        swipes = 0
+        # A small emulator shows a third of the home page at a time: going down it and back takes about a minute.
+        deadline = time.time() + (max(timeout, 90) if scroll else timeout)
+        sweep = Sweep()
         while time.time() < deadline:
             nodes = self.nodes()
             wait = foreign_anr(nodes)
@@ -196,13 +218,12 @@ class Device:
             if node:
                 return node
             if scroll:
-                self.swipe(up=swipes % 12 < 6)
-                swipes += 1
+                self.swipe(up=sweep.down(nodes))
             else:
                 time.sleep(1)
         self.screenshot(f"missing-{re.sub(r'[^a-z]+', '-', pattern.lower())[:30]}")
         visible = [n.text for n in self.nodes() if n.text]
-        raise AssertionError(f"not found within {timeout:.0f}s: {pattern}\nOn screen: {visible[:40]}")
+        raise AssertionError(f"not found: {pattern}\nOn screen: {visible[:40]}")
 
     def tap(self, pattern: str, timeout: float = 30, scroll: bool = False) -> None:
         self.tap_node(self.wait_for(pattern, timeout, scroll))
