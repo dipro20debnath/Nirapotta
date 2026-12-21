@@ -10,8 +10,8 @@
 
 | | সংখ্যা | কোথায় চলে |
 |---|---|---|
-| Windows unit test | ৪১৮ | প্রতি push-এ CI, আর এখানে |
-| Android unit + স্ক্রিন test | ১৫২ (তার ৪৮টা স্ক্রিনের অ্যাক্সেসিবিলিটি) | প্রতি push-এ CI, আর এখানে |
+| Windows unit test | ৪৭৯ | প্রতি push-এ CI, আর এখানে |
+| Android unit + স্ক্রিন test | ২২৬ (তার ৭৫টা স্ক্রিনের অ্যাক্সেসিবিলিটি) | প্রতি push-এ CI, আর এখানে |
 | Windows: আসল মেশিনে ইনস্টল করে আক্রমণের অনুকরণ | ১৫টা ধাপ (নিচের টেবিল) | GitHub-এর আসল Windows রানার, প্রতি push-এ |
 | Android: আসল এমুলেটরে (Android 14) হাত দিয়ে চালানোর মতো পরীক্ষা | ১টা পুরো যাত্রা: onboarding → সম্মতি → স্ক্যান → দুটো ডামি অ্যাপ ধরা | GitHub-এর Linux রানার, KVM এমুলেটর |
 | দুই অ্যাপের ভাগ করা পরীক্ষার ডেটা | ৬০টা লিংক, ২৫টা মেসেজ, ৯টা QR | দুই অ্যাপই একই উত্তর দিতে বাধ্য |
@@ -110,6 +110,20 @@ uninstalled through Android's own confirmation
 home says 'Removed: Screen helper (Nirapotta test)'
 home says 'Newly installed: Screen helper (Nirapotta test)'
 ```
+
+5. (সিদ্ধান্ত ০৪৪) ক্যামেরা ও মাইক পাহারা চালু → Usage Access দেওয়া → "Sensor user (Nirapotta test)" সত্যিই ক্যামেরা, তারপর মাইক খোলে (কিছু রাখে না) → নোটিফিকেশনে ঠিক যন্ত্র আর "Probably" সহ ঠিক নাম → বন্ধ হলে কতক্ষণ → ৭ দিনের তালিকায় আছে → অ্যাপ আপডেটের পরে পাহারা নিজে চালু → সুইচ বন্ধ করলে সার্ভিস নেই।
+
+রান 5d4e1b9-এর লগ থেকে হুবহু:
+
+```
+camera: 'Camera in use', 'Probably Sensor user (Nirapotta test) · since 10:05 PM', 611 ms after it was opened; 'Camera off', 'Probably Sensor user (Nirapotta test) · was on for under a minute', 2114 ms after it was closed; pop-up seen in Android's event log: True
+microphone: 'Microphone in use', 'Probably Sensor user (Nirapotta test) · since 10:06 PM', 615 ms after it was opened; 'Microphone off', 'Probably Sensor user (Nirapotta test) · was on for under a minute', 2110 ms after it was closed; pop-up seen in Android's event log: True
+the watch with nothing happening: 3 ms of CPU in 30 s
+the watch went on by itself after an app update
+turned off: the service is gone
+```
+
+দেরিটা ইচ্ছাকৃত (চালুতে ০.৬ s, বন্ধে ২.১ s; DECISIONS ০৪৪)। আগের চারটা রান ব্যর্থ হয়েছিল পরীক্ষার স্ক্রিপ্টের কারণে (লম্বা হওয়া হোম পাতায় স্ক্রল, `install -g`-তে আগে থেকেই Usage Access), অ্যাপের ভুলে নয়। যা এতে প্রমাণ হয় না: ফোন রিস্টার্টের পরে চালু হওয়া, পেছনে চলা অ্যাপের নাম অনুমান (শুধু unit test-এ), অ্যানিমেশনের চেহারা (এমুলেটরে অ্যানিমেশন বন্ধ), আর Xiaomi বা Oppo-র মতো ফোনের ব্যাটারি সেভার।
 
 পেছনের চেকের খরচ (দিন ২৫–২৭, রান ৪৩): প্রতিটা চেকের আগে ঘড়ি ১৬ মিনিট এগিয়ে, কাজ জোর করে চালিয়ে, WorkManager-এর লগে প্রতিটা চেক নিশ্চিত করে: প্রক্রিয়া চালু থাকলে প্রতি চেকে ২৬ ms CPU, নতুন চালু হলে ৯৭ ms, Android-এর অপটিমাইজেশনের পরে ৫৩ ms (docs/PERFORMANCE.md)।
 
