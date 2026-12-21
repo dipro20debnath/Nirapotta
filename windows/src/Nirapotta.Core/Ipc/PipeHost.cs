@@ -10,12 +10,13 @@ namespace Nirapotta.Core.Ipc;
 public sealed class PipeHost(
     Func<NamedPipeServerStream> createServer,
     RequestDispatcher dispatcher,
-    Action<Exception>? onClientError = null)
+    Action<Exception>? onClientError = null,
+    Action<Exception>? onCommandFailed = null)
 {
     /// <summary>A client that does not send its request within this time is disconnected (threat model D1).</summary>
     public static readonly TimeSpan ClientTimeout = TimeSpan.FromSeconds(5);
 
-    /// <summary>Upper bound for answering one request; a full scan takes a few seconds.</summary>
+    /// <summary>Upper bound for answering one request. A scan can take longer: SharedScan answers "scan-running" before this.</summary>
     public static readonly TimeSpan WorkTimeout = TimeSpan.FromSeconds(25);
 
     public async Task RunAsync(CancellationToken ct)
@@ -37,6 +38,22 @@ public sealed class PipeHost(
         }
     }
 
+    /// <summary>A command that fails is answered, not dropped: a dropped pipe looks like a service that is not there.</summary>
+    private async Task<PipeResponse> DispatchAsync(byte[] raw, CancellationToken ct)
+    {
+        try
+        {
+            return await dispatcher.DispatchAsync(raw, ct).ConfigureAwait(false);
+        }
+#pragma warning disable CA1031 // Whatever failed is logged, and the client hears of it.
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
+#pragma warning restore CA1031
+        {
+            onCommandFailed?.Invoke(ex);
+            return PipeResponse.Fail(PipeResponse.InternalError);
+        }
+    }
+
     private async Task ServeAsync(NamedPipeServerStream server, CancellationToken ct)
     {
         await using (server.ConfigureAwait(false))
@@ -51,7 +68,7 @@ public sealed class PipeHost(
                     var raw = await PipeProtocol.ReadAsync(server, timeout.Token).ConfigureAwait(false);
                     // The request arrived in time; now allow the longer work budget.
                     timeout.CancelAfter(WorkTimeout);
-                    response = await dispatcher.DispatchAsync(raw, timeout.Token).ConfigureAwait(false);
+                    response = await DispatchAsync(raw, timeout.Token).ConfigureAwait(false);
                 }
                 catch (InvalidDataException)
                 {

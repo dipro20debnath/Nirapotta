@@ -100,7 +100,13 @@ internal sealed class ServiceBackend(
 
     public async Task<ScanResult> RunScanAsync(CancellationToken ct)
     {
-        var (checks, entries) = await Task.Run(() => (probe.Run(), Inspect([.. autoruns.Collect(), .. processes.Collect()])), ct).ConfigureAwait(false);
+        // Side by side: the first waits for WMI, the second reads files.
+        var began = System.Diagnostics.Stopwatch.StartNew();
+        var probing = Task.Run(probe.Run, ct);
+        var inspecting = Task.Run(() => Inspect([.. autoruns.Collect(), .. processes.Collect()]), ct);
+        await Task.WhenAll(probing, inspecting).ConfigureAwait(false);
+        var checks = await probing.ConfigureAwait(false);
+        var entries = await inspecting.ConfigureAwait(false);
         var assessment = engine.Assess(checks, entries).WithFeed(feed.Current, DateTimeOffset.UtcNow);
 
         var severity = assessment.Findings.Select(f => f.Severity).DefaultIfEmpty("none").Max(s => s switch
@@ -112,7 +118,7 @@ internal sealed class ServiceBackend(
             _ => Severity.Info,
         });
         var summary = string.Create(CultureInfo.InvariantCulture,
-            $"score={assessment.Score}; autoruns={assessment.AutorunCount}; processes={assessment.ProcessCount}; feed={feed.Describe(DateTimeOffset.UtcNow)}; findings={string.Join(",", assessment.Findings.Select(f => f.RuleId))}; {string.Join("; ", checks.Select(r => $"{r.Id}={r.Status}"))}");
+            $"score={assessment.Score}; autoruns={assessment.AutorunCount}; processes={assessment.ProcessCount}; feed={feed.Describe(DateTimeOffset.UtcNow)}; findings={string.Join(",", assessment.Findings.Select(f => f.RuleId))}; {string.Join("; ", checks.Select(r => $"{r.Id}={r.Status}"))}; seconds={began.Elapsed.TotalSeconds:F1}");
         await store.AppendAsync("scan.completed", severity, summary, ct: ct).ConfigureAwait(false);
         _live.Reset(assessment, DateTimeOffset.UtcNow);
         await RecordNewFindingsAsync(assessment, ct).ConfigureAwait(false);

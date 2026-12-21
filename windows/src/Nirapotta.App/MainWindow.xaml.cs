@@ -287,12 +287,22 @@ public partial class MainWindow : FluentWindow
     private static CultureInfo Culture =>
         App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
 
+    /// <summary>Not installed (the app was opened straight from the unzipped folder) or only not running: different things to do.</summary>
+    private static string ServiceDownText
+    {
+        get
+        {
+            using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Services\NirapottaService");
+            return key is null ? "Home_ServiceMissing" : "Home_ServiceDown";
+        }
+    }
+
     private async Task<ServiceStatus?> RefreshServiceStatusAsync()
     {
         var status = await _service.TryGetStatusAsync(CancellationToken.None);
         if (status is null)
         {
-            ServiceStatusText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Home_ServiceDown");
+            ServiceStatusText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, ServiceDownText);
             WatchText.Visibility = Visibility.Collapsed;
             return null;
         }
@@ -387,13 +397,30 @@ public partial class MainWindow : FluentWindow
     {
         ScanButton.IsEnabled = false;
         ScanMessage.Visibility = Visibility.Visible;
+        ScanMessage.Tag = null;
         ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Running");
         try
         {
-            var scan = await _service.TryScanAsync(CancellationToken.None);
-            if (scan is null)
+            var reply = await _service.ScanAsync(
+                () => Dispatcher.InvokeAsync(() =>
+                {
+                    // Not after the scan ended, and read aloud once.
+                    if (!ScanButton.IsEnabled && !Equals(ScanMessage.Tag, "slow"))
+                    {
+                        ScanMessage.Tag = "slow";
+                        ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Slow");
+                        LiveRegions.Announce(ScanMessage);
+                    }
+                }),
+                CancellationToken.None);
+            if (reply.Result is not { } scan)
             {
-                ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Failed");
+                ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, reply.Problem switch
+                {
+                    ScanProblem.NotReached => ServiceDownText,
+                    ScanProblem.TooLong => "Scan_TooLong",
+                    _ => "Scan_Failed",
+                });
                 LiveRegions.Announce(ScanMessage);
                 return;
             }

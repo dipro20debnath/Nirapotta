@@ -112,7 +112,7 @@ try {
     Report 'Script from Downloads' ($null -ne $jsAlert -and $jsAlert.facts.rule -eq 'WIN-015') ("alert {0} for {1}" -f $jsAlert.facts.rule, $jsAlert.facts.subject)
 
     # 4. The scan sees the still-running hidden command as the same finding.
-    $scan = Invoke-Nirapotta 'get-security-checks'
+    do { $scan = Invoke-Nirapotta 'get-security-checks' } while ($scan.error -eq 'scan-running')
     $inScan = @($scan.assessment.findings | Where-Object { $_.subject -eq $alert.facts.subject })[0]
     Report 'Scan finds it too' ($null -ne $inScan -and $inScan.ruleId -eq 'WIN-012' -and [int]$inScan.process.pid -eq $hidden.Id) ("finding {0}, process {1}" -f $inScan.ruleId, $inScan.process.pid)
 

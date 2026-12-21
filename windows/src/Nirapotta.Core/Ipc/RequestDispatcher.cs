@@ -7,12 +7,22 @@ namespace Nirapotta.Core.Ipc;
 /// malformed or unknown requests get an error response, so a hostile client
 /// cannot crash the service.
 /// </summary>
-public sealed class RequestDispatcher(IServiceBackend backend)
+/// <param name="scanPatience">How long one request waits for a scan before it is told to ask again.</param>
+/// <param name="lifetime">Ends a running scan when the service stops; a client that leaves does not.</param>
+public sealed class RequestDispatcher(IServiceBackend backend, TimeSpan? scanPatience = null, CancellationToken lifetime = default)
 {
+    /// <summary>Well under <see cref="PipeHost.WorkTimeout"/>, so the answer still goes out in time.</summary>
+    private static readonly TimeSpan ScanPatience = TimeSpan.FromSeconds(15);
+
+    private readonly SharedScan _scans = new(() => backend.RunScanAsync(lifetime));
+
+    /// <summary>For the service's own scans: joins a scan that a user started, and the other way round.</summary>
+    public async Task ScanToEndAsync(CancellationToken ct) => await _scans.AskAsync(Timeout.InfiniteTimeSpan, ct).ConfigureAwait(false);
+
     private async Task<PipeResponse> ScanAsync(CancellationToken ct)
     {
-        var scan = await backend.RunScanAsync(ct).ConfigureAwait(false);
-        return new PipeResponse(true, Checks: scan.Checks, Assessment: scan.Assessment);
+        var scan = await _scans.AskAsync(scanPatience ?? ScanPatience, ct).ConfigureAwait(false);
+        return scan is null ? PipeResponse.Fail(PipeResponse.ScanRunning) : new PipeResponse(true, Checks: scan.Checks, Assessment: scan.Assessment);
     }
 
     private async Task<PipeResponse> EventsAsync(long after, CancellationToken ct)

@@ -11,6 +11,7 @@
     <sys:String x:Key="Home_ReviewConsent">Review consent</sys:String>
     <sys:String x:Key="Home_ServiceChecking">Checking the monitoring service…</sys:String>
     <sys:String x:Key="Home_ServiceDown">The monitoring service is not running. Restart the computer; if it still does not run, install Nirapotta again (the setup program, or Install.cmd if you used the zip).</sys:String>
+    <sys:String x:Key="Home_ServiceMissing">Nirapotta is not installed yet: this window was opened without its monitoring service. Run the setup program, or Install.cmd in the unzipped folder, then open Nirapotta from the Start menu.</sys:String>
     <sys:String x:Key="Home_ServiceUp">Monitoring service running · version {0} · {1} events recorded</sys:String>
     <sys:String x:Key="Home_NotAntivirus">Everything is checked on this computer. Nirapotta is not an antivirus; it works alongside Windows Defender.</sys:String>
     <sys:String x:Key="Onb_Welcome_Title">Welcome to Nirapotta</sys:String>
@@ -35,7 +36,9 @@
     <sys:String x:Key="Onb_Decline">No thanks</sys:String>
     <sys:String x:Key="Onb_DeclineHint">If you choose No, scanning stays off. You can change your mind later.</sys:String>
     <sys:String x:Key="Scan_Running">Scanning…</sys:String>
-    <sys:String x:Key="Scan_Failed">The service did not answer. Run Test-Nirapotta.ps1 to find out why.</sys:String>
+    <sys:String x:Key="Scan_Slow">Still scanning. The first scan reads every program that runs or starts by itself, and can take a few minutes. You can leave this window open.</sys:String>
+    <sys:String x:Key="Scan_TooLong">The scan is taking unusually long. It goes on in the background: press the button again in a few minutes.</sys:String>
+    <sys:String x:Key="Scan_Failed">The scan failed inside the Nirapotta service. Restart the computer and try again; if it still fails, please report it.</sys:String>
     <sys:String x:Key="Scan_Again">Scan again</sys:String>
     <sys:String x:Key="Status_Pass">OK</sys:String>
     <sys:String x:Key="Status_Warning">Check this</sys:String>

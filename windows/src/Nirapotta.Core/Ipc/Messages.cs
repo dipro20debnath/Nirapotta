@@ -70,10 +70,32 @@ public sealed record AlertDto(string Kind, string Severity, DateTimeOffset Time,
 
 public sealed record PipeResponse(bool Ok, string? Error = null, ServiceStatus? Status = null, IReadOnlyList<CheckResult>? Checks = null, Assessment? Assessment = null, IReadOnlyList<AlertDto>? Alerts = null, IReadOnlyList<Storage.ChainedEvent>? Events = null, Storage.ChainStatus? Chain = null, Links.LinkReport? Link = null, IReadOnlyList<string>? Paths = null, IReadOnlyList<Quarantine.QuarantineEntry>? Quarantine = null)
 {
+    /// <summary>The scan goes on; ask again for its result (decision 046).</summary>
+    public const string ScanRunning = "scan-running";
+
+    /// <summary>The command failed inside the service; the reason is in the Windows event log.</summary>
+    public const string InternalError = "internal-error";
+
     public static PipeResponse Fail(string error) => new(false, error);
 }
 
 public sealed record ScanResult(IReadOnlyList<CheckResult> Checks, Assessment Assessment);
+
+public enum ScanProblem
+{
+    None,
+
+    /// <summary>No service on the pipe, or not the real one.</summary>
+    NotReached,
+
+    /// <summary>The service answers, but the scan did not end within <see cref="ServiceClient.LongestScan"/>.</summary>
+    TooLong,
+
+    /// <summary>The service answered with an error.</summary>
+    Failed,
+}
+
+public sealed record ScanReply(ScanResult? Result, ScanProblem Problem);
 
 /// <summary>What the service does for each command. The Windows service implements it; tests fake it.</summary>
 public interface IServiceBackend

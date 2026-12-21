@@ -58,7 +58,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         await canaries.LoadAsync(stoppingToken);
         var canaryTask = Task.Run(() => canaries.RunAsync(stoppingToken), stoppingToken);
         using var backend = new ServiceBackend(store, probe, autoruns, processes, feed, canaries, engine, version, startedAt, AdminRemoval.Folder(dataDir));
-        var dispatcher = new RequestDispatcher(backend);
+        var dispatcher = new RequestDispatcher(backend, lifetime: stoppingToken);
         // New services and tasks are judged with the same rules as the startup audit.
         var analyzer = new SecurityEventAnalyzer(
             judge: entry => engine.Assess([], [entry]).Findings is { Count: > 0 } f ? f[0].RuleId : null,
@@ -81,14 +81,14 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         // A scan soon after start (fills the signature/hash cache, so the app's first scan is quick) and
         // every 30 minutes: new dangerous programs become alerts that the tray shows as toasts.
         var firstScan = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var warmup = Task.Run(() => ScanPeriodicallyAsync(backend, firstScan, stoppingToken), stoppingToken);
+        var warmup = Task.Run(() => ScanPeriodicallyAsync(dispatcher, firstScan, stoppingToken), stoppingToken);
 
         // Real-time watch: every program that starts is checked within about a second; a dangerous
         // one is an alert at once. Starts after the first scan, for the same reason as the delay.
         using var launches = new ProcessWatcher(backend.JudgeLaunchAsync, loggers.CreateLogger<ProcessWatcher>());
         var launchTask = Task.Run(() => WatchLaunchesAsync(backend, launches, firstScan.Task, stoppingToken), stoppingToken);
 
-        var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex));
+        var host = new PipeHost(new SecurePipeFactory().Create, dispatcher, ex => LogClientError(logger, ex), ex => LogCommandFailed(logger, ex));
 
         try
         {
@@ -122,7 +122,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
     // starts in the app is not delayed.
     private static readonly TimeSpan FirstScanDelay = TimeSpan.FromMinutes(2);
 
-    private async Task ScanPeriodicallyAsync(ServiceBackend backend, TaskCompletionSource firstScan, CancellationToken ct)
+    private async Task ScanPeriodicallyAsync(RequestDispatcher dispatcher, TaskCompletionSource firstScan, CancellationToken ct)
     {
         await Task.Delay(FirstScanDelay, ct);
         using var timer = new PeriodicTimer(ScanInterval);
@@ -130,7 +130,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         {
             try
             {
-                await backend.RunScanAsync(ct);
+                await dispatcher.ScanToEndAsync(ct);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
             {
@@ -186,6 +186,9 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Pipe client dropped")]
     private static partial void LogClientError(ILogger logger, Exception error);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "A request from the app failed")]
+    private static partial void LogCommandFailed(ILogger logger, Exception error);
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "Could not claim the pipe name; another process holds it: {Error}")]
     private static partial void LogPipeTaken(ILogger logger, string error);

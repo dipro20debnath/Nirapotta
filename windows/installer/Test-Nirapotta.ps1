@@ -91,10 +91,14 @@ try {
 
 # 3. Security checks answer (their verdicts depend on this PC, so only the answer itself must be well-formed)
 try {
-    $response = Invoke-Nirapotta 'get-security-checks'
+    # A first scan can take minutes: the service says so, and the same scan is asked for again.
+    $began = Get-Date
+    do { $response = Invoke-Nirapotta 'get-security-checks' } while ($response.error -eq 'scan-running' -and ((Get-Date) - $began).TotalMinutes -lt 10)
+    $scanSeconds = [math]::Round(((Get-Date) - $began).TotalSeconds, 1)
+    if (-not $response.ok) { throw "the service answered: $($response.error) (after $scanSeconds s)" }
     $checks = @($response.checks)
     $a = $response.assessment
-    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 10 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} running programs, {4} findings" -f $checks.Count, $a.score, $a.autorunCount, $a.processCount, @($a.findings).Count)
+    Report 'Security checks' ([bool]$response.ok -and $checks.Count -eq 10 -and $null -ne $a) ("{0} results, score {1}, {2} startup entries, {3} running programs, {4} findings, {5} s" -f $checks.Count, $a.score, $a.autorunCount, $a.processCount, @($a.findings).Count, $scanSeconds)
     foreach ($c in $checks) {
         $facts = ($c.facts.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ', '
         Write-Host ("         {0,-10} {1,-13} {2}" -f $c.id, $c.status, $facts)

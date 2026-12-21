@@ -18,11 +18,34 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         return response is { Ok: true } ? response.Status : null;
     }
 
-    /// <returns>Checks and score, or null when the service is not running or failed verification.</returns>
-    public async Task<ScanResult?> TryScanAsync(CancellationToken ct)
+    /// <summary>A first scan reads every program on a real PC; after this the app stops waiting (the scan goes on).</summary>
+    public static readonly TimeSpan LongestScan = TimeSpan.FromMinutes(10);
+
+    /// <returns>Checks and score, or null when there is no result for any reason.</returns>
+    public async Task<ScanResult?> TryScanAsync(CancellationToken ct) => (await ScanAsync(null, ct).ConfigureAwait(false)).Result;
+
+    /// <summary>Scans, asking again as long as the service says that the scan still runs (decision 046).</summary>
+    /// <param name="stillRunning">Called each time the service says so.</param>
+    public async Task<ScanReply> ScanAsync(Action? stillRunning, CancellationToken ct, TimeSpan? longest = null)
     {
-        var response = await SendAsync(Commands.GetSecurityChecks, ct).ConfigureAwait(false);
-        return response is { Ok: true, Checks: { } checks, Assessment: { } assessment } ? new ScanResult(checks, assessment) : null;
+        var began = System.Diagnostics.Stopwatch.StartNew();
+        while (true)
+        {
+            var response = await SendAsync(Commands.GetSecurityChecks, ct).ConfigureAwait(false);
+            if (response is { Ok: true, Checks: { } checks, Assessment: { } assessment })
+            {
+                return new ScanReply(new ScanResult(checks, assessment), ScanProblem.None);
+            }
+            if (response is not { Error: PipeResponse.ScanRunning })
+            {
+                return new ScanReply(null, response is null ? ScanProblem.NotReached : ScanProblem.Failed);
+            }
+            if (began.Elapsed > (longest ?? LongestScan))
+            {
+                return new ScanReply(null, ScanProblem.TooLong);
+            }
+            stillRunning?.Invoke();
+        }
     }
 
     /// <returns>Recent alerts, or null when the service is not running or failed verification.</returns>
@@ -101,6 +124,6 @@ public sealed class ServiceClient(Func<NamedPipeClientStream, bool>? verifyServe
         }
     }
 
-    // A full scan reads WMI, the registry and every scheduled task, which takes a few seconds.
+    // Longer than the service's own limit for one answer (PipeHost.WorkTimeout).
     private static TimeSpan PipeHostTimeout => TimeSpan.FromSeconds(30);
 }

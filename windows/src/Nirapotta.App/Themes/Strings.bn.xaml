@@ -11,6 +11,7 @@
     <sys:String x:Key="Home_ReviewConsent">সম্মতির পাতা আবার দেখুন</sys:String>
     <sys:String x:Key="Home_ServiceChecking">পর্যবেক্ষণ সার্ভিসের অবস্থা দেখা হচ্ছে…</sys:String>
     <sys:String x:Key="Home_ServiceDown">পর্যবেক্ষণ সার্ভিস চলছে না। কম্পিউটার রিস্টার্ট দিন; তাতেও না চললে নিরাপত্তা আবার ইনস্টল করুন (setup প্রোগ্রাম, বা zip থেকে হলে Install.cmd)।</sys:String>
+    <sys:String x:Key="Home_ServiceMissing">নিরাপত্তা এখনো ইনস্টল হয়নি: এই জানালা পর্যবেক্ষণ সার্ভিস ছাড়াই খোলা হয়েছে। setup প্রোগ্রাম চালান, বা zip থেকে বের করা ফোল্ডারে Install.cmd, তারপর Start মেনু থেকে নিরাপত্তা খুলুন।</sys:String>
     <sys:String x:Key="Home_ServiceUp">পর্যবেক্ষণ সার্ভিস চলছে · সংস্করণ {0} · {1}টি ইভেন্ট রেকর্ড হয়েছে</sys:String>
     <sys:String x:Key="Home_NotAntivirus">সব যাচাই এই কম্পিউটারেই হয়। Nirapotta অ্যান্টিভাইরাস নয়; এটি Windows Defender-এর পাশে কাজ করে।</sys:String>
     <sys:String x:Key="Onb_Welcome_Title">নিরাপত্তায় স্বাগতম</sys:String>
@@ -35,7 +36,9 @@
     <sys:String x:Key="Onb_Decline">না</sys:String>
     <sys:String x:Key="Onb_DeclineHint">“না” বাছলে স্ক্যান বন্ধ থাকবে। পরে মত বদলাতে পারবেন।</sys:String>
     <sys:String x:Key="Scan_Running">স্ক্যান চলছে…</sys:String>
-    <sys:String x:Key="Scan_Failed">সার্ভিস থেকে উত্তর আসেনি। Test-Nirapotta.ps1 চালিয়ে দেখুন।</sys:String>
+    <sys:String x:Key="Scan_Slow">এখনো স্ক্যান চলছে। প্রথম স্ক্যানে চালু থাকা আর নিজে থেকে চালু হওয়া সব প্রোগ্রাম দেখা হয়, তাতে কয়েক মিনিট লাগতে পারে। জানালাটা খোলা রাখতে পারেন।</sys:String>
+    <sys:String x:Key="Scan_TooLong">স্ক্যানে অস্বাভাবিক বেশি সময় লাগছে। পেছনে চলতে থাকবে: কয়েক মিনিট পরে আবার বোতাম চাপুন।</sys:String>
+    <sys:String x:Key="Scan_Failed">সার্ভিসের ভেতরে স্ক্যান ব্যর্থ হয়েছে। কম্পিউটার রিস্টার্ট দিয়ে আবার চেষ্টা করুন; তাতেও না হলে আমাদের জানান।</sys:String>
     <sys:String x:Key="Scan_Again">আবার স্ক্যান করুন</sys:String>
     <sys:String x:Key="Status_Pass">ঠিক আছে</sys:String>
     <sys:String x:Key="Status_Warning">দেখে নিন</sys:String>
