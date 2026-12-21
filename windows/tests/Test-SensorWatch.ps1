@@ -55,7 +55,9 @@ $log = Join-Path $env:RUNNER_TEMP 'sensor-watch.log'
 Remove-Item $log -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path (Split-Path $Screenshot) | Out-Null
 
-function Lines { if (Test-Path $log) { @(Get-Content -LiteralPath $log -Encoding UTF8) } else { @() } }
+# The leading comma keeps a one-line log an array (PowerShell unrolls arrays a function returns).
+function Lines { if (Test-Path $log) { ,[string[]]@(Get-Content -LiteralPath $log -Encoding UTF8) } else { ,[string[]]@() } }
+function Since([int]$From) { @((Lines) | Select-Object -Skip $From) }
 
 # Waits until a line matching $Pattern appears after line $From; returns @(seconds, line) or $null.
 function Wait-Line([string]$Pattern, [int]$From, [double]$Seconds) {
@@ -103,7 +105,7 @@ try {
     }
 
     # Only one notice for the pair: no separate camera-only or microphone-only line.
-    $dupes = @((Lines)[$from..((Lines).Count - 1)] | Where-Object { $_ -match '^notice\tMeetingApp\tstarted\t(Camera|Microphone)$' })
+    $dupes = @(Since $from | Where-Object { $_ -match '^notice\tMeetingApp\tstarted\t(Camera|Microphone)$' })
     Report 'No duplicate notices' ($dupes.Count -eq 0) ("{0} extra" -f $dupes.Count)
 
     # 2. The meeting ends after (pretend) 27 minutes.
@@ -125,7 +127,7 @@ try {
     Set-Use 'microphone' $quick $false $s ($s + 20000000)
     $n = Wait-Line '^notice\tQuickRecorder\tstopped\tMicrophone' $from 10
     Report 'A two-second use is still news' ($null -ne $n) $(if ($n) { 'after {0:N2} s: {1}' -f $n[0], $n[1] } else { 'none in 10 s' })
-    $started = @((Lines)[$from..((Lines).Count - 1)] | Where-Object { $_ -match '^notice\tQuickRecorder\tstarted' })
+    $started = @(Since $from | Where-Object { $_ -match '^notice\tQuickRecorder\tstarted' })
     Report 'and only one notice' ($started.Count -eq 0) ("{0} started lines" -f $started.Count)
 
     # 4. Location: listed, never a pop-up.
@@ -141,7 +143,7 @@ finally {
     if (-not $proc.HasExited) { Stop-Process -Id $proc.Id -Force }
     foreach ($path in $created) { try { [Microsoft.Win32.Registry]::CurrentUser.DeleteSubKeyTree($path, $false) } catch { Write-Host "Could not remove $path" } }
     Write-Host '--- watch log ---'
-    Lines | ForEach-Object { Write-Host $_ }
+    (Lines) | ForEach-Object { Write-Host $_ }
 }
 
 if ($failed -gt 0) { throw "$failed sensor watch check(s) failed" }
