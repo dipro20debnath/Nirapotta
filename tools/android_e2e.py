@@ -157,8 +157,8 @@ class Sweep:
     the last swipe moved nothing (the page's end) or after many swipes (a very long list)."""
     LONG = 15
 
-    def __init__(self) -> None:
-        self._down = True
+    def __init__(self, down: bool = True) -> None:
+        self._down = down
         self._swipes = 0
         self._last: list[tuple[str, tuple[int, int, int, int]]] | None = None
 
@@ -254,9 +254,10 @@ class Device:
         path.write_bytes(r.stdout)
 
     def nudge(self) -> None:
-        """A short scroll down, so the end of a card comes into view without losing its top."""
+        """A short scroll down, so the end of a card comes into view without losing its top. Slow, so
+        that the page stops with the finger; a quick one runs on and can pass the whole card."""
         x = self.width // 2
-        self.shell("input", "swipe", str(x), str(int(self.height * 0.6)), str(x), str(int(self.height * 0.4)), "300")
+        self.shell("input", "swipe", str(x), str(int(self.height * 0.6)), str(x), str(int(self.height * 0.4)), "1500")
         time.sleep(0.8)
 
     def installed(self, package: str) -> bool:
@@ -500,11 +501,34 @@ def data_line(nodes: list[Node]) -> DataLine | None:
     after = nodes[nodes.index(label) + 1:]
     total = next((n for n in after[:2] if re.fullmatch(SIZE, n.text)), None)
     sent = next((i for i, n in enumerate(after[:4]) if re.search(DATA_SENT, n.text)), None)
-    if total is None or sent is None or len(sizes(after[sent].text)) != 2:
+    # Something must follow, or a "Just now" line could be hidden below the screen.
+    if total is None or sent is None or len(sizes(after[sent].text)) != 2 or len(after) <= sent + 1:
         return None
-    new = after[sent + 1] if len(after) > sent + 1 and re.search(DATA_JUST_NOW, after[sent + 1].text) else None
+    new = after[sent + 1] if re.search(DATA_JUST_NOW, after[sent + 1].text) else None
     out, background = sizes(after[sent].text)
     return DataLine(sizes(total.text)[0], out, background, sizes(new.text)[0] if new else None)
+
+
+def data_row(d: Device, timeout: float, good) -> tuple[DataLine | None, int, bool]:
+    """Looks until the dummy's row satisfies `good`: the row, the phone's time just before that
+    look, and whether it did. Scrolls when the row is cut off or has gone from the screen."""
+    deadline = time.time() + timeout
+    line, looked, lost = None, 0, None
+    while time.time() < deadline:
+        looked = _device_ms(d)
+        nodes = d.nodes()
+        seen = data_line(nodes)
+        if seen:
+            line, lost = seen, None
+            if good(seen):
+                return seen, looked, True
+        elif find(nodes, DATA_LABEL):
+            lost = None
+            d.nudge()  # its last lines are below the screen
+        else:
+            lost = lost or Sweep(down=False)  # most data comes first, so it is rather above
+            d.swipe(up=lost.down(nodes))
+    return line, looked, False
 
 
 class _Counterpart(socketserver.BaseRequestHandler):
@@ -539,17 +563,9 @@ def data_use(d: Device, data_apk: str) -> None:
         return ms if ms >= after_ms else None
 
     def row(what: str, timeout: float, good) -> tuple[DataLine, int]:
-        """Looks until the dummy's row satisfies `good`; the phone's time just before that look."""
-        deadline = time.time() + timeout
-        line = None
-        while time.time() < deadline:
-            looked = _device_ms(d)
-            nodes = d.nodes()
-            line = data_line(nodes)
-            if line and good(line):
-                return line, looked
-            if line is None and find(nodes, DATA_LABEL):
-                d.nudge()  # its last lines are below the screen
+        line, looked, ok = data_row(d, timeout, good)
+        if ok:
+            return line, looked
         d.screenshot("missing-data")
         raise AssertionError(f"not within {timeout:.0f}s: {what}; last {line}; on screen {[n.text for n in d.nodes() if n.text][:40]}; the dummy said {log()!r}")
     try:
@@ -560,7 +576,7 @@ def data_use(d: Device, data_apk: str) -> None:
         d.shell("am", "start", "-W", "-n", ACTIVITY)
         d.wait_for(DATA_LABEL, scroll=True)
         # 7,000,000 bytes and the network's own wrapping, which Android counts too.
-        first, _ = row("7 MB for the dummy", 60, lambda r: r.total >= 7_000_000)
+        first, _ = row("7 MB for the dummy", 90, lambda r: r.total >= 7_000_000)
         print(f"data: 2,000,000 sent and 5,000,000 received by the dummy; Nirapotta shows {first}")
         d.screenshot("data-by-app")
         if first.total > 8_000_000 or not 2_000_000 <= first.sent <= 2_500_000:
@@ -570,7 +586,7 @@ def data_use(d: Device, data_apk: str) -> None:
         d.shell("am", "start", "-W", "-n", DATA_ACTIVITY, "--activity-clear-task", "--ei", "port", port, "--ei", "delay", "7")
         d.shell("am", "start", "-W", "-n", ACTIVITY)
         ended = _wait("the dummy's second transfer", 60, lambda: done(begin))
-        second, looked = row("14 MB for the dummy, just now", 60, lambda r: r.total >= 14_000_000 and r.just_now is not None)
+        second, looked = row("14 MB for the dummy, just now", 90, lambda r: r.total >= 14_000_000 and r.just_now is not None)
         print(f"data: the same again behind Nirapotta; it shows {second}, at most {max(0, looked - ended)} ms after it ended")
         d.screenshot("data-just-now")
         if second.background - first.background < 6_000_000:

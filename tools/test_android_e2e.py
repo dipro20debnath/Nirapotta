@@ -1,4 +1,5 @@
 import unittest
+from unittest import mock
 
 import android_e2e as e2e
 
@@ -157,7 +158,51 @@ class DataTest(unittest.TestCase):
         self.assertEqual(e2e.DataLine(14_600_000, 4_200_000, 7_300_000, 7_300_000), e2e.data_line(nodes))
         self.assertIsNone(e2e.data_line(self.nodes(*row, "Other", "1 MB", "Mobile 1 MB · Wi-Fi 0 B", "Sent 1 kB · while not on screen 0 B", "Just now +9 MB")).just_now)
         self.assertIsNone(e2e.data_line(self.nodes(*row[:3])))
+        self.assertIsNone(e2e.data_line(self.nodes(*row)), "a Just now line may be below the screen")
         self.assertIsNone(e2e.data_line(self.nodes("Other", "1 MB")))
+
+
+class DataRowTest(unittest.TestCase):
+    """Finding the dummy's row on a small screen (320 x 640), wherever the page stands."""
+    ROW = ["Data user (Nirapotta test)", "7.3 MB", "Mobile 0 B · Wi-Fi 7.3 MB", "Sent 2.1 MB · while not on screen 0 B"]
+
+    class Page:
+        """24 px a line. A nudge drags 128 px; a swipe drags 288 px and may run on."""
+
+        def __init__(self, lines, at, run_on):
+            self.lines, self.at, self.run_on, self.clock = lines, at, run_on, 0
+            self.moves = 0
+
+        def nodes(self):
+            return [e2e.Node(t, "", (0, y, 320, y + 24)) for i, t in enumerate(self.lines) if 0 <= (y := i * 24 - self.at) < 600]
+
+        def scroll(self, by):
+            self.moves += 1
+            self.at = max(0, min(self.at + by, len(self.lines) * 24 - 600))
+
+        def nudge(self):
+            self.scroll(128)
+
+        def swipe(self, up):
+            self.scroll((288 + self.run_on) * (1 if up else -1))
+
+    def test_found_from_anywhere(self):
+        above = [f"head {i}" for i in range(22)]
+        below = [t for i in range(12) for t in (f"App {i}", "1 MB", "Mobile 0 B · Wi-Fi 1 MB", "Sent 1 kB · while not on screen 0 B")]
+        with mock.patch.object(e2e, "_device_ms", lambda d: 0):
+            for at in range(0, 1100, 40):  # 528 is the CI failure: the name just above the screen
+                for run_on in (0, 150):
+                    page = self.Page(above + self.ROW + below, at, run_on)
+                    line, _, ok = e2e.data_row(page, 2, lambda r: r.total >= 7_000_000)
+                    self.assertTrue(ok, f"from {at}, run on {run_on}")
+                    self.assertEqual(2_100_000, line.sent)
+                    self.assertLess(page.moves, 12, f"from {at}, run on {run_on}")
+
+    def test_says_what_it_last_saw_when_never_good(self):
+        with mock.patch.object(e2e, "_device_ms", lambda d: 0):
+            line, _, ok = e2e.data_row(self.Page(self.ROW + ["end"] * 40, 0, 0), 0.05, lambda r: False)
+        self.assertFalse(ok)
+        self.assertEqual(7_300_000, line.total)
 
 
 class SensorTest(unittest.TestCase):
