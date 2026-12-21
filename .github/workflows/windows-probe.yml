@@ -1,0 +1,21 @@
+# Temporary (decision 047): measures what Windows' own per-app data count gives. Removed after use.
+name: Windows probe
+on:
+  push:
+    paths: ["tools/probe/**", ".github/workflows/windows-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet run --project tools/probe -c Release -- https://nodejs.org/dist/v22.11.0/node-v22.11.0-x64.msi 4
