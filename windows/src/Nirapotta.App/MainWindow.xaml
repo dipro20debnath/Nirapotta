@@ -244,15 +244,19 @@
                         <ui:Button Content="{DynamicResource Sensor_OpenSettings}" Appearance="Transparent" Margin="0,4,0,0" Padding="0,4" Click="OnSensorSettings" />
                         <TextBlock Text="{DynamicResource Sensor_Limit}" Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" LineHeight="20"
                                    Foreground="{DynamicResource TextMutedBrush}" />
-                        <Expander Margin="0,12,0,0" Header="{DynamicResource Myth_Header}" AutomationProperties.Name="{DynamicResource Myth_Header}">
-                            <StackPanel Margin="0,8,0,0">
-                                <TextBlock Text="{DynamicResource Myth_Short}" TextWrapping="Wrap" LineHeight="22" FontWeight="SemiBold" />
-                                <TextBlock Text="{DynamicResource Myth_Research}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
-                                <TextBlock Text="{DynamicResource Myth_Caution}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
-                                <TextBlock Text="{DynamicResource Myth_Why}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
-                                <TextBlock Text="{DynamicResource Myth_Do}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
-                            </StackPanel>
-                        </Expander>
+                        <!-- A plain button, not an Expander: WPF-UI draws the Expander's arrow with an icon-font
+                             glyph that Narrator reads as a meaningless sign (A11y-Audit). -->
+                        <ui:Button x:Name="MythButton" Margin="0,12,0,0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                                   Click="OnMythToggle">
+                            <TextBlock Text="{DynamicResource Myth_Header}" TextWrapping="Wrap" FontWeight="SemiBold" />
+                        </ui:Button>
+                        <StackPanel x:Name="MythPanel" Margin="0,8,0,0" Visibility="Collapsed">
+                            <TextBlock x:Name="MythShort" Text="{DynamicResource Myth_Short}" TextWrapping="Wrap" LineHeight="22" FontWeight="SemiBold" />
+                            <TextBlock Text="{DynamicResource Myth_Research}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                            <TextBlock Text="{DynamicResource Myth_Caution}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                            <TextBlock Text="{DynamicResource Myth_Why}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                            <TextBlock Text="{DynamicResource Myth_Do}" Margin="0,8,0,0" TextWrapping="Wrap" LineHeight="22" />
+                        </StackPanel>
                     </StackPanel>
                 </ui:Card>
 

@@ -62,6 +62,15 @@ public partial class MainWindow
     private void OnSensorPopupsToggled(object sender, RoutedEventArgs e) =>
         App.Current.UpdateSettings(App.Current.Settings with { SensorPopups = SensorPopupToggle.IsChecked == true });
 
+    private void OnMythToggle(object sender, RoutedEventArgs e)
+    {
+        MythPanel.Visibility = MythPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
+        if (MythPanel.Visibility == Visibility.Visible)
+        {
+            LiveRegions.Announce(MythShort);
+        }
+    }
+
     private void OnSensorSettings(object sender, RoutedEventArgs e)
     {
         try
