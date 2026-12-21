@@ -348,6 +348,14 @@ def _wait(what: str, timeout: float, ready):
     raise AssertionError(f"not within {timeout:.0f}s: {what}")
 
 
+def _usage_access(d: Device, mode: str) -> None:
+    """What the switch in Settings > Special app access > Usage access does. For the package and its
+    uid: "install -g" may have set either, and Android looks at the uid first."""
+    d.shell("appops", "set", PACKAGE, "GET_USAGE_STATS", mode, check=False)
+    d.shell("appops", "set", "--uid", PACKAGE, "GET_USAGE_STATS", mode, check=False)
+    print("usage access:", " / ".join(d.shell("appops", "get", PACKAGE, "GET_USAGE_STATS", check=False).split("\n")).strip())
+
+
 def _open_sensors(d: Device) -> None:
     """The way the notification opens it: straight to the watch's screen."""
     d.shell("am", "start", "-W", "-n", ACTIVITY, "--ez", "open_sensors", "true")
@@ -414,7 +422,10 @@ def _idle_cost(d: Device, seconds: int = 30) -> int | None:
 def sensor_watch(d: Device, app_apk: str) -> None:
     """Decision 044 on a real Android: see the top of this file."""
     # "install -g" gives Usage Access too; on a person's phone it is off until they turn it on.
-    d.shell("appops", "set", PACKAGE, "GET_USAGE_STATS", "ignore")
+    # Changed while the app is away, as in Settings: it looks again when it comes back to the screen.
+    d.shell("input", "keyevent", "KEYCODE_HOME")
+    time.sleep(2)
+    _usage_access(d, "ignore")
     d.shell("am", "start", "-W", "-n", ACTIVITY)
     d.wait_for(SENSOR_TITLE, timeout=60, scroll=True)
     for _ in range(6):
@@ -434,7 +445,7 @@ def sensor_watch(d: Device, app_apk: str) -> None:
     d.wait_for(SENSOR_ASK_ACCESS, scroll=True)
     d.screenshot("sensor-watch-on")
     # What the user does in Settings > Special app access > Usage access.
-    d.shell("appops", "set", PACKAGE, "GET_USAGE_STATS", "allow")
+    _usage_access(d, "allow")
     times = {sensor: _one_use(d, sensor) for sensor in ("camera", "microphone")}
     _open_sensors(d)
     who = d.wait_for(SENSOR_WHO, scroll=True)
