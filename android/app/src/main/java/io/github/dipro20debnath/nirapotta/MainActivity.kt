@@ -40,6 +40,7 @@ import io.github.dipro20debnath.nirapotta.core.data.SettingsRepository
 import io.github.dipro20debnath.nirapotta.ui.NotificationPrompt
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
+import io.github.dipro20debnath.nirapotta.ui.DataRoute
 import io.github.dipro20debnath.nirapotta.ui.HomeScreen
 import io.github.dipro20debnath.nirapotta.ui.InventoryScreen
 import io.github.dipro20debnath.nirapotta.ui.InventoryViewModel
@@ -99,6 +100,7 @@ class MainActivity : AppCompatActivity() {
             var showInventory by rememberSaveable { mutableStateOf(false) }
             var showLinkCheck by rememberSaveable { mutableStateOf(false) }
             var showSensors by rememberSaveable { mutableStateOf(false) }
+            var showData by rememberSaveable { mutableStateOf(false) }
             var linkText by rememberSaveable { mutableStateOf<String?>(null) }
             var focusApp by rememberSaveable { mutableStateOf<String?>(null) }
             val inventory: InventoryViewModel = viewModel()
@@ -139,10 +141,10 @@ class MainActivity : AppCompatActivity() {
                 sharedText?.let { linkText = it; showLinkCheck = true; sharedText = null }
             }
             LaunchedEffect(notificationFocus) {
-                notificationFocus?.let { focusApp = it; showInventory = true; showSensors = false; notificationFocus = null }
+                notificationFocus?.let { focusApp = it; showInventory = true; showSensors = false; showData = false; notificationFocus = null }
             }
             LaunchedEffect(sensorsAsked) {
-                if (sensorsAsked) { showSensors = true; showLinkCheck = false; linkText = null; sensorsAsked = false }
+                if (sensorsAsked) { showSensors = true; showData = false; showLinkCheck = false; linkText = null; sensorsAsked = false }
             }
 
             NirapottaTheme(simpleMode = current?.simpleMode ?: false) {
@@ -177,6 +179,8 @@ class MainActivity : AppCompatActivity() {
 
                     showSensors && current.mayScan -> SensorRoute(sensors, settingsRepository, onBack = { showSensors = false })
 
+                    showData && current.mayScan -> DataRoute(onBack = { showData = false })
+
                     // The scan reads the app list, so it is only reachable with consent.
                     showInventory && current.mayScan -> InventoryScreen(
                         state = inventoryState,
@@ -206,6 +210,7 @@ class MainActivity : AppCompatActivity() {
                         onDismissChange = inventory::dismissChange,
                         sensors = sensors,
                         onOpenSensors = { showSensors = true },
+                        onOpenData = { showData = true },
                     )
                 }
             }

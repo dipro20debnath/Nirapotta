@@ -270,7 +270,7 @@
     <string name="sensor_no_notifications">নোটিফিকেশনের অনুমতি নেই, তাই পপ-আপ আসবে না। শুধু এই পাতার তালিকা কাজ করবে।</string>
     <string name="sensor_allow_notifications">নোটিফিকেশন সেটিং খুলুন</string>
     <string name="sensor_access_title">কোন অ্যাপ, সেটাও জানতে চান?</string>
-    <string name="sensor_access_body">Android জানায় ক্যামেরা বা মাইক চালু হয়েছে, কিন্তু কে চালু করেছে তা জানায় না। Usage Access দিলে নিরাপত্তা ঠিক সেই মুহূর্তে দেখে কোন অ্যাপ পর্দায় বা পেছনে চলছে আর তার অনুমতি আছে কি না, আর বলে \"সম্ভবত অমুক\"। কোন অ্যাপ কখন ব্যবহার করেন, সেই তথ্য আর কোনো কাজে লাগে না, জমা রাখা হয় না, ফোনের বাইরে যায় না।</string>
+    <string name="sensor_access_body">Android জানায় ক্যামেরা বা মাইক চালু হয়েছে, কিন্তু কে চালু করেছে তা জানায় না। Usage Access দিলে নিরাপত্তা ঠিক সেই মুহূর্তে দেখে কোন অ্যাপ পর্দায় বা পেছনে চলছে আর তার অনুমতি আছে কি না, আর বলে \"সম্ভবত অমুক\"। কোন অ্যাপ কখন ব্যবহার করেন, তা জমা রাখা হয় না, ফোনের বাইরে যায় না। অ্যাপের ইন্টারনেট ডেটার তালিকাও একই অনুমতি ব্যবহার করে।</string>
     <string name="sensor_access_open">Usage Access সেটিং খুলুন</string>
     <string name="sensor_access_on">Usage Access দেওয়া আছে: অ্যাপের সম্ভাব্য নাম দেখানো হবে।</string>
     <string name="sensor_now">এখন চালু</string>
@@ -293,4 +293,33 @@
         <item quantity="one">%1$d মিনিট</item>
         <item quantity="other">%1$d মিনিট</item>
     </plurals>
+
+    <!-- Decision 045: internet data by app. -->
+    <string name="data_home">কোন অ্যাপ কত ইন্টারনেট খরচ করছে</string>
+    <string name="data_title">অ্যাপের ইন্টারনেট ডেটা</string>
+    <string name="data_access_title">আগে Usage Access লাগবে</string>
+    <string name="data_access_body">কোন অ্যাপ কত ডেটা খরচ করল, সেই হিসাব Android নিজেই রাখে। Usage Access দিলে নিরাপত্তা সেটা পড়ে শুধু এই পাতায় দেখায়। শুধু পরিমাণ জানা যায়; কী পাঠানো হলো বা কোথায়, তা নয়। কিছু জমা রাখা হয় না, ফোনের বাইরে যায় না। একই অনুমতি দিয়ে ক্যামেরা ও মাইক পাহারা অ্যাপের সম্ভাব্য নাম বলে, যদি সেটা চালু করেন।</string>
+    <string name="data_today">আজ</string>
+    <string name="data_week">৭ দিন</string>
+    <string name="data_month">৩০ দিন</string>
+    <string name="data_reading">Android-এর হিসাব পড়া হচ্ছে…</string>
+    <string name="data_failed">Android এখন হিসাব দিতে পারেনি। নিরাপত্তা একটু পরে আবার চাইবে।</string>
+    <string name="data_none">এই সময়ে কোনো অ্যাপ ইন্টারনেট ব্যবহার করেনি।</string>
+    <string name="data_total">মোট %1$s (মোবাইল %2$s, Wi-Fi %3$s)</string>
+    <string name="data_live">পাতা খোলা থাকলে প্রতি ১৬ সেকেন্ডে নতুন করে দেখা হয়।</string>
+    <string name="data_networks">মোবাইল %1$s · Wi-Fi %2$s</string>
+    <string name="data_sent_background">পাঠিয়েছে %1$s · পর্দার বাইরে থেকে %2$s</string>
+    <string name="data_just_now">এইমাত্র +%1$s</string>
+    <string name="data_rest">আরও %1$d টি: মোট %2$s</string>
+    <string name="data_tap">কোনো অ্যাপে চাপলে Android-এ তার নিজের পাতা খোলে; সেখানে Mobile data অংশে পেছনের ডেটা বন্ধ করা যায়।</string>
+    <string name="data_open_app">অ্যাপের সেটিং খুলুন</string>
+    <string name="data_settings">Android-এর ডেটা সেটিং খুলুন</string>
+    <string name="data_system">Android সিস্টেম</string>
+    <string name="data_removed">মুছে ফেলা অ্যাপ</string>
+    <string name="data_hotspot">হটস্পট (অন্য ডিভাইস)</string>
+    <string name="data_unknown">অন্যান্য</string>
+    <string name="data_shared">%1$s ও আরও %2$d টি (Android একসাথে গোনে)</string>
+    <string name="data_listen_title">কেউ গোপনে কথা শুনলে এখানে কী দেখা যেত?</string>
+    <string name="data_listen_body">সংকুচিত কথার শব্দ সাধারণত সেকেন্ডে প্রায় ২৪ কিলোবিট, অর্থাৎ ঘণ্টায় প্রায় ১১ MB। কোনো অ্যাপ দিনে ১৬ ঘণ্টা শব্দ পাঠালে \"পাঠিয়েছে\" ঘরে প্রায় ১৭০ MB দেখা যেত। তবে কম দেখালেই নিশ্চিত নয়: শব্দকে ফোনেই লেখায় বদলে পাঠালে খুব কম ডেটা লাগে। ছবি, ভিডিও বা ব্যাকআপ পাঠালেও সংখ্যাটা বড় হয়।</string>
+    <string name="data_limits">সীমা: Android-এর হিসাব, মোবাইল কোম্পানির বিলের সাথে একটু কম-বেশি হতে পারে। হিসাব তাজা হতে একটু সময় লাগতে পারে। \"পর্দার বাইরে থেকে\" মানে অ্যাপটা তখন সামনে ছিল না; গান শোনা বা ডাউনলোডও এতে পড়ে। বেশি ডেটা মানেই খারাপ অ্যাপ নয়।</string>
 </resources>

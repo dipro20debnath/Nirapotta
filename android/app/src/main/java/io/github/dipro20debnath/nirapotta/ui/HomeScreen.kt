@@ -61,6 +61,7 @@ private const val HOME_FINDINGS = 3
 /**
  * @param mayScan false when the user chose "না" on the consent step.
  * @param scan the last scan, or [InventoryState.Idle] before the first one.
+ * @param onOpenData the list of internet data by app; null leaves its button out.
  * @param sensors the camera and microphone watch; null leaves its card out.
  */
 @Composable
@@ -82,6 +83,7 @@ fun HomeScreen(
     onDismissChange: () -> Unit = {},
     sensors: SensorWatchState? = null,
     onOpenSensors: () -> Unit = {},
+    onOpenData: (() -> Unit)? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Column(
@@ -143,6 +145,10 @@ fun HomeScreen(
             }
             // Decision 044. Needs the consent above: who uses the camera is read from the installed apps.
             if (sensors != null && mayScan) SensorCard(sensors, onOpenSensors)
+            // Decision 045. The same consent: the names come from the installed apps.
+            if (onOpenData != null && mayScan) {
+                OutlinedButton(onClick = onOpenData, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.data_home)) }
+            }
             // Day 22, simple mode: the score, the top problems, the scan, link check and the tip;
             // the technical parts (log export, diagnostics) wait until it is turned off.
             if (log != null && !simpleMode) LogCard(log, onExportLog)

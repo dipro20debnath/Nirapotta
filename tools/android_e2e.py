@@ -16,11 +16,15 @@ Settings would, lets the dummy "Sensor user (Nirapotta test)" really open the ca
 microphone, and requires a notification that says so, names it as "probably", and later says for how
 long; measures how late it came against the dummy's own log, and what the watch costs while idle;
 requires the watch to go on by itself after an app update, and to end when turned off.
+With --data (decision 045), it lets the dummy "Data user (Nirapotta test)" send 2 MB to and receive
+5 MB from this script (no outside server), and requires the list of internet data to show that much
+for it; then again while the list is open, which must say "just now" and count it as not on screen.
 Fails if the app crashes. Works with the release (R8) build, which is the point: R8
 problems only show when the app runs. Used by .github/workflows/android.yml.
 
   android_e2e.py --app Nirapotta-release-test.apk --fixture testapp-fakemfs-debug.apk \
-      --risky testapp-riskyaccess-debug.apk --sensor testapp-sensoruse-debug.apk --out e2e/
+      --risky testapp-riskyaccess-debug.apk --sensor testapp-sensoruse-debug.apk \
+      --data testapp-datause-debug.apk --out e2e/
 
 Matches text in Bengali or English, whichever language the app shows.
 """
@@ -29,8 +33,10 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import socketserver
 import subprocess
 import sys
+import threading
 import time
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
@@ -72,6 +78,13 @@ SENSOR_WHO = r"(Probably|সম্ভবত) Sensor user \(Nirapotta test\)"
 SENSOR_ENDED = r"(was on for|চালু ছিল)"
 SENSOR_ON_TITLE = {"camera": r"^(Camera in use|ক্যামেরা চালু হয়েছে)$", "microphone": r"^(Microphone in use|মাইক চালু হয়েছে)$"}
 SENSOR_OFF_TITLE = {"camera": r"^(Camera off|ক্যামেরা বন্ধ হয়েছে)$", "microphone": r"^(Microphone off|মাইক বন্ধ হয়েছে)$"}
+DATA_ACTIVITY = "io.github.dipro20debnath.nirapotta.testfixture.datause/io.github.dipro20debnath.nirapotta.testfixture.DataActivity"
+DATA_HOME = r"^(Internet data used by each app|কোন অ্যাপ কত ইন্টারনেট খরচ করছে)$"
+DATA_ASK_ACCESS = r"^(This needs Usage Access|আগে Usage Access লাগবে)$"
+DATA_LABEL = r"^Data user \(Nirapotta test\)$"
+DATA_SENT = r"^(Sent|পাঠিয়েছে) "
+DATA_JUST_NOW = r"^(Just now|এইমাত্র) \+"
+SIZE = r"([\d.,]+)\s?([kMG]?B)\b"
 SENSOR_USE_ID = 3  # SensorNotifier.USE_ID
 
 
@@ -466,6 +479,108 @@ def sensor_watch(d: Device, app_apk: str) -> None:
         raise AssertionError(f"the notification came later than 5 s: {late}")
 
 
+def sizes(text: str) -> list[int]:
+    """The amounts in 'Sent 2.1 MB · while not on screen 0 B', in bytes, as Android writes them (kB = 1000)."""
+    return [round(float(n.replace(",", "")) * {"B": 1, "kB": 10**3, "MB": 10**6, "GB": 10**9}[unit]) for n, unit in re.findall(SIZE, text)]
+
+
+@dataclass
+class DataLine:
+    total: int
+    sent: int
+    background: int
+    just_now: int | None
+
+
+def data_line(nodes: list[Node]) -> DataLine | None:
+    """The dummy's row, when all of it is on the screen."""
+    label = find(nodes, DATA_LABEL)
+    if label is None:
+        return None
+    after = nodes[nodes.index(label) + 1:]
+    total = next((n for n in after[:2] if re.fullmatch(SIZE, n.text)), None)
+    sent = next((i for i, n in enumerate(after[:4]) if re.search(DATA_SENT, n.text)), None)
+    if total is None or sent is None or len(sizes(after[sent].text)) != 2:
+        return None
+    new = after[sent + 1] if len(after) > sent + 1 and re.search(DATA_JUST_NOW, after[sent + 1].text) else None
+    out, background = sizes(after[sent].text)
+    return DataLine(sizes(total.text)[0], out, background, sizes(new.text)[0] if new else None)
+
+
+class _Counterpart(socketserver.BaseRequestHandler):
+    """The other end of the dummy's traffic: reads all it sends, then answers with 5,000,000 bytes."""
+
+    def handle(self) -> None:
+        while self.request.recv(65536):
+            pass
+        self.request.sendall(bytes(5_000_000))
+
+
+def data_use(d: Device, data_apk: str) -> None:
+    """Decision 045 on a real Android: see the top of this file."""
+    print(d.run("install", "-r", data_apk).strip())
+    d.shell("input", "keyevent", "KEYCODE_HOME")
+    time.sleep(2)
+    _usage_access(d, "ignore")
+    d.shell("am", "start", "-W", "-n", ACTIVITY)
+    d.tap(DATA_HOME, scroll=True)
+    d.wait_for(DATA_ASK_ACCESS)
+    d.screenshot("data-no-access")
+    server = socketserver.ThreadingTCPServer(("127.0.0.1", 0), _Counterpart)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    port = str(server.server_address[1])
+
+    def log() -> str:
+        return d.run("logcat", "-d", "-v", "epoch", "-s", "NirapottaDataTest:*", check=False)
+
+    def done(after_ms: int) -> int | None:
+        said = re.findall(r"^\s*(\d+)\.(\d{3}) .*NirapottaDataTest\s*: data done\s*$", log(), re.M)
+        ms = int(said[-1][0]) * 1000 + int(said[-1][1]) if said else 0
+        return ms if ms >= after_ms else None
+
+    def row(what: str, timeout: float, good) -> tuple[DataLine, int]:
+        """Looks until the dummy's row satisfies `good`; the phone's time just before that look."""
+        deadline = time.time() + timeout
+        line = None
+        while time.time() < deadline:
+            looked = _device_ms(d)
+            nodes = d.nodes()
+            line = data_line(nodes)
+            if line and good(line):
+                return line, looked
+            if line is None and find(nodes, DATA_LABEL):
+                d.nudge()  # its last lines are below the screen
+        d.screenshot("missing-data")
+        raise AssertionError(f"not within {timeout:.0f}s: {what}; last {line}; on screen {[n.text for n in d.nodes() if n.text][:40]}; the dummy said {log()!r}")
+    try:
+        _usage_access(d, "allow")
+        begin = _device_ms(d)
+        d.shell("am", "start", "-W", "-n", DATA_ACTIVITY, "--ei", "port", port)
+        _wait("the dummy's transfer", 40, lambda: done(begin))
+        d.shell("am", "start", "-W", "-n", ACTIVITY)
+        d.wait_for(DATA_LABEL, scroll=True)
+        # 7,000,000 bytes and the network's own wrapping, which Android counts too.
+        first, _ = row("7 MB for the dummy", 60, lambda r: r.total >= 7_000_000)
+        print(f"data: 2,000,000 sent and 5,000,000 received by the dummy; Nirapotta shows {first}")
+        d.screenshot("data-by-app")
+        if first.total > 8_000_000 or not 2_000_000 <= first.sent <= 2_500_000:
+            raise AssertionError(f"the amounts are wrong: {first}")
+        # Again, with Nirapotta in front while it happens.
+        begin = _device_ms(d)
+        d.shell("am", "start", "-W", "-n", DATA_ACTIVITY, "--activity-clear-task", "--ei", "port", port, "--ei", "delay", "7")
+        d.shell("am", "start", "-W", "-n", ACTIVITY)
+        ended = _wait("the dummy's second transfer", 60, lambda: done(begin))
+        second, looked = row("14 MB for the dummy, just now", 60, lambda r: r.total >= 14_000_000 and r.just_now is not None)
+        print(f"data: the same again behind Nirapotta; it shows {second}, at most {max(0, looked - ended)} ms after it ended")
+        d.screenshot("data-just-now")
+        if second.background - first.background < 6_000_000:
+            raise AssertionError(f"traffic behind another app was not counted as such: {first}, then {second}")
+    finally:
+        server.shutdown()
+        server.server_close()
+    d.shell("input", "keyevent", "KEYCODE_BACK")
+
+
 # "Total cpu time: u=1s 234ms s=56ms" in dumpsys batterystats; times may carry h/m/s/ms parts.
 CPU_LINE = re.compile(r"Total cpu time: u=(?P<u>[0-9hms ]+?) s=(?P<s>[0-9hms ]+?)(?:\s|$)")
 # Android 14+ (WorkManager uses a JobScheduler namespace):
@@ -665,6 +780,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--fixture", required=True)
     p.add_argument("--risky", help="the riskyaccess test app; its accessibility service is turned on before the scan")
     p.add_argument("--sensor", help="the sensoruse test app; opens the camera and microphone for the watch to see")
+    p.add_argument("--data", help="the datause test app; sends and receives a known amount for the list to show")
     p.add_argument("--out", type=Path, default=Path("e2e"))
     a = p.parse_args(argv)
 
@@ -702,6 +818,8 @@ def main(argv: list[str] | None = None) -> int:
     d.screenshot("log-intact")
     if a.risky:
         uninstall_and_live_score(d, a.risky)
+    if a.data:
+        data_use(d, a.data)
     if a.sensor:
         print(d.run("install", "-r", "-g", a.sensor).strip())
         # Before the background check below: Android never ends an app whose foreground service runs.
@@ -723,7 +841,8 @@ def main(argv: list[str] | None = None) -> int:
         print("crashed during the background check:\n" + crashes, file=sys.stderr)
         return 1
     print("OK: onboarding, consent, scan, fake bKash flagged" + (", screen-control app flagged, uninstalled, live score updated twice" if a.risky else "")
-          + (", camera and microphone use reported" if a.sensor else "") + ", log intact"
+          + (", camera and microphone use reported" if a.sensor else "")
+          + (", internet data counted" if a.data else "") + ", log intact"
           + (", background check measured" if cost else ", background check NOT measured") + ", no crash")
     return 0
 

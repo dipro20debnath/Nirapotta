@@ -270,7 +270,7 @@
     <string name="sensor_no_notifications">Notifications are not allowed, so there will be no pop-up. Only the list on this page works.</string>
     <string name="sensor_allow_notifications">Open notification settings</string>
     <string name="sensor_access_title">Want to know which app, too?</string>
-    <string name="sensor_access_body">Android says that the camera or microphone was turned on, but not by whom. With Usage Access, Nirapotta looks at that very moment which app is on the screen or running in the background and has the permission, and says \"probably X\". When you use which app is not used for anything else, not kept, and never leaves the phone.</string>
+    <string name="sensor_access_body">Android says that the camera or microphone was turned on, but not by whom. With Usage Access, Nirapotta looks at that very moment which app is on the screen or running in the background and has the permission, and says \"probably X\". When you use which app is not kept, and never leaves the phone. The list of internet data by app uses the same access.</string>
     <string name="sensor_access_open">Open Usage Access settings</string>
     <string name="sensor_access_on">Usage Access is given: the likely app will be named.</string>
     <string name="sensor_now">In use now</string>
@@ -293,4 +293,33 @@
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+
+    <!-- Decision 045: internet data by app. -->
+    <string name="data_home">Internet data used by each app</string>
+    <string name="data_title">Internet data by app</string>
+    <string name="data_access_title">This needs Usage Access</string>
+    <string name="data_access_body">Android itself counts how much data each app uses. With Usage Access, Nirapotta reads that count and shows it on this page only. It is only the amount: not what was sent, or where. Nothing is kept, and nothing leaves the phone. The camera and microphone watch uses the same access to name the likely app, if you turn it on.</string>
+    <string name="data_today">Today</string>
+    <string name="data_week">7 days</string>
+    <string name="data_month">30 days</string>
+    <string name="data_reading">Reading Android\'s count…</string>
+    <string name="data_failed">Android gave no count just now. Nirapotta will ask again in a moment.</string>
+    <string name="data_none">No app used the internet in this time.</string>
+    <string name="data_total">Total %1$s (mobile %2$s, Wi-Fi %3$s)</string>
+    <string name="data_live">While this page is open, it looks again every 16 seconds.</string>
+    <string name="data_networks">Mobile %1$s · Wi-Fi %2$s</string>
+    <string name="data_sent_background">Sent %1$s · while not on screen %2$s</string>
+    <string name="data_just_now">Just now +%1$s</string>
+    <string name="data_rest">%1$d more: %2$s in all</string>
+    <string name="data_tap">Tap an app to open its own page in Android; under Mobile data you can turn off its background data.</string>
+    <string name="data_open_app">Open the app\'s settings</string>
+    <string name="data_settings">Open Android\'s data settings</string>
+    <string name="data_system">Android system</string>
+    <string name="data_removed">Removed apps</string>
+    <string name="data_hotspot">Hotspot (other devices)</string>
+    <string name="data_unknown">Other</string>
+    <string name="data_shared">%1$s and %2$d more (Android counts them together)</string>
+    <string name="data_listen_title">If an app listened in secret, what would show here?</string>
+    <string name="data_listen_body">Compressed speech is usually about 24 kilobits a second, or about 11 MB an hour. An app sending sound 16 hours a day would show about 170 MB under \"Sent\". A small number is not proof, though: speech turned into text on the phone needs very little data. Photos, videos and backups also make the number large.</string>
+    <string name="data_limits">Limits: this is Android\'s count, and may differ a little from your mobile company\'s bill. It can take a little while to catch up. \"While not on screen\" also covers music and downloads. A lot of data does not make an app bad.</string>
 </resources>

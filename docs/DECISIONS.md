@@ -465,8 +465,25 @@ EICAR পরীক্ষায় দেখা গেল GitHub-এর Windows-�
 - Xiaomi, Oppo, Vivo-র মতো ফোনের ব্যাটারি সেভার সার্ভিস থামাতে পারে; তখন অ্যাপ খুললে আবার চালু হয়। আসল ফোনে মাপা বাকি।
 - Play-এর বাইরে থেকে বসানো অ্যাপকে Android 15+ Usage Access দিতে বাধা দেয় (restricted settings), তাই পরীক্ষকদের একটা বাড়তি ধাপ লাগে (USER_GUIDE ১.৪.২)।
 - Google Play `specialUse` ধরন হাতে রিভিউ করে, আর না-ও মানতে পারে। না মানলে বিকল্প: শুধু অ্যাপ খোলা থাকলে পাহারা (সার্ভিস আর দুটো পারমিশন বাদ)।
-- প্রতি-অ্যাপ ইন্টারনেট ডেটা এখনো নয়।
+- প্রতি-অ্যাপ ইন্টারনেট ডেটা এতে নেই: ০৪৫।
 
 প্রমাণ: unit test (`SensorUseTest`, `SettingsRepositoryTest`, `SensorNotifierTest`), পর্দার অ্যাক্সেসিবিলিটি পরীক্ষা ৫ রূপে, আর CI-র এমুলেটরে একটা পরীক্ষার অ্যাপ সত্যিই ক্যামেরা আর মাইক খোলে (`tools/android_e2e.py --sensor`; ফল TEST_REPORT-এ)।
 
 উৎস: [CameraManager.AvailabilityCallback](https://developer.android.com/reference/android/hardware/camera2/CameraManager.AvailabilityCallback), [AudioRecordingConfiguration](https://developer.android.com/reference/android/media/AudioRecordingConfiguration), [UsageStatsManager](https://developer.android.com/reference/android/app/usage/UsageStatsManager), [foreground service-এর ধরন](https://developer.android.com/develop/background-work/services/fgs/service-types), [Play-এর foreground service ঘোষণা](https://support.google.com/googleplay/android-developer/answer/13392821?hl=en), [Android 15-এ রিস্টার্টের পরে কোন ধরন চালু করা যায় না](https://developer.android.com/about/versions/15/changes/foreground-service-types) (তালিকায় `specialUse` নেই), [Android 15-এর restricted settings](https://androidauthority.com/android-15-restricted-settings-sideloading-3481098), [Android privacy indicators](https://source.android.com/docs/core/permissions/privacy-indicators)।
+
+## ০৪৫: Android-এ কোন অ্যাপ কত ইন্টারনেট ডেটা খরচ করছে
+
+০৪৩ আর ০৪৪-এর অনুরোধের শেষ অংশ ("data use kore")।
+
+- **উৎস:** Android নিজে যে হিসাব রাখে (`NetworkStatsManager.querySummary`, Settings → Data usage-এর একই তথ্য)। লাগে শুধু Usage Access, যেটা ০৪৪-এ আগেই আছে; **নতুন কোনো পারমিশন নয়**, ইন্টারনেট পারমিশনও নয়।
+- **পর্দা:** আজ, ৭ দিন, ৩০ দিন (এই ফোনের মাঝরাত থেকে); প্রতি অ্যাপে মোট, মোবাইল আর Wi-Fi আলাদা, কত **পাঠিয়েছে**, আর কত **পর্দার বাইরে থেকে**। অ্যাপে চাপলে Android-এ তার নিজের পাতা, যেখানে পেছনের ডেটা বন্ধ করা যায়। Nirapotta নিজে কিছু আটকায় না।
+- **"এইমাত্র +২ MB":** পাতা খোলা থাকলে প্রতি ১৬ সেকেন্ডে আবার পড়ে। Android সাধারণ অ্যাপের জন্য হিসাব ঘন ঘন তাজা করে না। ওয়েব সার্চের সারাংশে সীমাটা ১৫ সেকেন্ড, কিন্তু মূল AOSP কোড খুলে **যাচাই করা যায়নি**; আসল দেরি এমুলেটরে মাপা হয় (TEST_REPORT)। ৫০ kB-এর কম বাড়লে বলা হয় না।
+- **ডেটার জন্য পপ-আপ নেই, ইচ্ছা করে:** ক্যামেরা খোলা একটা স্পষ্ট ঘটনা, কিন্তু প্রায় সব অ্যাপ সারাদিন একটু একটু ডেটা ব্যবহার করে। প্রতিবার পপ-আপ দিলে মানুষ ক্যামেরার পপ-আপও উপেক্ষা করতে শিখবে। পেছনে কিছু চলেও না, তাই ব্যাটারি খরচ নেই।
+- **কিছু জমা রাখা হয় না;** হিসাব Android-এর কাছেই থাকে। দেখতে সম্মতি লাগে (নামগুলো ইনস্টল করা অ্যাপের তালিকা থেকে)।
+- **"কেউ গোপনে শুনলে এখানে কী দেখা যেত?"** ২৪ kbit/s কথার শব্দ ঘণ্টায় ১০.৮ MB, ১৬ ঘণ্টায় ১৭৩ MB (হিসাব: ২৪০০০ ÷ ৮ × ৩৬০০ × ঘণ্টা)। সাথে সৎ সীমা: কম দেখালেই নির্দোষ প্রমাণ হয় না, কারণ ফোনেই লেখায় বদলে পাঠালে খুব কম লাগে।
+
+**সীমা:** বেশি ডেটা মানে খারাপ অ্যাপ নয়, তাই স্কোরে এর কোনো প্রভাব নেই। কী পাঠানো হলো বা কোথায়, জানা যায় না। একই নম্বর (uid) ভাগ করা অ্যাপ Android একসাথে গোনে। মোবাইল কোম্পানির বিলের সাথে একটু তফাত হতে পারে। কাজের প্রোফাইলের অ্যাপ দেখা যায় না।
+
+প্রমাণ: unit test (`DataUseTest`), অ্যাক্সেসিবিলিটি পরীক্ষা ৫ রূপে, আর CI-র এমুলেটরে একটা পরীক্ষার অ্যাপ জানা পরিমাণ ডেটা (২ MB পাঠানো, ৫ MB নেওয়া) শুধু পরীক্ষা চালানো কম্পিউটারের সাথে আদান-প্রদান করে; Nirapotta-র সংখ্যা তার সাথে মেলানো হয় (`tools/android_e2e.py --data`)।
+
+উৎস: [NetworkStatsManager](https://developer.android.com/reference/android/app/usage/NetworkStatsManager): Usage Access ব্যবহারকারী Settings থেকে দিতে পারেন; subscriberId-তে null দিলে সব মোবাইল নেটওয়ার্ক; Android হিসাব জোগাড় করতে না পারলে উত্তর null, তখন পর্দায় সেটাই বলা হয়।

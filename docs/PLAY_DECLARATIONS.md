@@ -44,11 +44,11 @@ Play Console → App content → **Foreground service permissions**। `specialU
 
 > Type: Special use. The user can turn on "Camera and microphone watch" (off by default). While it is on, Nirapotta tells the user at once when any app starts using the camera or microphone. Android delivers CameraManager.AvailabilityCallback and AudioManager.AudioRecordingCallback only to a running process, so the watch must keep running while the user is in other apps; a deferred or periodic job would miss the use or report it too late, which defeats a security warning. No other foreground service type describes this: the app does not itself use the camera, microphone or location, and has no permission to. The service is started by the user's switch, shows a lasting notification with a "Turn off" button, does no work until Android reports a use, and stops at once when turned off.
 
-## PACKAGE_USAGE_STATS / Usage Access (সিদ্ধান্ত ০৪৪)
+## PACKAGE_USAGE_STATS / Usage Access (সিদ্ধান্ত ০৪৪, ০৪৫)
 
 ব্যবহারকারী নিজে Settings থেকে দেন; তার আগে অ্যাপ পুরো কারণ লেখে (prominent disclosure)। এই পারমিশনের জন্য Play-র আলাদা ফর্ম আছে কি না খুঁজে নিশ্চিত হতে পারিনি; Console চাইলে:
 
-> Optional. Used only for the camera and microphone watch, only at the moment a use begins, to name the app that was on the screen or running a foreground service ("Probably X"). Usage history is not stored, not used for anything else and never leaves the device (the app has no INTERNET permission). The app explains this on screen before it opens the system's Usage Access settings, and the watch works without it.
+> Optional. Used for two features. (1) The camera and microphone watch: only at the moment a use begins, to name the app that was on the screen or running a foreground service ("Probably X"). (2) A page the user opens that lists how much internet data each app used, read from NetworkStatsManager while that page is on the screen. Usage history is not stored, not used for anything else and never leaves the device (the app has no INTERNET permission). The app explains this on screen before it opens the system's Usage Access settings, and the watch works without it.
 
 ## অন্য ফর্ম
 

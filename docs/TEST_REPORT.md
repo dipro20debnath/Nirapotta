@@ -169,7 +169,7 @@ AMTSO (Anti-Malware Testing Standards Organization) নিরাপত্তা 
 ```
 cd windows && dotnet test Nirapotta.Windows.slnx -c Release
 cd android && ./gradlew test
-python3 tools/android_e2e.py --app <release.apk> --fixture <testapp-fakemfs-debug.apk> --risky <testapp-riskyaccess-debug.apk> --sensor <testapp-sensoruse-debug.apk>   # এমুলেটর বা ফোন, adb দিয়ে
+python3 tools/android_e2e.py --app <release.apk> --fixture <testapp-fakemfs-debug.apk> --risky <testapp-riskyaccess-debug.apk> --sensor <testapp-sensoruse-debug.apk> --data <testapp-datause-debug.apk>   # এমুলেটর বা ফোন, adb দিয়ে
 ```
 
 সূত্র: [AMTSO drive-by download check](https://www.amtso.org/feature-settings-check-drive-by-download/), [AMTSO compressed malware check](https://www.amtso.org/feature-settings-check-download-of-compressed-malware/), [AMTSO desktop phishing page](https://www.amtso.org/check-desktop-phishing-page/); SikkahBot-এর বিবরণ: Cyble CRIL, ২৮ আগস্ট ২০২৫ (docs/AEGIS_GUARD_MVP_PLAN.md-এ উদ্ধৃত)।

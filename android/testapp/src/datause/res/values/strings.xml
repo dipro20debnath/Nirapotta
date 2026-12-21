@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="label">Data user (Nirapotta test)</string>
+    <string name="notice">This test app sends 2 MB of zeros to, and receives 5 MB from, the computer that runs the emulator (10.0.2.2), so that Nirapotta has a known amount to count. On a real phone that address does not answer, and nothing is sent. It reads nothing on the phone.\n\nএই পরীক্ষার অ্যাপ এমুলেটর চালানো কম্পিউটারে ২ MB শূন্য পাঠায় আর ৫ MB নেয়, যেন নিরাপত্তার গোনা মেলানো যায়। আসল ফোনে ঠিকানাটা সাড়া দেয় না, কিছু পাঠানো হয় না।</string>
+</resources>

@@ -7,6 +7,7 @@ WHAT IT CHECKS
 • Your phone's settings: screen lock, how old the security patch is, USB debugging and developer options, signs of rooting.
 • New apps: every 15 minutes it looks at newly installed or updated apps and warns you about dangerous ones.
 • Camera and microphone watch (optional, off until you turn it on): a small pop-up when an app turns the camera or microphone on, with the app that probably did it.
+• Internet data by app (optional): how much each app used, sent, and used while not on screen.
 • Links, messages and QR codes: paste a link or a whole SMS, share it from your messages app, or pick a picture of a QR code. It tells you if the address imitates bKash, Nagad or a bank, or if the message asks for your PIN or OTP. The link is never opened.
 
 HOW IT TALKS TO YOU

@@ -5,6 +5,7 @@
 //    Nirapotta should raise AND-004. It reads nothing, taps nothing and has no permissions.
 //  - sensoruse (decision 044): opens the camera and microphone for a few seconds, keeping nothing,
 //    so that the watch has something real to report.
+//  - datause (decision 045): sends and receives a known amount, only with the computer running the emulator.
 plugins {
     alias(libs.plugins.android.application)
 }
@@ -26,6 +27,7 @@ android {
         create("fakemfs") { applicationIdSuffix = ".fakemfs" }
         create("riskyaccess") { applicationIdSuffix = ".riskyaccess" }
         create("sensoruse") { applicationIdSuffix = ".sensoruse" }
+        create("datause") { applicationIdSuffix = ".datause" }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

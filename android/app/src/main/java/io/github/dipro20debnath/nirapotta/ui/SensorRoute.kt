@@ -18,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
-import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -67,11 +66,7 @@ fun SensorRoute(state: SensorWatchState, repository: SettingsRepository, onBack:
                 ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             if (ask) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS) else turn(on)
         },
-        onOpenUsageAccess = {
-            // Straight to Nirapotta's own switch where the phone allows it, else the list of apps.
-            val own = Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, "package:${context.packageName}".toUri())
-            open(context, own, Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS), Intent(Settings.ACTION_SETTINGS))
-        },
+        onOpenUsageAccess = { openUsageAccess(context) },
         onOpenNotificationSettings = {
             open(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName), Intent(Settings.ACTION_SETTINGS))
         },
@@ -80,7 +75,7 @@ fun SensorRoute(state: SensorWatchState, repository: SettingsRepository, onBack:
     )
 }
 
-private fun open(context: Context, vararg choices: Intent) {
+internal fun open(context: Context, vararg choices: Intent) {
     for (intent in choices) {
         try {
             context.startActivity(intent)

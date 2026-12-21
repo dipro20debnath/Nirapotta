@@ -142,6 +142,24 @@ class SweepTest(unittest.TestCase):
         self.assertTrue(all(ways[:15]))
 
 
+class DataTest(unittest.TestCase):
+    @staticmethod
+    def nodes(*texts):
+        return [e2e.Node(t, "", (0, 0, 1, 1)) for t in texts]
+
+    def test_sizes(self):
+        self.assertEqual([2_100_000, 0], e2e.sizes("Sent 2.1 MB · while not on screen 0 B"))
+        self.assertEqual([12_000, 1_500_000_000], e2e.sizes("12 kB, 1.5\u202fGB"))
+
+    def test_reads_the_dummys_row_and_not_its_neighbours(self):
+        row = ["Data user (Nirapotta test)", "14.6 MB", "Mobile 0 B · Wi-Fi 14.6 MB", "Sent 4.2 MB · while not on screen 7.3 MB"]
+        nodes = self.nodes("Android system", "20 MB", *row, "Just now +7.3 MB", "Other", "1 MB")
+        self.assertEqual(e2e.DataLine(14_600_000, 4_200_000, 7_300_000, 7_300_000), e2e.data_line(nodes))
+        self.assertIsNone(e2e.data_line(self.nodes(*row, "Other", "1 MB", "Mobile 1 MB · Wi-Fi 0 B", "Sent 1 kB · while not on screen 0 B", "Just now +9 MB")).just_now)
+        self.assertIsNone(e2e.data_line(self.nodes(*row[:3])))
+        self.assertIsNone(e2e.data_line(self.nodes("Other", "1 MB")))
+
+
 class SensorTest(unittest.TestCase):
     DUMP = """  Notification List:
     NotificationRecord(0x01: pkg=io.github.dipro20debnath.nirapotta.testfixture.fakemfs user=UserHandle{0} id=3 tag=null importance=3 key=0|x: Notification(channel=a))

@@ -19,6 +19,10 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
 import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
+import io.github.dipro20debnath.nirapotta.core.model.AppData
+import io.github.dipro20debnath.nirapotta.core.model.DataPeriod
+import io.github.dipro20debnath.nirapotta.core.model.DataUse
+import io.github.dipro20debnath.nirapotta.data.DataRow
 import io.github.dipro20debnath.nirapotta.core.model.Guess
 import io.github.dipro20debnath.nirapotta.core.model.GuessReason
 import io.github.dipro20debnath.nirapotta.core.model.Sensor
@@ -137,7 +141,7 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
 
     /** Decision 044: the watch's card at home, and its screen with everything on it: in use now, history, the explainer. */
     @Test
-    fun homeSensors() = check("home-sensors") { HomeScreen(sensors = watching(), onOpenSensors = {}) }
+    fun homeSensors() = check("home-sensors") { HomeScreen(sensors = watching(), onOpenSensors = {}, onOpenData = {}) }
 
     @Test
     fun sensorsOff() = check("sensors-off") { Sensors(SensorWatchState()) }
@@ -156,6 +160,26 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
         val problems = A11yScreens.problems(compose, tallWindow)
         assertTrue("sensors-explained-$variant open: ${problems.joinToString("; ")}", problems.isEmpty())
     }
+
+    /** Decision 045: internet data by app, with and without Usage Access. */
+    @Test
+    fun dataNoAccess() = check("data-no-access") { Data(DataState()) }
+
+    @Test
+    fun dataFailed() = check("data-failed") { Data(DataState(true, failed = true)) }
+
+    @Test
+    fun dataByApp() {
+        val rows = listOf(
+            DataRow(AppData(10_100, 412_000_000, 1_930_000_000, 38_000_000, 96_000_000), "YouTube", "com.example.video", compose.activity.applicationInfo.loadIcon(compose.activity.packageManager)),
+            DataRow(AppData(10_101, 88_000_000, 140_000_000, 61_000_000, 72_000_000), "Messenger", "com.example.chat"),
+            DataRow(AppData(DataUse.SYSTEM, 1_200_000, 9_000_000, 800_000, 10_200_000), compose.activity.getString(R.string.data_system), null),
+        )
+        check("data-by-app") { Data(DataState(true, DataPeriod.Week, rows, mapOf(10_101 to 1_900_000L))) }
+    }
+
+    @Composable
+    private fun Data(state: DataState) = DataScreen(state, {}, {}, {}, {}, {})
 
     @Composable
     private fun Sensors(state: SensorWatchState) = SensorScreen(state, {}, {}, {}, {}, {}, {})

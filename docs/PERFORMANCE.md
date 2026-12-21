@@ -85,7 +85,7 @@ Windows PC-তে: Task Manager → Details-এ `Nirapotta.Service.exe` আর `
 ## চালানো
 
 ```
-python3 tools/android_e2e.py --app <release.apk> --fixture <testapp-fakemfs-debug.apk> --risky <testapp-riskyaccess-debug.apk> --sensor <testapp-sensoruse-debug.apk>   # শেষে পেছনের চেকের খরচ ছাপে (এমুলেটরে; ঘড়ি বদলায়)
+python3 tools/android_e2e.py --app <release.apk> --fixture <testapp-fakemfs-debug.apk> --risky <testapp-riskyaccess-debug.apk> --sensor <testapp-sensoruse-debug.apk> --data <testapp-datause-debug.apk>   # শেষে পেছনের চেকের খরচ ছাপে (এমুলেটরে; ঘড়ি বদলায়)
 ```
 
 Windows-এর মাপ CI-এর "Idle CPU and memory" ধাপে; প্রতিটা রানের Summary পাতায় টেবিল হিসেবেও থাকে।
