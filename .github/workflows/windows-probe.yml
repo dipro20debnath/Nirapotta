@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  stress:
+  tests:
     runs-on: windows-latest
     timeout-minutes: 8
     steps:
@@ -14,8 +14,8 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
-      - run: dotnet build tools/probe -c Release -o out
-      - run: foreach ($m in 'now','ahead','several') { dotnet out/stress.dll $m }
+      - run: dotnet build windows/tests/Nirapotta.Core.Tests -c Release
+      - run: foreach ($i in 1..10) { dotnet test windows/tests/Nirapotta.Core.Tests -c Release --no-build; if ($LASTEXITCODE) { $bad++ } }; "bad runs $bad"; exit [int]$bad
   logo:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -46,10 +46,13 @@ jobs:
           $version = (Select-String -Path windows/src/Nirapotta.Core/Settings/UserSettings.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
           ./windows/tests/Test-ScanWindow.ps1 -PolicyVersion $version
           Get-Process Nirapotta -ErrorAction SilentlyContinue | Stop-Process -Force
-          Start-Process "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe"; Start-Sleep 8; Shot 'main'
+          $json = '{"language":"bn","simpleMode":false,"onboardingDone":true,"consent":{"granted":true,"policyVersion":"' + $version + '","at":"2026-01-01T00:00:00+00:00"}}'
+          [IO.File]::WriteAllText("$env:LOCALAPPDATA\Nirapotta\settings.json", $json)
+          Start-Process "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe" -ArgumentList '--tray'; Start-Sleep 3
+          Start-Process "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe"; Start-Sleep 15; Shot 'main'
           Get-Process Nirapotta -ErrorAction SilentlyContinue | Stop-Process -Force
-          $setup = Get-ChildItem dist -Recurse -Filter 'Nirapotta-Setup-*.exe' | Select-Object -First 1
-          Start-Process $setup.FullName; Start-Sleep 8; Shot 'setup'
+          $setup = Get-ChildItem dist-setup -Filter 'Nirapotta-Setup-*.exe' | Select-Object -First 1
+          Start-Process $setup.FullName; Start-Sleep 8; Shot 'setup'; [System.Windows.Forms.SendKeys]::SendWait('%a'); Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('%n'); Start-Sleep 3; Shot 'setup2'
       - name: Print the pictures
         if: always()
         shell: powershell

@@ -27,10 +27,35 @@ public sealed class PipeHost(
     /// </summary>
     public const int MaxClients = 16;
 
+    /// <summary>
+    /// So many listeners wait at once. With one, clients that arrive together compete for it, and on
+    /// Windows some lost for more than half a second; with four, none did (measured, decision 050).
+    /// </summary>
+    private const int Listeners = 4;
+
     public async Task RunAsync(CancellationToken ct)
     {
         var free = new SemaphoreSlim(maxClients); // clients still being served may outlive this method: not disposed
-        var server = createServer();
+        // One listener that fails ends them all: the caller must hear of it.
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        // Made here one after another: the first one claims the name.
+        var first = Enumerable.Range(0, Listeners).Select(_ => createServer()).ToList();
+        await Task.WhenAll(first.Select(async server =>
+        {
+            try
+            {
+                await ListenAsync(server, free, ending.Token).ConfigureAwait(false);
+            }
+            catch
+            {
+                await ending.CancelAsync().ConfigureAwait(false);
+                throw;
+            }
+        })).ConfigureAwait(false);
+    }
+
+    private async Task ListenAsync(NamedPipeServerStream server, SemaphoreSlim free, CancellationToken ct)
+    {
         while (true)
         {
             try
@@ -42,19 +67,10 @@ public sealed class PipeHost(
                 await server.DisposeAsync().ConfigureAwait(false);
                 break;
             }
-            // The next listener first, then this client in the background. The other way round, a
-            // client served quickly leaves a moment with no pipe at all: whoever is connecting
-            // then is cut off, and hears that the service is not there (decision 050).
             var connected = server;
-            if (free.Wait(0, CancellationToken.None))
-            {
-                server = createServer();
-                _ = ServeAsync(connected, free, ct);
-                continue;
-            }
-            // Full: this client waits its turn, and the next ones wait to connect.
             try
             {
+                // Full: this client waits its turn, and the next ones wait to connect.
                 await free.WaitAsync(ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
@@ -62,6 +78,8 @@ public sealed class PipeHost(
                 await connected.DisposeAsync().ConfigureAwait(false);
                 break;
             }
+            // The next listener first, then this client in the background. The other way round, a
+            // client served quickly can leave a moment with no pipe at all (decision 050).
             server = createServer();
             _ = ServeAsync(connected, free, ct);
         }

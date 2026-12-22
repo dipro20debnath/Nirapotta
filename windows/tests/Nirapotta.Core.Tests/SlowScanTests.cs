@@ -12,7 +12,7 @@ public class SlowScanTests
     private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(100);
     private static readonly ServiceStatus Status = new("t", DateTimeOffset.UnixEpoch, 1);
 
-    private static async Task WithHost(FakeBackend backend, Func<ServiceClient, Task> test, List<Exception>? failures = null)
+    internal static async Task WithHost(FakeBackend backend, Func<ServiceClient, Task> test, List<Exception>? failures = null)
     {
         var name = "nirapotta-test-" + Guid.NewGuid().ToString("N")[..12];
         using var stop = new CancellationTokenSource();
@@ -60,11 +60,37 @@ public class SlowScanTests
         });
     }
 
+    [Fact]
+    public async Task ThreeProblemsAreToldApart()
+    {
+        await WithHost(new FakeBackend(Status) { BeforeScan = () => new TaskCompletionSource().Task }, async client =>
+            Assert.Equal(ScanProblem.TooLong, (await client.ScanAsync(null, CancellationToken.None, TimeSpan.FromMilliseconds(50))).Problem));
+
+        var failures = new List<Exception>();
+        await WithHost(new FakeBackend(Status) { BeforeScan = () => throw new InvalidOperationException("broken") }, async client =>
+            Assert.Equal(ScanProblem.Failed, (await client.ScanAsync(null, CancellationToken.None)).Problem), failures);
+        Assert.Equal("broken", Assert.Single(failures).Message);
+
+        var nobody = new ServiceClient(pipeName: "nirapotta-nobody-" + Guid.NewGuid().ToString("N"));
+        Assert.Equal(ScanProblem.NotReached, (await nobody.ScanAsync(null, CancellationToken.None)).Problem);
+    }
+}
+
+/// <summary>Runs alone: it keeps every thread busy, and the tests above and below measure time.</summary>
+[CollectionDefinition(nameof(ManyClients), DisableParallelization = true)]
+public class ManyClients;
+
+[Collection(nameof(ManyClients))]
+public class ManyClientsTests
+{
+    private static readonly TimeSpan Patience = TimeSpan.FromMilliseconds(100);
+    private static readonly ServiceStatus Status = new("t", DateTimeOffset.UnixEpoch, 1);
+
     /// <summary>Several windows and the tray ask at once: the pipe never has a moment without a listener.</summary>
     [Fact]
     public async Task NoQuestionIsLostWhenManyAreAskedAtOnce()
     {
-        await WithHost(new FakeBackend(Status), async client =>
+        await SlowScanTests.WithHost(new FakeBackend(Status), async client =>
         {
             var lost = 0;
             await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
@@ -102,21 +128,6 @@ public class SlowScanTests
         Assert.NotNull(await new ServiceClient(pipeName: name).TryGetStatusAsync(CancellationToken.None));
         await stop.CancelAsync();
         await host;
-    }
-
-    [Fact]
-    public async Task ThreeProblemsAreToldApart()
-    {
-        await WithHost(new FakeBackend(Status) { BeforeScan = () => new TaskCompletionSource().Task }, async client =>
-            Assert.Equal(ScanProblem.TooLong, (await client.ScanAsync(null, CancellationToken.None, TimeSpan.FromMilliseconds(50))).Problem));
-
-        var failures = new List<Exception>();
-        await WithHost(new FakeBackend(Status) { BeforeScan = () => throw new InvalidOperationException("broken") }, async client =>
-            Assert.Equal(ScanProblem.Failed, (await client.ScanAsync(null, CancellationToken.None)).Problem), failures);
-        Assert.Equal("broken", Assert.Single(failures).Message);
-
-        var nobody = new ServiceClient(pipeName: "nirapotta-nobody-" + Guid.NewGuid().ToString("N"));
-        Assert.Equal(ScanProblem.NotReached, (await nobody.ScanAsync(null, CancellationToken.None)).Problem);
     }
 }
 
