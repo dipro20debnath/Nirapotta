@@ -64,27 +64,34 @@ try {
         $bmp.Dispose()
     }
 
+    # The live score may already be on the page, so a score alone proves nothing. A finished scan is:
+    # the button was switched off, came back, reads "Scan again", and no message about a problem stays.
     $button = By-Id 'ScanButton'
     if (-not $button) { throw 'No scan button' }
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-    $n = 0; $slowest = 0; $band = $null
-    while ($sw.Elapsed.TotalSeconds -lt $WithinSeconds) {
-        $t = $sw.Elapsed.TotalMilliseconds
+    $first = $button.Current.Name
+    foreach ($round in 1, 2) {
+        $sw = [Diagnostics.Stopwatch]::StartNew()
+        $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $n = 0; $slowest = 0; $started = $false; $finished = $false
+        while ($sw.Elapsed.TotalSeconds -lt $WithinSeconds) {
+            $t = $sw.Elapsed.TotalMilliseconds
+            $enabled = $button.Current.IsEnabled
+            $slowest = [Math]::Max($slowest, $sw.Elapsed.TotalMilliseconds - $t)
+            if (-not $enabled) { $started = $true }
+            elseif ($started) { $finished = $true; break }
+            if ($started -and $n -lt 6) { Save-Picture ('scan{0}-{1}' -f $round, $n++) }
+            Start-Sleep -Milliseconds 50
+        }
+        $took = $sw.Elapsed.TotalSeconds
+        Save-Picture "after$round-0"
+        Start-Sleep -Milliseconds 1500; Save-Picture "after$round-1"
         $band = By-Id 'BandText'
-        $slowest = [Math]::Max($slowest, $sw.Elapsed.TotalMilliseconds - $t)
-        if ($band -and $band.Current.Name) { break }
-        if ($n -lt 6) { Save-Picture ('scan-{0}' -f $n++) }
-        Start-Sleep -Milliseconds 100
+        $message = By-Id 'ScanMessage'
+        $said = if ($message) { $message.Current.Name } else { '' }
+        $ok = $finished -and $band -and $band.Current.Name -and -not $said -and $button.Current.Name -ne $first
+        Report "Scan $round from the window ends with a score" $ok ('started: {0}, finished: {1} after {2:N1} s, score: {3}, button: {4}, message: "{5}"' -f $started, $finished, $took, $(if ($band) { $band.Current.Name } else { 'none' }), $button.Current.Name, $said)
+        Report "The window answers during scan $round" ($slowest -lt 2000) ('slowest answer {0:N0} ms, {1} pictures while scanning' -f $slowest, $n)
     }
-    $took = $sw.Elapsed.TotalSeconds
-    Save-Picture 'after-0'
-    Start-Sleep -Milliseconds 400; Save-Picture 'after-1'
-    Start-Sleep -Milliseconds 1200; Save-Picture 'after-2'
-    $why = ''
-    if (-not $band) { $m = By-Id 'ScanMessage'; if ($m) { $why = $m.Current.Name } }
-    Report 'Pressing "Scan now" shows a score' ($null -ne $band) $(if ($band) { '{0} after {1:N1} s' -f $band.Current.Name, $took } else { "nothing in $WithinSeconds s; the window says: $why" })
-    Report 'The window answers while scanning' ($slowest -lt 2000) ('slowest answer {0:N0} ms, {1} pictures during the scan' -f $slowest, $n)
     $watch = By-Id 'WatchText'
     Report 'The watch line is there' ($null -ne $watch -and $watch.Current.Name.Length -gt 0) $(if ($watch) { $watch.Current.Name } else { 'missing' })
     Report 'The app is still running' (-not $proc.HasExited) "process $($proc.Id)"
