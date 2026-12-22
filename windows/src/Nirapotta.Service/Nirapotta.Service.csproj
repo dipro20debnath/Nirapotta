@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Worker">
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
-    <!-- tools/app_icon.py draws it: the shield from MainWindow.xaml in the primary token colour. -->
+    <!-- tools/logo.py draws it from design/logo.json. -->
     <ApplicationIcon>..\Nirapotta.App\Assets\Nirapotta.ico</ApplicationIcon>
     <RootNamespace>Nirapotta.Service</RootNamespace>
     <AssemblyName>Nirapotta.Service</AssemblyName>

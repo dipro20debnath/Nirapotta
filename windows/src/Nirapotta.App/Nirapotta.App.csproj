@@ -8,13 +8,17 @@
     <!-- Only for the notification-area icon (NotifyIcon, TrayHost.cs); WPF has none. -->
     <UseWindowsForms>true</UseWindowsForms>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <!-- tools/app_icon.py draws it: the shield from MainWindow.xaml in the primary token colour. -->
+    <!-- tools/logo.py draws it from design/logo.json. -->
     <ApplicationIcon>Assets\Nirapotta.ico</ApplicationIcon>
     <RootNamespace>Nirapotta.App</RootNamespace>
     <AssemblyName>Nirapotta</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="WPF-UI" Version="4.3.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Also inside the program: the notification-area icon is made from it (TrayHost.cs). -->
+    <Resource Include="Assets\Nirapotta.ico" />
   </ItemGroup>
   <ItemGroup>
     <!-- Keep WPF's Application, MessageBox, Brush... unambiguous. -->

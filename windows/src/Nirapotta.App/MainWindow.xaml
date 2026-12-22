@@ -88,7 +88,11 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}" />
+        <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="{StaticResource LogoImage}" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource Home_Title}">
             <StackPanel Margin="32,16,32,32" MaxWidth="440">

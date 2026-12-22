@@ -58,6 +58,9 @@ ArchitecturesInstallIn64BitMode={#Allowed}
 MinVersion=10.0
 LicenseFile={#Payload}\LICENSE.txt
 SetupIconFile=..\src\Nirapotta.App\Assets\Nirapotta.ico
+; Drawn by tools/logo.py.
+WizardImageFile=wizard-large.bmp
+WizardSmallImageFile=wizard-small.bmp
 UninstallDisplayIcon={app}\App\Nirapotta.exe
 UninstallDisplayName=Nirapotta
 OutputDir={#OutputDir}

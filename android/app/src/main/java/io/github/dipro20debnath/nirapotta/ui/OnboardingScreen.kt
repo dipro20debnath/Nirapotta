@@ -42,8 +42,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.dipro20debnath.nirapotta.R
+import io.github.dipro20debnath.nirapotta.core.designsystem.Logo
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
-import io.github.dipro20debnath.nirapotta.core.designsystem.Shield
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 import io.github.dipro20debnath.nirapotta.core.designsystem.reveal
 import io.github.dipro20debnath.nirapotta.core.model.AppLanguage
@@ -121,7 +121,7 @@ fun OnboardingScreen(
 @Composable
 private fun WelcomeStep() {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.l), modifier = Modifier.fillMaxWidth()) {
-        Shield(description = stringResource(R.string.app_name), modifier = Modifier.size(112.dp), drawItself = true)
+        Logo(description = stringResource(R.string.app_name), modifier = Modifier.size(112.dp), comesTogether = true)
         Text(
             stringResource(R.string.onb_welcome_title),
             style = MaterialTheme.typography.headlineSmall,

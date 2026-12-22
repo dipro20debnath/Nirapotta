@@ -95,12 +95,12 @@ class RiskNotifier(context: Context) {
 
     private fun base(channel: String, intent: PendingIntent): NotificationCompat.Builder {
         val public = NotificationCompat.Builder(ctx, channel)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(ctx.getString(R.string.notif_discreet_title))
             .setContentText(ctx.getString(R.string.notif_discreet_text))
             .build()
         return NotificationCompat.Builder(ctx, channel)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setPriority(if (channel == NotificationPolicy.CHANNEL_CRITICAL) NotificationCompat.PRIORITY_HIGH else NotificationCompat.PRIORITY_DEFAULT)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

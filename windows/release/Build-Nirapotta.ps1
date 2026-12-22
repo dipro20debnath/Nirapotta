@@ -65,7 +65,7 @@ Invoke-Checked dotnet (@('publish', (Join-Path $windows 'src/Nirapotta.Service')
 
 # 2. The folder for the zip: scripts, licence and checksums (same format as Sign-Nirapotta.ps1,
 #    checkable with sha256sum -c). The Inno Setup script is not part of it.
-Get-ChildItem (Join-Path $windows 'installer') -File | Where-Object Extension -ne '.iss' | Copy-Item -Destination $payload
+Get-ChildItem (Join-Path $windows 'installer') -File | Where-Object Extension -notin '.iss', '.bmp' | Copy-Item -Destination $payload
 Copy-Item (Join-Path $repo 'LICENSE') (Join-Path $payload 'LICENSE.txt')
 $root = (Resolve-Path $payload).Path
 if ($SignThumbprint) {

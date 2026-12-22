@@ -25,7 +25,7 @@ public partial class OnboardingWindow : FluentWindow
         {
             if (_step == 0)
             {
-                Motion.Draw(WelcomeShield);
+                Motion.Welcome(LogoLeftHand, LogoRightHand, LogoLamp);
             }
         };
     }

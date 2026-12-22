@@ -45,34 +45,29 @@ internal static class Motion
         },
     };
 
-    /// <summary>The welcome shield draws its own outline once.</summary>
-    public static void Draw(System.Windows.Shapes.Path path)
+    /// <summary>The logo on the welcome step, once: the hands close round the lamp, then it lights.</summary>
+    public static void Welcome(FrameworkElement leftHand, FrameworkElement rightHand, FrameworkElement lamp)
     {
         if (!Allowed)
         {
             return;
         }
-        // Dashes are counted in stroke widths; one dash longer than the outline, slid into place.
-        var outline = path.Data.GetFlattenedPathGeometry();
-        double length = 0;
-        foreach (var figure in outline.Figures)
+        var end = Time("MotionDrawMs");
+        var closed = end * 0.6;
+        var lights = end * 0.55;
+        // The right hand is a mirrored left hand, so both come from "outside" with the same movement.
+        foreach (var hand in new[] { leftHand, rightHand })
         {
-            var at = figure.StartPoint;
-            foreach (var segment in figure.Segments)
-            {
-                foreach (var next in segment is PolyLineSegment lines ? lines.Points : segment is LineSegment line ? [line.Point] : new PointCollection())
-                {
-                    length += (next - at).Length;
-                    at = next;
-                }
-            }
-            length += (figure.StartPoint - at).Length;
+            var slide = new TranslateTransform();
+            hand.RenderTransform = slide;
+            slide.BeginAnimation(TranslateTransform.XProperty, Waited(-9, 0, TimeSpan.Zero, closed));
+            hand.BeginAnimation(UIElement.OpacityProperty, Waited(0, 1, TimeSpan.Zero, closed));
         }
-        var dash = Math.Ceiling(length / path.StrokeThickness) + 2;
-        path.StrokeDashArray = [dash, dash];
-        var draw = new DoubleAnimation(dash, 0, Time("MotionDrawMs")) { EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }, FillBehavior = FillBehavior.Stop };
-        draw.Completed += (_, _) => path.StrokeDashArray = null;
-        path.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, draw);
+        var grow = new ScaleTransform(1, 1, 50, 52); // from its foot, as a wick catches
+        lamp.RenderTransform = grow;
+        grow.BeginAnimation(ScaleTransform.ScaleXProperty, Waited(0.3, 1, lights, end));
+        grow.BeginAnimation(ScaleTransform.ScaleYProperty, Waited(0.3, 1, lights, end));
+        lamp.BeginAnimation(UIElement.OpacityProperty, Waited(0, 1, lights, end));
     }
 }
 

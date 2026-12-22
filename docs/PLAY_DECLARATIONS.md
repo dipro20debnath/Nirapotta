@@ -77,7 +77,7 @@ Play Console → App content → **Foreground service permissions**। `specialU
 | ফাইল | মাপ | কী |
 |---|---|---|
 | `phoneScreenshots/1_home.png` … `5_consent.png` | ১০৮০ × ১৯২০, PNG, alpha নেই | হোম (স্কোর ০, ভুয়া bKash), ভুয়া অ্যাপের বিস্তারিত (উৎস), নকল লিংক "খুলবেন না", অ্যাপের তালিকা, সম্মতির পাতা (কী দেখি, কী দেখি না) |
-| `featureGraphic.png` | ১০২৪ × ৫০০, PNG, alpha নেই | লঞ্চার আইকনের শিল্ড, নাম, এক লাইন; অন্য কারো নাম বা লোগো নেই |
+| `featureGraphic.png` | ১০২৪ × ৫০০, PNG, alpha নেই | লঞ্চার আইকনের লোগো, নাম, এক লাইন; অন্য কারো নাম বা লোগো নেই |
 | `icon.png` | ৫১২ × ৫১২, PNG | লঞ্চার আইকন, পুরো বর্গ (কোণ Play নিজে গোল করে) |
 
 আবার বানাতে: `cd android && ./gradlew :app:testDebugUnitTest --tests '*StoreAssets*' -PstoreAssets` (`StoreAssetsTest.kt`)। প্রতি CI রানেও সেগুলো আঁকা হয় আর মাপ মেলানো হয়; `tools/check_store.py` জমা থাকা ছবির মাপ, alpha আর সংখ্যা যাচাই করে।

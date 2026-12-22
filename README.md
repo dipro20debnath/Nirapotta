@@ -1,3 +1,5 @@
+<img src="docs/img/logo.svg" width="96" alt="নিরাপত্তার লোগো: দুই হাতে আগলে রাখা প্রদীপ">
+
 # Nirapotta (নিরাপত্তা) — AEGIS GUARD Lite
 
 বাংলাদেশি ব্যবহারকারীদের জন্য লোকাল-ফার্স্ট নিরাপত্তা অ্যাপ (Android + Windows)। সব যাচাই ডিভাইসেই হয়।
@@ -6,7 +8,7 @@
 |---|---|---|
 | `android/` | Kotlin + Jetpack Compose অ্যাপ (minSdk 29, targetSdk 36) | `cd android && ./gradlew testDebugUnitTest lintDebug assembleDebug` |
 | `windows/` | .NET 10: `Nirapotta.Core`, `Nirapotta.Service` (Windows সার্ভিস), `Nirapotta.App` (WPF + WPF-UI), টেস্ট, `installer/` | `cd windows && dotnet build -c Release && dotnet test -c Release` |
-| `design/`, `tools/` | ডিজাইন টোকেন ও জেনারেটর | `python3 tools/design_tokens.py --check` |
+| `design/`, `tools/` | ডিজাইন টোকেন, লোগো ও জেনারেটর | `python3 tools/design_tokens.py --check`, `python3 tools/logo.py --check` |
 | `dashboard/` | ৩০ দিনের কর্মপ্রবাহ ড্যাশবোর্ড | — |
 | `docs/` | প্ল্যান, থ্রেট মডেল, প্রযুক্তিগত সিদ্ধান্ত | — |
 

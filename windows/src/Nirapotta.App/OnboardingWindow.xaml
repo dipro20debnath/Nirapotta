@@ -16,16 +16,37 @@
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}" />
+        <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}">
+            <ui:TitleBar.Icon>
+                <ui:ImageIcon Source="{StaticResource LogoImage}" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{DynamicResource AppTitle}">
             <Grid Margin="32,8,32,16" MaxWidth="440">
 
                 <!-- Step 1: welcome -->
                 <StackPanel x:Name="StepWelcome">
-                    <Viewbox Width="96" Height="108" Margin="0,24,0,24">
-                        <Path x:Name="WelcomeShield" Fill="Transparent" Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"
-                              Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z" />
+                    <!-- The logo (decision 049): the hands close round the lamp, then it lights (Motion.Welcome). -->
+                    <Viewbox Width="112" Height="112" Margin="0,16,0,24">
+                        <Border Width="129" Height="129" CornerRadius="30" Background="{StaticResource LogoTileBrush}">
+                            <Canvas Width="100" Height="100" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <Canvas x:Name="LogoLeftHand">
+                                    <Path Data="{StaticResource LogoPalm}" Fill="{StaticResource LogoHandsBrush}" />
+                                    <Path Data="{StaticResource LogoThumb}" Fill="{StaticResource LogoHandsBrush}" />
+                                </Canvas>
+                                <Canvas>
+                                    <Canvas.RenderTransform>
+                                        <ScaleTransform ScaleX="-1" CenterX="50" />
+                                    </Canvas.RenderTransform>
+                                    <Canvas x:Name="LogoRightHand">
+                                        <Path Data="{StaticResource LogoPalm}" Fill="{StaticResource LogoHandsBrush}" />
+                                        <Path Data="{StaticResource LogoThumb}" Fill="{StaticResource LogoHandsBrush}" />
+                                    </Canvas>
+                                </Canvas>
+                                <Path x:Name="LogoLamp" Data="{StaticResource LogoFlame}" Fill="{StaticResource LogoFlameBrush}" />
+                            </Canvas>
+                        </Border>
                     </Viewbox>
                     <TextBlock Text="{DynamicResource Onb_Welcome_Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Center"
                                AutomationProperties.HeadingLevel="Level1" />

@@ -69,7 +69,7 @@ class SensorNotifier(context: Context) {
             app, 0, Intent(app, SensorWatchService::class.java).setAction(SensorWatchService.ACTION_TURN_OFF), PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(app, CHANNEL_WATCH)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(c.getString(R.string.sensor_watch_on))
             .setContentText(
                 if (current.isEmpty()) c.getString(R.string.sensor_none_now)

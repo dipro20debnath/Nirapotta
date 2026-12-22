@@ -161,14 +161,14 @@ class EnglishStoreGraphicsTest : StoreGraphicsTest(
     "en-US", "Nirapotta", "Spot fake mobile-money apps\nand scam links", "Everything is checked on your phone. Nothing is sent anywhere.",
 )
 
-/** The launcher icon's shield on the brand teal, with the name and one line. No other brand's name or logo. */
+/** The launcher icon's logo on the brand teal, with the name and one line. No other brand's name or logo. */
 @Composable
 private fun FeatureGraphic(name: String, line: String, small: String) {
     Row(
         Modifier.fillMaxSize().background(Color(0xFF0F766E)).padding(horizontal = 64.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        // The launcher shield sits in the middle of a 108-unit square: lay the drawing out at
+        // The logo sits in the middle of a 108-unit square: lay the drawing out at
         // twice the box (drawn at that size, so the edges stay sharp) and let it overhang.
         Box(Modifier.size(240.dp), contentAlignment = Alignment.Center) {
             Image(painterResource(R.drawable.ic_launcher_foreground), contentDescription = null, modifier = Modifier.requiredSize(480.dp))

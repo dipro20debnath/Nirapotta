@@ -167,27 +167,27 @@ internal sealed partial class TrayHost : IDisposable
         }
     }
 
-    /// <summary>A 32×32 shield in the brand colour; with an amber dot when there is something to look at.</summary>
+    /// <summary>The logo in the size Windows uses here; with serious alerts an orange dot in its corner.</summary>
     private static Icon MakeIcon(bool attention)
     {
-        using var bmp = new Bitmap(32, 32);
+        using var file = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/Assets/Nirapotta.ico")).Stream;
+        var logo = new Icon(file, Forms.SystemInformation.SmallIconSize);
+        if (!attention)
+        {
+            return logo;
+        }
+        using var plain = logo;
+        using var bmp = plain.ToBitmap();
         using (var g = Graphics.FromImage(bmp))
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            using var shield = new GraphicsPath();
-            shield.AddLines(new PointF[] { new(16, 2), new(28, 7), new(27, 18), new(16, 30), new(5, 18), new(4, 7) });
-            shield.CloseFigure();
-            using var fill = new SolidBrush(Color.FromArgb(0x0F, 0x76, 0x6E));
-            g.FillPath(fill, shield);
-            using var pen = new Pen(Color.White, 3f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round };
-            g.DrawLines(pen, new PointF[] { new(10, 16), new(14.5f, 20.5f), new(22, 11) });
-            if (attention)
-            {
-                using var dot = new SolidBrush(Color.FromArgb(0xD9, 0x77, 0x06));
-                using var ring = new Pen(Color.White, 2f);
-                g.FillEllipse(dot, 18, 18, 13, 13);
-                g.DrawEllipse(ring, 18, 18, 13, 13);
-            }
+            var size = bmp.Width * 0.5f;
+            var at = bmp.Width - size;
+            using var ring = new SolidBrush(Color.White);
+            using var dot = new SolidBrush(Color.FromArgb(0xD9, 0x77, 0x06));
+            var edge = bmp.Width / 16f;
+            g.FillEllipse(ring, at, at, size, size);
+            g.FillEllipse(dot, at + edge, at + edge, size - 2 * edge, size - 2 * edge);
         }
         var handle = bmp.GetHicon();
         try
