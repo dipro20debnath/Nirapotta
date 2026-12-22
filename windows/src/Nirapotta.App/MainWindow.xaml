@@ -90,7 +90,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="{StaticResource LogoImage}" />
+                <ui:ImageIcon Source="{DynamicResource LogoImage}" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 

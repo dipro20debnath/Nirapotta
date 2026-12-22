@@ -12,7 +12,7 @@
                 <!-- App swaps these at runtime: tokens follow the system theme, strings follow the chosen language. -->
                 <ResourceDictionary Source="Themes/Tokens.Light.xaml" />
                 <ResourceDictionary Source="Themes/Strings.bn.xaml" />
-                <ResourceDictionary Source="Themes/Logo.xaml" />
+                <ResourceDictionary Source="Themes/Logo.Color.xaml" />
             </ResourceDictionary.MergedDictionaries>
             <!-- Nirmala UI ships with Windows and covers Bengali script. -->
             <FontFamily x:Key="AppFont">Segoe UI Variable, Segoe UI, Nirmala UI</FontFamily>

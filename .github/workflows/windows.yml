@@ -365,7 +365,8 @@ jobs:
           $runs = @(
             @('-Window', 'onboarding'),
             @('-Window', 'main', '-PolicyVersion', $version),
-            @('-Window', 'main', '-PolicyVersion', $version, '-HighContrast')
+            @('-Window', 'main', '-PolicyVersion', $version, '-HighContrast'),
+            @('-Window', 'onboarding', '-HighContrast')
           )
           $failed = 0
           foreach ($run in $runs) {

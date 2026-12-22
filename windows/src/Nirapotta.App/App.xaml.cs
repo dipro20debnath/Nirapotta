@@ -108,9 +108,9 @@ public partial class App : Application
         // Closing the window leaves the tray icon running; "Exit" in its menu ends the app.
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         _showWait = ThreadPool.RegisterWaitForSingleObject(_showRequest, (_, _) => Dispatcher.InvokeAsync(ShowMain), null, Timeout.Infinite, executeOnlyOnce: false);
-        ApplicationThemeManager.Changed += (theme, _) => SwapDictionary("Themes/Tokens.", TokenSet(theme));
+        ApplicationThemeManager.Changed += (theme, _) => SwapTheme(theme);
         ApplicationThemeManager.ApplySystemTheme();
-        SwapDictionary("Themes/Tokens.", TokenSet(ApplicationThemeManager.GetAppTheme()));
+        SwapTheme(ApplicationThemeManager.GetAppTheme());
 
         Settings = SettingsStore.Load(SettingsStore.DefaultPath);
         ApplyPreferences(Settings);
@@ -131,6 +131,13 @@ public partial class App : Application
         SystemParameters.HighContrast || theme == ApplicationTheme.HighContrast ? "HighContrast"
         : theme == ApplicationTheme.Dark ? "Dark"
         : "Light";
+
+    private void SwapTheme(ApplicationTheme theme)
+    {
+        var tokens = TokenSet(theme);
+        SwapDictionary("Themes/Tokens.", tokens);
+        SwapDictionary("Themes/Logo.", tokens == "HighContrast" ? tokens : "Color");
+    }
 
     private static int RunCanaryCommand(string what)
     {

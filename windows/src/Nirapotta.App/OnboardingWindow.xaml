@@ -18,7 +18,7 @@
 
         <ui:TitleBar Grid.Row="0" Title="{DynamicResource AppTitle}">
             <ui:TitleBar.Icon>
-                <ui:ImageIcon Source="{StaticResource LogoImage}" />
+                <ui:ImageIcon Source="{DynamicResource LogoImage}" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
 
@@ -29,22 +29,22 @@
                 <StackPanel x:Name="StepWelcome">
                     <!-- The logo (decision 049): the hands close round the lamp, then it lights (Motion.Welcome). -->
                     <Viewbox Width="112" Height="112" Margin="0,16,0,24">
-                        <Border Width="129" Height="129" CornerRadius="30" Background="{StaticResource LogoTileBrush}">
+                        <Border Width="129" Height="129" CornerRadius="30" Background="{DynamicResource LogoTileBrush}">
                             <Canvas Width="100" Height="100" HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <Canvas x:Name="LogoLeftHand">
-                                    <Path Data="{StaticResource LogoPalm}" Fill="{StaticResource LogoHandsBrush}" />
-                                    <Path Data="{StaticResource LogoThumb}" Fill="{StaticResource LogoHandsBrush}" />
+                                    <Path Data="{StaticResource LogoPalm}" Fill="{DynamicResource LogoHandsBrush}" />
+                                    <Path Data="{StaticResource LogoThumb}" Fill="{DynamicResource LogoHandsBrush}" />
                                 </Canvas>
                                 <Canvas>
                                     <Canvas.RenderTransform>
                                         <ScaleTransform ScaleX="-1" CenterX="50" />
                                     </Canvas.RenderTransform>
                                     <Canvas x:Name="LogoRightHand">
-                                        <Path Data="{StaticResource LogoPalm}" Fill="{StaticResource LogoHandsBrush}" />
-                                        <Path Data="{StaticResource LogoThumb}" Fill="{StaticResource LogoHandsBrush}" />
+                                        <Path Data="{StaticResource LogoPalm}" Fill="{DynamicResource LogoHandsBrush}" />
+                                        <Path Data="{StaticResource LogoThumb}" Fill="{DynamicResource LogoHandsBrush}" />
                                     </Canvas>
                                 </Canvas>
-                                <Path x:Name="LogoLamp" Data="{StaticResource LogoFlame}" Fill="{StaticResource LogoFlameBrush}" />
+                                <Path x:Name="LogoLamp" Data="{StaticResource LogoFlame}" Fill="{DynamicResource LogoFlameBrush}" />
                             </Canvas>
                         </Border>
                     </Viewbox>
