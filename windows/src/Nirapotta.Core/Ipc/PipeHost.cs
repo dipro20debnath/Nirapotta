@@ -11,7 +11,8 @@ public sealed class PipeHost(
     Func<NamedPipeServerStream> createServer,
     RequestDispatcher dispatcher,
     Action<Exception>? onClientError = null,
-    Action<Exception>? onCommandFailed = null)
+    Action<Exception>? onCommandFailed = null,
+    int maxClients = PipeHost.MaxClients)
 {
     /// <summary>A client that does not send its request within this time is disconnected (threat model D1).</summary>
     public static readonly TimeSpan ClientTimeout = TimeSpan.FromSeconds(5);
@@ -19,11 +20,19 @@ public sealed class PipeHost(
     /// <summary>Upper bound for answering one request. A scan can take longer: SharedScan answers "scan-running" before this.</summary>
     public static readonly TimeSpan WorkTimeout = TimeSpan.FromSeconds(25);
 
+    /// <summary>
+    /// So many clients are served at once; the next ones wait to connect. Counted here, not by
+    /// Windows: past its limit, making a pipe is an error, and that error used to end the whole
+    /// service when four programs were connected at the same moment (decision 050).
+    /// </summary>
+    public const int MaxClients = 16;
+
     public async Task RunAsync(CancellationToken ct)
     {
-        while (!ct.IsCancellationRequested)
+        var free = new SemaphoreSlim(maxClients); // clients still being served may outlive this method: not disposed
+        var server = createServer();
+        while (true)
         {
-            var server = createServer();
             try
             {
                 await server.WaitForConnectionAsync(ct).ConfigureAwait(false);
@@ -33,8 +42,28 @@ public sealed class PipeHost(
                 await server.DisposeAsync().ConfigureAwait(false);
                 break;
             }
-            // Serve this client in the background and immediately listen for the next one.
-            _ = ServeAsync(server, ct);
+            // The next listener first, then this client in the background. The other way round, a
+            // client served quickly leaves a moment with no pipe at all: whoever is connecting
+            // then is cut off, and hears that the service is not there (decision 050).
+            var connected = server;
+            if (free.Wait(0, CancellationToken.None))
+            {
+                server = createServer();
+                _ = ServeAsync(connected, free, ct);
+                continue;
+            }
+            // Full: this client waits its turn, and the next ones wait to connect.
+            try
+            {
+                await free.WaitAsync(ct).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                await connected.DisposeAsync().ConfigureAwait(false);
+                break;
+            }
+            server = createServer();
+            _ = ServeAsync(connected, free, ct);
         }
     }
 
@@ -51,6 +80,18 @@ public sealed class PipeHost(
         {
             onCommandFailed?.Invoke(ex);
             return PipeResponse.Fail(PipeResponse.InternalError);
+        }
+    }
+
+    private async Task ServeAsync(NamedPipeServerStream server, SemaphoreSlim free, CancellationToken ct)
+    {
+        try
+        {
+            await ServeAsync(server, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            free.Release();
         }
     }
 

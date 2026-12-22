@@ -14,7 +14,6 @@ namespace Nirapotta.Service;
 /// </summary>
 internal sealed class SecurePipeFactory
 {
-    private const int MaxInstances = 4;
     private bool _first = true;
 
     public NamedPipeServerStream Create()
@@ -28,7 +27,7 @@ internal sealed class SecurePipeFactory
         return NamedPipeServerStreamAcl.Create(
             PipeProtocol.PipeName,
             PipeDirection.InOut,
-            MaxInstances,
+            NamedPipeServerStream.MaxAllowedServerInstances, // PipeHost counts the clients
             PipeTransmissionMode.Byte,
             options,
             inBufferSize: 0,

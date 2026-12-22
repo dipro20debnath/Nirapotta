@@ -60,6 +60,50 @@ public class SlowScanTests
         });
     }
 
+    /// <summary>Several windows and the tray ask at once: the pipe never has a moment without a listener.</summary>
+    [Fact]
+    public async Task NoQuestionIsLostWhenManyAreAskedAtOnce()
+    {
+        await WithHost(new FakeBackend(Status), async client =>
+        {
+            var lost = 0;
+            await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
+            {
+                for (var i = 0; i < 200; i++)
+                {
+                    if (await client.TryGetStatusAsync(CancellationToken.None) is null)
+                    {
+                        Interlocked.Increment(ref lost);
+                    }
+                }
+            })));
+            Assert.Equal(0, lost);
+        });
+    }
+
+    /// <summary>Programs that connect and say nothing hold up others for a moment, but never end the service.</summary>
+    [Fact]
+    public async Task SilentClientsDoNotEndTheHost()
+    {
+        var name = "nirapotta-test-" + Guid.NewGuid().ToString("N")[..12];
+        using var stop = new CancellationTokenSource();
+        var host = new PipeHost(
+            () => new NamedPipeServerStream(name, PipeDirection.InOut, NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeOptions.Asynchronous),
+            new RequestDispatcher(new FakeBackend(Status), Patience, stop.Token),
+            maxClients: 2).RunAsync(stop.Token);
+        var silent = Enumerable.Range(0, 3).Select(_ => new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous)).ToList();
+        await Task.WhenAll(silent.Select(c => c.ConnectAsync(CancellationToken.None)));
+        await Task.Delay(50);
+        Assert.False(host.IsCompleted);
+        foreach (var client in silent)
+        {
+            await client.DisposeAsync();
+        }
+        Assert.NotNull(await new ServiceClient(pipeName: name).TryGetStatusAsync(CancellationToken.None));
+        await stop.CancelAsync();
+        await host;
+    }
+
     [Fact]
     public async Task ThreeProblemsAreToldApart()
     {
