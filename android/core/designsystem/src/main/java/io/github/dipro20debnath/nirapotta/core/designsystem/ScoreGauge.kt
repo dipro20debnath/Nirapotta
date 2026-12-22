@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,10 +30,11 @@ import io.github.dipro20debnath.nirapotta.core.model.Gauge
  * number counts up, around the breathing shield. Colour comes with the band word outside the
  * gauge, never alone. With reduced motion it appears already full (docs/MOTION.md).
  *
+ * @param tick the "all is well" tick in the arc's gap, once the arc is full: only when the scan earned it.
  * @param description the whole thing for TalkBack, e.g. "নিরাপত্তা স্কোর ৮৭, ভালো".
  */
 @Composable
-fun ScoreGauge(score: Int, color: Color, description: String, modifier: Modifier = Modifier) {
+fun ScoreGauge(score: Int, color: Color, description: String, modifier: Modifier = Modifier, tick: Boolean = false) {
     val reduced = rememberReducedMotion()
     val progress = remember(score) { Animatable(if (reduced) 1f else 0f) }
     LaunchedEffect(score, reduced) {
@@ -63,5 +65,6 @@ fun ScoreGauge(score: Int, color: Color, description: String, modifier: Modifier
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth(),
         )
+        if (tick) key(score) { TickBadge(color, Modifier.align(Alignment.BottomCenter).fillMaxSize(0.18f), afterMs = Motion.gaugeMs) }
     }
 }

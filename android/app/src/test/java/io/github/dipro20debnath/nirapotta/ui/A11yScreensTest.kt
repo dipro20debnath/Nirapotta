@@ -30,6 +30,7 @@ import io.github.dipro20debnath.nirapotta.core.model.SensorUse
 import io.github.dipro20debnath.nirapotta.sensors.SensorText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import io.github.dipro20debnath.nirapotta.core.rules.Assessment
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -83,6 +84,16 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
         val done = scanned()
         check("home-problems") { HomeScreen(scan = done, log = ChainStatus(ok = true, count = 12, head = "0".repeat(64))) }
     }
+
+    /** Decision 048: a phone with nothing wrong, with the tick. */
+    @Test
+    fun homeAllWell() {
+        val done = scanned().copy(assessment = Assessment(100, emptyList()))
+        check("home-all-well") { HomeScreen(scan = done) }
+    }
+
+    @Test
+    fun homeScanning() = check("home-scanning") { HomeScreen(scan = InventoryState.Scanning) }
 
     /** TalkBack hears the score when a scan ends: the status is a polite live region whose words change. */
     @Test

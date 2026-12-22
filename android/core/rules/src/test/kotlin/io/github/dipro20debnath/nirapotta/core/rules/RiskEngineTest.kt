@@ -10,6 +10,7 @@ import io.github.dipro20debnath.nirapotta.core.model.MfsMatchKind
 import io.github.dipro20debnath.nirapotta.core.model.MfsReference
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -52,6 +53,19 @@ class RiskEngineTest {
         assertEquals("AND-004", a.findings.single().rule.id)
         assertEquals(ScoreBand.Critical, a.band)
         assertTrue(a.score <= rules.scoring.capWhenCritical)
+    }
+
+    /** Decision 048: the tick is a statement, so it is never shown over a problem. */
+    @Test
+    fun theTickIsOnlyForAPhoneThatIsReallyFine() {
+        val fine = engine.assess(listOf(app("com.whatsapp")), emptyMap())
+        assertTrue(fine.reassuring)
+        assertFalse(engine.assess(listOf(app("x.sms", sideloader, false, Capability.Sms to true)), emptyMap()).reassuring)
+        assertFalse(engine.assess(listOf(app("bd.edu.scholarship", sideloader, false, Capability.Accessibility to true)), emptyMap()).reassuring)
+        assertFalse(Assessment(74, emptyList()).reassuring)
+        // A high finding never gets the tick, whatever the score.
+        val high = engine.assess(listOf(app("x.sms", sideloader, false, Capability.Sms to true)), emptyMap()).findings
+        assertFalse(Assessment(95, high).reassuring)
     }
 
     @Test

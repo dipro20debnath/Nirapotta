@@ -13,6 +13,13 @@ data class Finding(val rule: RuleSpec, val app: InstalledApp?) {
 
 data class Assessment(val score: Int, val findings: List<Finding>) {
     val band: ScoreBand get() = ScoreBand.of(score)
+
+    /**
+     * Decision 048: the "all is well" tick is a statement, so only when it is true: a score in
+     * the two best bands and nothing of high or critical risk, in an app or on the phone.
+     */
+    val reassuring: Boolean
+        get() = (band == ScoreBand.Good || band == ScoreBand.Excellent) && findings.none { it.rule.level.rank >= Severity.High.rank }
 }
 
 /**

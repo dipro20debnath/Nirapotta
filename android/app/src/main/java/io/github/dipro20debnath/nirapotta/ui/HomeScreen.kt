@@ -46,10 +46,13 @@ import androidx.compose.ui.unit.dp
 import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
 import io.github.dipro20debnath.nirapotta.R
 import io.github.dipro20debnath.nirapotta.core.designsystem.NirapottaTheme
+import io.github.dipro20debnath.nirapotta.core.designsystem.RadarSweep
 import io.github.dipro20debnath.nirapotta.core.designsystem.ScoreGauge
 import io.github.dipro20debnath.nirapotta.core.designsystem.Shield
 import io.github.dipro20debnath.nirapotta.core.designsystem.Spacing
 import io.github.dipro20debnath.nirapotta.core.designsystem.color
+import io.github.dipro20debnath.nirapotta.core.designsystem.rememberReducedMotion
+import io.github.dipro20debnath.nirapotta.core.designsystem.reveal
 import io.github.dipro20debnath.nirapotta.core.model.ScoreBand
 import io.github.dipro20debnath.nirapotta.core.rules.Finding
 import io.github.dipro20debnath.nirapotta.core.rules.ScoreChange
@@ -105,8 +108,12 @@ fun HomeScreen(
             }
             Box(Modifier.clearAndSetSemantics { contentDescription = status; liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
                 when (scan) {
-                    is InventoryState.Done -> ScoreGauge(score = scan.assessment.score, color = scan.assessment.band.color(), description = status, modifier = Modifier.size(200.dp))
-                    InventoryState.Scanning -> Shield(description = null, modifier = Modifier.size(120.dp))
+                    is InventoryState.Done -> ScoreGauge(score = scan.assessment.score, color = scan.assessment.band.color(), description = status, modifier = Modifier.size(200.dp), tick = scan.assessment.reassuring)
+                    // Decision 048: as large as the gauge that takes its place, so nothing jumps when the scan ends.
+                    InventoryState.Scanning -> {
+                        RadarSweep(Modifier.size(200.dp))
+                        Shield(description = null, modifier = Modifier.size(112.dp))
+                    }
                     InventoryState.Idle -> Shield(description = null, modifier = Modifier.size(140.dp), breathe = true)
                 }
             }
@@ -114,7 +121,8 @@ fun HomeScreen(
             when (scan) {
                 is InventoryState.Done -> Result(scan, onOpenList, onOpenApp)
                 InventoryState.Scanning -> {
-                    CircularProgressIndicator()
+                    // The radar says "working"; with animations turned off, the plain indicator does.
+                    if (rememberReducedMotion()) CircularProgressIndicator()
                     // Said by the status above; not read twice.
                     Text(stringResource(R.string.inv_scanning), modifier = Modifier.clearAndSetSemantics { })
                 }
@@ -206,9 +214,9 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
             modifier = Modifier.fillMaxWidth().semantics { heading() },
         )
         val context = LocalContext.current
-        for (f in a.findings.take(HOME_FINDINGS)) {
+        a.findings.take(HOME_FINDINGS).forEachIndexed { i, f ->
             val flag = f.rule.match.device
-            FindingCard(f, onFix = if (f.app == null && DeviceFix.canFix(flag)) ({ DeviceFix.open(context, flag!!) }) else null) {
+            FindingCard(f, Modifier.reveal(i), onFix = if (f.app == null && DeviceFix.canFix(flag)) ({ DeviceFix.open(context, flag!!) }) else null) {
                 f.app?.let { onOpenApp(it.packageName) }
             }
         }
@@ -260,7 +268,7 @@ private fun LiveChangeCard(change: ScoreChange, onOpenApp: (String) -> Unit, onD
 
 /** What happened → why it matters → what to do (docs/WIREFRAMES.md). */
 @Composable
-private fun FindingCard(f: Finding, onFix: (() -> Unit)? = null, onOpen: () -> Unit) {
+private fun FindingCard(f: Finding, modifier: Modifier = Modifier, onFix: (() -> Unit)? = null, onOpen: () -> Unit) {
     val lang = LocalConfiguration.current.locales[0].language
     val band = when (f.rule.level) {
         Severity.Critical -> ScoreBand.Critical
@@ -268,7 +276,7 @@ private fun FindingCard(f: Finding, onFix: (() -> Unit)? = null, onOpen: () -> U
         Severity.Medium -> ScoreBand.NeedsAttention
         Severity.Low -> ScoreBand.Good
     }
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    OutlinedCard(modifier.fillMaxWidth()) {
         Row(Modifier.padding(Spacing.l)) {
             // Day 23: TalkBack says the risk ("High risk") for the sign, and can jump between findings by heading.
             Mark(bandIcon(band), stringResource(bandLabel(band)), Modifier.widthIn(min = Spacing.xl).padding(end = Spacing.xs), band.color(), MaterialTheme.typography.titleMedium)
