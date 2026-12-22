@@ -54,6 +54,19 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:ProgramFiles\Nirapotta\Test-Nirapotta.ps1"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # What a user does first: open the window and press "Scan now" (decision 048 adds the motion).
+      - name: Scan from the window
+        shell: powershell
+        run: |
+          $version = (Select-String -Path src/Nirapotta.Core/Settings/UserSettings.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-ScanWindow.ps1 -PolicyVersion $version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-scan-window
+          path: ${{ runner.temp }}/scan-window/
+          if-no-files-found: ignore
       # Provoke the four Security-log events the service watches, on this throw-away runner only.
       - name: Generate security events (test account, admin group, failed logons)
         shell: powershell

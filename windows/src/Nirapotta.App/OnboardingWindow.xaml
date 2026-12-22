@@ -24,7 +24,7 @@
                 <!-- Step 1: welcome -->
                 <StackPanel x:Name="StepWelcome">
                     <Viewbox Width="96" Height="108" Margin="0,24,0,24">
-                        <Path Fill="Transparent" Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"
+                        <Path x:Name="WelcomeShield" Fill="Transparent" Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round"
                               Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z" />
                     </Viewbox>
                     <TextBlock Text="{DynamicResource Onb_Welcome_Title}" FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" HorizontalAlignment="Center"

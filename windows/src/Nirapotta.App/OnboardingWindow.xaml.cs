@@ -21,6 +21,13 @@ public partial class OnboardingWindow : FluentWindow
         LangEnglish.IsChecked = _draft.Language == UserSettings.English;
         SimpleMode.IsChecked = _draft.SimpleMode;
         ShowStep(startStep);
+        Loaded += (_, _) =>
+        {
+            if (_step == 0)
+            {
+                Motion.Draw(WelcomeShield);
+            }
+        };
     }
 
     private void ShowStep(int step)
@@ -33,6 +40,10 @@ public partial class OnboardingWindow : FluentWindow
         ConsentButtons.Visibility = step == 2 ? Visibility.Visible : Visibility.Collapsed;
         BackButton.Visibility = step == 1 ? Visibility.Visible : Visibility.Collapsed;
         NextButton.SetResourceReference(ContentProperty, step == 0 ? "Onb_Start" : "Onb_Next");
+        if (IsLoaded)
+        {
+            Motion.Reveal(step switch { 0 => StepWelcome, 1 => StepLanguage, _ => StepConsent });
+        }
     }
 
     private void OnNext(object sender, RoutedEventArgs e) => ShowStep(_step + 1);

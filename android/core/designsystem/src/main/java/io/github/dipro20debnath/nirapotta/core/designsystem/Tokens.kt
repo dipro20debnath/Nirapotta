@@ -56,6 +56,11 @@ object Motion {
     const val gaugeMs: Int = 800
     const val breathMs: Int = 4000
     const val breathScale: Float = 1.03f
+    const val radarMs: Int = 2400
+    const val tickMs: Int = 700
+    const val pulseMs: Int = 1200
+    const val staggerMs: Int = 40
+    const val drawMs: Int = 1100
     val gaugeEasing = androidx.compose.animation.core.CubicBezierEasing(0.2f, 0.0f, 0.0f, 1.0f)
     const val gaugeStartDeg: Int = 135
     const val gaugeSweepDeg: Int = 270

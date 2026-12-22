@@ -12,7 +12,7 @@
                  FontSize="{DynamicResource BaseFontSize}">
     <ui:FluentWindow.Resources>
         <DataTemplate x:Key="CardTemplate">
-        <ui:Card Margin="0,0,0,8" Padding="16">
+        <ui:Card Margin="0,0,0,8" Padding="16" Loaded="OnCardLoaded">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="32" />
@@ -98,6 +98,8 @@
 
                 <!-- Day 15: gauge around the breathing shield; the number counts up inside (docs/MOTION.md). -->
                 <Grid Width="200" Height="200" Margin="0,24,0,16">
+                    <!-- Decision 048: turns only while a scan runs. -->
+                    <local:RadarSweep x:Name="Radar" Width="168" Height="168" Brush="{DynamicResource PrimaryBrush}" />
                     <!-- The gauge draws its own number and is the one element Narrator reads. -->
                     <local:ScoreGauge x:Name="Gauge" Visibility="Hidden" TrackBrush="{DynamicResource OutlineBrush}"
                                       AutomationProperties.LiveSetting="Polite" />
@@ -108,6 +110,9 @@
                         <Path x:Name="ShieldPath" Data="M23,2 L43,9 V25 C43,38 34,46 23,50 C12,46 3,38 3,25 V9 Z"
                               Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round" />
                     </Viewbox>
+                    <!-- In the gauge's gap, only when the scan earned it (Reassurance.Earned). -->
+                    <local:TickBadge x:Name="ScoreTick" Width="36" Height="36" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                     Visibility="Collapsed" MarkBrush="{DynamicResource OnPrimaryBrush}" />
                 </Grid>
 
                 <ui:Card x:Name="NotScannedCard" Padding="20">
@@ -133,6 +138,12 @@
                     <TextBlock x:Name="BandText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
+
+                <!-- The real-time watch in words, near the top; the dot beats with each answer from the service. -->
+                <DockPanel x:Name="WatchPanel" Margin="0,8,0,0" HorizontalAlignment="Center" Visibility="Collapsed">
+                    <local:PulseDot x:Name="WatchDot" Width="16" Height="16" Margin="0,2,6,0" VerticalAlignment="Top" Brush="{DynamicResource BandExcellentBrush}" />
+                    <TextBlock x:Name="WatchText" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource TextMutedBrush}" />
+                </DockPanel>
 
                 <!-- Real-time watch: when the live score was last updated, and a warning in words
                      (never colour alone) when it falls or a serious alert arrives. -->
@@ -185,8 +196,13 @@
                 <!-- Stop and quarantine: what is in this user's quarantine, with restore and delete. -->
                 <TextBlock x:Name="QuarantineHeader" Text="{DynamicResource Quarantine_Header}" Margin="0,16,0,8" FontWeight="SemiBold"
                            Visibility="Collapsed" AutomationProperties.HeadingLevel="Level2" />
-                <TextBlock x:Name="QuarantineMessage" Margin="0,0,0,8" TextWrapping="Wrap" LineHeight="22" FontWeight="SemiBold"
-                           Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+                <DockPanel Margin="0,0,0,8">
+                    <!-- Only when the file is really in quarantine or the command really stopped. -->
+                    <local:TickBadge x:Name="QuarantineTick" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top"
+                                     Visibility="Collapsed" Brush="{DynamicResource BandExcellentBrush}" MarkBrush="{DynamicResource OnPrimaryBrush}" />
+                    <TextBlock x:Name="QuarantineMessage" TextWrapping="Wrap" LineHeight="22" FontWeight="SemiBold"
+                               Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
+                </DockPanel>
                 <ItemsControl x:Name="QuarantineList" Focusable="False" AutomationProperties.Name="{DynamicResource Quarantine_Header}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -324,8 +340,6 @@
 
                 <TextBlock x:Name="ServiceStatusText" Margin="0,24,0,0" TextWrapping="Wrap" FontSize="12"
                            Foreground="{DynamicResource TextMutedBrush}" Text="{DynamicResource Home_ServiceChecking}" />
-                <TextBlock x:Name="WatchText" Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12"
-                           Foreground="{DynamicResource TextMutedBrush}" Visibility="Collapsed" />
 
                 <!-- Day 22: simple mode, larger text and only what needs attention. -->
                 <ui:ToggleSwitch x:Name="SimpleToggle" Margin="0,16,0,0" Content="{DynamicResource Simple_Mode}" Click="OnSimpleModeToggled" />

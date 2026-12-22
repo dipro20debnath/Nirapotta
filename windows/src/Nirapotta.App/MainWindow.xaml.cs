@@ -89,8 +89,17 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private void ShowQuarantineMessage(string text)
+    /// <param name="removed">The threat is really gone (in quarantine, or stopped): only then the tick.</param>
+    private void ShowQuarantineMessage(string text, bool removed = false)
     {
+        if (removed)
+        {
+            QuarantineTick.Show();
+        }
+        else
+        {
+            QuarantineTick.Hide();
+        }
         QuarantineMessage.Text = text;
         QuarantineMessage.Visibility = Visibility.Visible;
         QuarantineHeader.Visibility = Visibility.Visible;
@@ -140,7 +149,7 @@ public partial class MainWindow : FluentWindow
             Core.Quarantine.QuarantineOutcome.InUse => string.Format(culture, S("Quarantine_InUse"), name) + refused,
             _ => string.Format(culture, S("Quarantine_NotAllowed"), name),
         };
-        ShowQuarantineMessage(text);
+        ShowQuarantineMessage(text, removed: result.Outcome == Core.Quarantine.QuarantineOutcome.Done);
         if (result.Outcome is Core.Quarantine.QuarantineOutcome.Denied or Core.Quarantine.QuarantineOutcome.InUse
             && await ConfirmAsync(S("Admin_Offer_Title"), string.Format(culture, S("Admin_Offer"), name, path), S("Admin_Offer_Button")))
         {
@@ -158,7 +167,7 @@ public partial class MainWindow : FluentWindow
                 AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.NotAllowed => string.Format(culture, S("Admin_NotAllowed"), name),
                 AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.InUse => string.Format(culture, S("Admin_InUse"), name),
                 _ => string.Format(culture, S("Admin_Denied"), name),
-            });
+            }, removed: code == 0);
         }
         await RefreshQuarantineAsync();
         if (sender is UIElement again)
@@ -200,7 +209,7 @@ public partial class MainWindow : FluentWindow
                 AdminHelper.NotFlagged => S("Stop_NotFlagged"),
                 AdminHelper.NoService => S("Stop_NoService"),
                 _ => string.Format(culture, S("Stop_Refused"), name),
-            });
+            }, removed: code == 0);
         }
         else
         {
@@ -209,7 +218,7 @@ public partial class MainWindow : FluentWindow
                 NativeProcess.StopOneResult.Stopped => string.Format(culture, S("Stop_Done"), name),
                 NativeProcess.StopOneResult.Gone => string.Format(culture, S("Stop_Gone"), name),
                 _ => string.Format(culture, S("Quarantine_RunningAsAdmin"), 1),
-            });
+            }, removed: result == NativeProcess.StopOneResult.Stopped);
         }
         if (sender is UIElement again)
         {
@@ -308,7 +317,7 @@ public partial class MainWindow : FluentWindow
         if (status is null)
         {
             ServiceStatusText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, ServiceDownText);
-            WatchText.Visibility = Visibility.Collapsed;
+            WatchPanel.Visibility = Visibility.Collapsed;
             return null;
         }
         var culture = Culture;
@@ -316,7 +325,12 @@ public partial class MainWindow : FluentWindow
         // Every 5 seconds: change the page only when something changed (CI measures the cost).
         SetText(ServiceStatusText, string.Format(culture, format, status.ServiceVersion, status.EventCount.ToString("N0", culture)));
         SetText(WatchText, (string)FindResource(status.Watching ? "Live_Watching" : "Live_NotWatching"));
-        WatchText.Visibility = Visibility.Visible;
+        WatchPanel.Visibility = Visibility.Visible;
+        WatchDot.Visibility = status.Watching ? Visibility.Visible : Visibility.Collapsed;
+        if (status.Watching)
+        {
+            WatchDot.Pulse();
+        }
         return status;
     }
 
@@ -391,6 +405,7 @@ public partial class MainWindow : FluentWindow
 
     private void Warn(string text)
     {
+        ScoreTick.Hide();
         LiveWarningText.Text = text;
         LiveWarning.Visibility = Visibility.Visible;
         LiveRegions.Announce(LiveWarningText);
@@ -404,6 +419,8 @@ public partial class MainWindow : FluentWindow
         ScanMessage.Visibility = Visibility.Visible;
         ScanMessage.Tag = null;
         ScanMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, "Scan_Running");
+        ScoreTick.Hide();
+        Radar.Start();
         try
         {
             var reply = await _service.ScanAsync(
@@ -431,7 +448,15 @@ public partial class MainWindow : FluentWindow
             }
             var settings = App.Current.Settings;
             var culture = settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
+            Radar.Stop();
             ShowScore(scan.Assessment.Score, culture);
+            if (Core.Reassurance.Earned(scan.Assessment.Score, scan.Assessment.Findings, scan.Checks))
+            {
+                ScoreTick.SetResourceReference(TickBadge.BrushProperty, $"Band{Core.SecurityScore.BandOf(scan.Assessment.Score)}Brush");
+                ScoreTick.Show(after: Motion.Time("MotionGaugeMs"));
+            }
+            _cardsArrive = DateTime.UtcNow + TimeSpan.FromSeconds(1);
+            _cardsSeen = 0;
             LiveWarning.Visibility = Visibility.Collapsed;
 
             var startup = scan.Assessment.Findings.Where(f => f.CheckId is null).ToList();
@@ -461,7 +486,20 @@ public partial class MainWindow : FluentWindow
         }
         finally
         {
+            Radar.Stop();
             ScanButton.IsEnabled = true;
+        }
+    }
+
+    // Cards slide in only for a scan the user just asked for, not when a list refreshes by itself.
+    private DateTime _cardsArrive;
+    private int _cardsSeen;
+
+    private void OnCardLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement card && DateTime.UtcNow < _cardsArrive)
+        {
+            Motion.Reveal(card, Math.Min(_cardsSeen++, 10));
         }
     }
 
@@ -676,7 +714,7 @@ public partial class MainWindow : FluentWindow
     }
 
     /// <summary>Windows "Animation effects" (Settings → Accessibility → Visual effects); off means no motion.</summary>
-    private static bool MotionAllowed => SystemParameters.ClientAreaAnimation;
+    private static bool MotionAllowed => Motion.Allowed;
 
     private bool _breathing;
 
@@ -684,12 +722,20 @@ public partial class MainWindow : FluentWindow
     {
         if (e.PropertyName == nameof(SystemParameters.ClientAreaAnimation))
         {
-            Dispatcher.InvokeAsync(() => Breathe(WindowState != WindowState.Minimized));
+            Dispatcher.InvokeAsync(() =>
+            {
+                Breathe(WindowState != WindowState.Minimized);
+                if (!MotionAllowed)
+                {
+                    Radar.Stop();
+                }
+            });
         }
     }
 
     private void ShowScore(int score, CultureInfo culture)
     {
+        ScoreTick.Hide(); // Shown again only by a finished scan that earned it.
         _shownScore = score;
         var band = Core.SecurityScore.BandOf(score);
         var brushKey = $"Band{band}Brush";

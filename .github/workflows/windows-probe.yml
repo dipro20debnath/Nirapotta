@@ -1,0 +1,33 @@
+# Temporary (decision 048): the real app scanning, and the drawn elements, as pictures in the log. Removed after use.
+name: Windows probe
+on:
+  push:
+    paths: ["tools/probe/**", ".github/workflows/windows-probe.yml"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\scan-window" | Out-Null
+          dotnet run --project tools/probe -c Release -- "$env:RUNNER_TEMP\scan-window\sheet.png"
+      - run: ./windows/release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-dev.1"
+      - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File dist/Nirapotta/Install-Nirapotta.ps1
+      - shell: powershell
+        run: |
+          $version = (Select-String -Path windows/src/Nirapotta.Core/Settings/UserSettings.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
+          ./windows/tests/Test-ScanWindow.ps1 -PolicyVersion $version
+      - name: Pictures
+        if: always()
+        shell: powershell
+        run: |
+          foreach ($f in Get-ChildItem "$env:RUNNER_TEMP\scan-window\*.png") {
+            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($f.FullName))
+            for ($i = 0; $i -lt $b.Length; $i += 4000) { Write-Host ("PNG:" + $f.BaseName + ":" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i))) }
+          }
