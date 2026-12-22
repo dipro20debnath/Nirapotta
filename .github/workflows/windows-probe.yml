@@ -6,23 +6,16 @@ on:
 permissions:
   contents: read
 jobs:
-  old:
+  stress:
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: 22d040a1730c6e6d453c80a0d59e253eaa175df7
-          path: old
-      - uses: actions/checkout@v7
-        with:
-          path: new
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
-      - run: ./old/windows/release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-dev.1"
-      - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File old/dist/Nirapotta/Install-Nirapotta.ps1
-      - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File new/windows/tests/Test-ManyClients.ps1
+      - run: dotnet build tools/probe -c Release -o out
+      - run: foreach ($m in 'now','ahead','several') { dotnet out/stress.dll $m }
   logo:
     runs-on: windows-latest
     timeout-minutes: 15
@@ -34,7 +27,9 @@ jobs:
       - run: ./windows/release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-dev.1" -Setup
       - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File dist/Nirapotta/Install-Nirapotta.ps1
       - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/tests/Test-ManyClients.ps1
+      - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/tests/Test-PipeTaken.ps1
       - name: Pictures of the screen
+        if: always()
         shell: powershell
         run: |
           Add-Type -AssemblyName System.Drawing, System.Windows.Forms

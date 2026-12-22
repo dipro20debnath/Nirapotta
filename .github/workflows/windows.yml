@@ -69,6 +69,8 @@ jobs:
           if-no-files-found: ignore
       - name: Programs that connect and say nothing do not end the service
         run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-ManyClients.ps1
+      - name: Without its pipe the service ends, and Windows brings it back
+        run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/Test-PipeTaken.ps1
       # Provoke the four Security-log events the service watches, on this throw-away runner only.
       - name: Generate security events (test account, admin group, failed logons)
         shell: powershell

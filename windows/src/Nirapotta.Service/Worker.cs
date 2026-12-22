@@ -35,8 +35,13 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         }
     }
 
-    private async Task RunAsync(CancellationToken stoppingToken)
+    private async Task RunAsync(CancellationToken serviceStops)
     {
+        // Also ends when the pipe breaks. The background work below never ends by itself, so waiting
+        // for it without this left a service that Windows saw running and that answered nobody
+        // (decision 050); now the process ends, and Windows starts it again.
+        using var ending = CancellationTokenSource.CreateLinkedTokenSource(serviceStops);
+        var stoppingToken = ending.Token;
         var dataDir = DataDirectory.EnsureCreated();
         using var store = await EventStore.OpenAsync(Path.Combine(dataDir, "nirapotta.db"), stoppingToken);
 
@@ -94,7 +99,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         {
             await host.RunAsync(stoppingToken);
         }
-        catch (IOException ex)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // FirstPipeInstance failed: another process already owns our pipe name.
             LogPipeTaken(logger, ex.Message);
@@ -103,6 +108,7 @@ public sealed partial class Worker(ILogger<Worker> logger, ILoggerFactory logger
         }
         finally
         {
+            await ending.CancelAsync();
             await Quietly(feedTask);
             await Quietly(integrity);
             await Quietly(warmup);

@@ -1,0 +1,10 @@
+using System.IO.Pipes; using System.Collections.Concurrent; using Nirapotta.Core.Ipc;
+// The host's own loop, optionally with the next listener made before this client is served.
+bool ahead = args[0]=="ahead"; var seen=new ConcurrentDictionary<string,int>(); int ok=0;
+var name="stress"+Guid.NewGuid().ToString("N")[..8]; using var stop=new CancellationTokenSource(TimeSpan.FromSeconds(15));
+NamedPipeServerStream New()=>new(name,PipeDirection.InOut,-1,PipeTransmissionMode.Byte,PipeOptions.Asynchronous);
+async Task Serve(NamedPipeServerStream s){ await using(s){ try{ await PipeProtocol.ReadAsync(s,stop.Token); await PipeProtocol.WriteResponseAsync(s,PipeResponse.Fail("x"),stop.Token);}catch(Exception e){ if(!stop.IsCancellationRequested) seen.AddOrUpdate("server "+e.GetType().Name+" "+e.Message,1,(_,n)=>n+1);} } }
+async Task Host(){ var s=New(); while(!stop.IsCancellationRequested){ try{ await s.WaitForConnectionAsync(stop.Token);}catch{break;} if(ahead){var n=New(); _=Serve(s); s=n;} else {_=Serve(s); s=New();} } s.Dispose(); }
+int hosts=args[0]=="several"?4:1; ahead|=hosts>1; for(int h=0;h<hosts;h++) _=Task.Run(Host);
+await Task.WhenAll(Enumerable.Range(0,6).Select(_=>Task.Run(async()=>{ while(!stop.IsCancellationRequested){ var at="connect"; var sw=System.Diagnostics.Stopwatch.StartNew(); try{ await using var c=new NamedPipeClientStream(".",name,PipeDirection.InOut,PipeOptions.Asynchronous); await c.ConnectAsync(TimeSpan.FromSeconds(2),stop.Token); at="write"; await PipeProtocol.WriteRequestAsync(c,new PipeRequest(PipeProtocol.ProtocolVersion,Commands.GetStatus,0,null),stop.Token); at="read"; await PipeProtocol.ReadResponseAsync(c,stop.Token); Interlocked.Increment(ref ok); if(sw.ElapsedMilliseconds>500) seen.AddOrUpdate("(slow, >500 ms, answered)",1,(_,n)=>n+1);}catch(Exception e){ if(!stop.IsCancellationRequested) seen.AddOrUpdate(at+" after "+(sw.ElapsedMilliseconds/250*250)+" ms "+e.GetType().Name+" "+e.Message,1,(_,n)=>n+1);} } })));
+Console.WriteLine($"{args[0]}: ok {ok}"); foreach(var kv in seen) Console.WriteLine($"  {kv.Value} x {kv.Key}");
