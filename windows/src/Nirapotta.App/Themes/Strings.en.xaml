@@ -148,12 +148,12 @@
     <sys:String x:Key="Quarantine_Confirm_Title">Stop this program and put it in quarantine?</sys:String>
     <sys:String x:Key="Quarantine_Confirm">{0}&#x0a;{1}&#x0a;&#x0a;What happens:&#x0a;• If the program is running, it is stopped.&#x0a;• The file is moved to a separate place on this computer, where it cannot run.&#x0a;• You can put it back later with "Restore".&#x0a;&#x0a;If you know this program and installed it on purpose, choose Cancel.</sys:String>
     <sys:String x:Key="Quarantine_Done">{0} is in quarantine.{1} Now run a full Defender scan: Windows Security → Virus &amp; threat protection → Scan options → Full scan. If the program could have seen any password, change it from another device.</sys:String>
-    <sys:String x:Key="Quarantine_Stopped"> {0} running process(es) were stopped.</sys:String>
+    <sys:String x:Key="Quarantine_Stopped" xml:space="preserve"> {0} running process(es) were stopped.</sys:String>
     <sys:String x:Key="Quarantine_Changed">{0} was not moved: the file has changed since the alert. Scan again to see what it is now.</sys:String>
     <sys:String x:Key="Quarantine_Missing">{0} is no longer where it was; it may already have been deleted or moved. Scan again to check.</sys:String>
     <sys:String x:Key="Quarantine_Denied">{0} could not be moved: Windows did not allow it (the file belongs to another account or to Administrators). Run Windows Security → Virus &amp; threat protection → Scan options → Microsoft Defender Offline scan.</sys:String>
     <sys:String x:Key="Quarantine_InUse">{0} could not be moved: the program is still running, or another program has the file open. Restart the computer and try again, or run a Microsoft Defender Offline scan.</sys:String>
-    <sys:String x:Key="Quarantine_RunningAsAdmin"> {0} process(es) run as Administrator or as another account; your own account cannot stop them.</sys:String>
+    <sys:String x:Key="Quarantine_RunningAsAdmin" xml:space="preserve"> {0} process(es) run as Administrator or as another account; your own account cannot stop them.</sys:String>
     <sys:String x:Key="Quarantine_NotAllowed">{0}: Nirapotta does not touch this file (it is in the Windows folder, or its full path is unknown).</sys:String>
     <sys:String x:Key="Restore_Confirm_Title">Restore this file?</sys:String>
     <sys:String x:Key="Restore_Confirm">{0} goes back where it was:&#x0a;{1}&#x0a;&#x0a;Nirapotta judged it risky ({2}). Only restore it if you are sure you know this program and it is safe. It will not start by itself.</sys:String>
@@ -165,7 +165,7 @@
     <sys:String x:Key="Delete_Confirm_Title">Delete for good?</sys:String>
     <sys:String x:Key="Delete_Confirm">{0} will be deleted. It cannot be restored after this.</sys:String>
     <sys:String x:Key="Delete_Done">{0} has been deleted for good.</sys:String>
-    <sys:String x:Key="Quarantine_AdminTag"> · moved with Administrator permission</sys:String>
+    <sys:String x:Key="Quarantine_AdminTag" xml:space="preserve"> · moved with Administrator permission</sys:String>
     <sys:String x:Key="Stop_Button">Stop this command</sys:String>
     <sys:String x:Key="Stop_Confirm_Title">Stop this command?</sys:String>
     <sys:String x:Key="Stop_Confirm">{0} (process {2})&#x0a;{1}&#x0a;&#x0a;Only this one process is ended, nothing else: your own PowerShell windows and PowerShell itself stay untouched. What the command has already done (a download, say) is not undone by stopping it, so run a Defender full scan afterwards.</sys:String>

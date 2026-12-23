@@ -230,7 +230,7 @@ public partial class MainWindow : FluentWindow
             {
                 NativeProcess.StopOneResult.Stopped => string.Format(culture, S("Stop_Done"), name),
                 NativeProcess.StopOneResult.Gone => string.Format(culture, S("Stop_Gone"), name),
-                _ => string.Format(culture, S("Quarantine_RunningAsAdmin"), 1),
+                _ => string.Format(culture, S("Quarantine_RunningAsAdmin"), 1).TrimStart(),
             }, result == NativeProcess.StopOneResult.Stopped ? Gone.Stopped : Gone.No);
         }
         if (sender is UIElement again)

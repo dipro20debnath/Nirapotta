@@ -12,7 +12,9 @@ public class StringTableTests
 
     private static readonly XNamespace X = "http://schemas.microsoft.com/winfx/2006/xaml";
 
-    private static Dictionary<string, string> Load(string lang)
+    private static Dictionary<string, string> Load(string lang) => Elements(lang).ToDictionary(e => (string)e.Attribute(X + "Key")!, e => e.Value);
+
+    private static IEnumerable<XElement> Elements(string lang)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Nirapotta.Windows.slnx")))
@@ -21,8 +23,7 @@ public class StringTableTests
         }
         Assert.NotNull(dir);
         var path = Path.Combine(dir.FullName, "src", "Nirapotta.App", "Themes", $"Strings.{lang}.xaml");
-        return XDocument.Load(path).Root!.Elements()
-            .ToDictionary(e => (string)e.Attribute(X + "Key")!, e => e.Value);
+        return XDocument.Load(path).Root!.Elements();
     }
 
     [Theory]
@@ -49,6 +50,22 @@ public class StringTableTests
         var bn = Load("bn").Keys.Order().ToList();
         var en = Load("en").Keys.Order().ToList();
         Assert.Equal(bn, en);
+    }
+
+    /// <summary>WPF drops spaces at the ends of a string, and the sentence joins the one before it ("...quarantine.1 running process").</summary>
+    [Theory]
+    [InlineData("bn")]
+    [InlineData("en")]
+    public void SpacesAtTheEndsAreKept(string lang) =>
+        Assert.All(Elements(lang).Where(e => e.Value != e.Value.Trim()),
+            e => Assert.True((string?)e.Attribute(XNamespace.Xml + "space") == "preserve", $"{lang}:{(string?)e.Attribute(X + "Key")} loses its space"));
+
+    [Fact]
+    public void BothLanguagesHaveTheSamePlaces()
+    {
+        static string[] Places(string text) => System.Text.RegularExpressions.Regex.Matches(text, @"\{\d").Select(m => m.Value).Distinct().Order().ToArray();
+        var en = Load("en");
+        Assert.All(Load("bn"), kv => Assert.True(Places(kv.Value).SequenceEqual(Places(en[kv.Key])), $"{kv.Key} does not have the same {{0}}, {{1}} in both languages"));
     }
 
     [Fact]

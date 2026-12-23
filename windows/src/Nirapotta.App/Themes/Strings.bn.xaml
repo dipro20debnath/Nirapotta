@@ -148,12 +148,12 @@
     <sys:String x:Key="Quarantine_Confirm_Title">প্রোগ্রামটা বন্ধ করে কোয়ারেন্টাইনে রাখবেন?</sys:String>
     <sys:String x:Key="Quarantine_Confirm">{0}&#x0a;{1}&#x0a;&#x0a;যা হবে:&#x0a;• প্রোগ্রামটা চালু থাকলে বন্ধ হবে।&#x0a;• ফাইলটা এই কম্পিউটারেই একটা আলাদা জায়গায় সরানো হবে, যেখান থেকে সেটা চলতে পারে না।&#x0a;• পরে চাইলে "ফেরত আনুন" দিয়ে আগের জায়গায় ফেরানো যাবে।&#x0a;&#x0a;প্রোগ্রামটা আপনার চেনা হলে, আর আপনি নিজে ইচ্ছা করে ইনস্টল করে থাকলে, বাতিল চাপুন।</sys:String>
     <sys:String x:Key="Quarantine_Done">{0} কোয়ারেন্টাইনে রাখা হয়েছে।{1} এখন Defender-এর পুরো স্ক্যান চালান: Windows Security → Virus &amp; threat protection → Scan options → Full scan। আর প্রোগ্রামটা যদি কোনো পাসওয়ার্ড দেখে থাকতে পারে, অন্য ডিভাইস থেকে পাসওয়ার্ড বদলান।</sys:String>
-    <sys:String x:Key="Quarantine_Stopped"> চলছিল এমন {0}টি প্রসেস বন্ধ করা হয়েছে।</sys:String>
+    <sys:String x:Key="Quarantine_Stopped" xml:space="preserve"> চলছিল এমন {0}টি প্রসেস বন্ধ করা হয়েছে।</sys:String>
     <sys:String x:Key="Quarantine_Changed">{0} সরানো হয়নি: সতর্কতার পরে ফাইলটা বদলে গেছে। আবার স্ক্যান করে নতুন ফল দেখুন।</sys:String>
     <sys:String x:Key="Quarantine_Missing">{0} আর আগের জায়গায় নেই; হয়তো আগেই মোছা বা সরানো হয়েছে। আবার স্ক্যান করে দেখুন।</sys:String>
     <sys:String x:Key="Quarantine_Denied">{0} সরানো যায়নি: Windows অনুমতি দেয়নি (ফাইলটা অন্য অ্যাকাউন্টের বা Administrator-এর)। Windows Security → Virus &amp; threat protection → Scan options → Microsoft Defender Offline scan চালান।</sys:String>
     <sys:String x:Key="Quarantine_InUse">{0} সরানো যায়নি: প্রোগ্রামটা এখনো চলছে বা অন্য কোনো প্রোগ্রাম ফাইলটা খুলে রেখেছে। কম্পিউটার রিস্টার্ট করে আবার চেষ্টা করুন, অথবা Microsoft Defender Offline scan চালান।</sys:String>
-    <sys:String x:Key="Quarantine_RunningAsAdmin"> {0}টি প্রসেস Administrator বা অন্য অ্যাকাউন্ট হিসেবে চলছে; আপনার সাধারণ অনুমতিতে সেগুলো বন্ধ করা যায় না।</sys:String>
+    <sys:String x:Key="Quarantine_RunningAsAdmin" xml:space="preserve"> {0}টি প্রসেস Administrator বা অন্য অ্যাকাউন্ট হিসেবে চলছে; আপনার সাধারণ অনুমতিতে সেগুলো বন্ধ করা যায় না।</sys:String>
     <sys:String x:Key="Quarantine_NotAllowed">{0}: এই ফাইলে নিরাপত্তা হাত দেয় না (Windows ফোল্ডারের ফাইল, বা পুরো ঠিকানা জানা নেই)।</sys:String>
     <sys:String x:Key="Restore_Confirm_Title">ফেরত আনবেন?</sys:String>
     <sys:String x:Key="Restore_Confirm">{0} আবার আগের জায়গায় যাবে:&#x0a;{1}&#x0a;&#x0a;নিরাপত্তা এটাকে ঝুঁকিপূর্ণ মনে করেছিল ({2})। শুধু তখনই ফেরত আনুন, যখন নিশ্চিত যে প্রোগ্রামটা আপনার চেনা আর নিরাপদ। ফেরত আনলে সেটা নিজে চালু হবে না।</sys:String>
@@ -165,7 +165,7 @@
     <sys:String x:Key="Delete_Confirm_Title">চিরতরে মুছবেন?</sys:String>
     <sys:String x:Key="Delete_Confirm">{0} মুছে ফেলা হবে। এরপর আর ফেরত আনা যাবে না।</sys:String>
     <sys:String x:Key="Delete_Done">{0} চিরতরে মুছে ফেলা হয়েছে।</sys:String>
-    <sys:String x:Key="Quarantine_AdminTag"> · Administrator অনুমতিতে সরানো</sys:String>
+    <sys:String x:Key="Quarantine_AdminTag" xml:space="preserve"> · Administrator অনুমতিতে সরানো</sys:String>
     <sys:String x:Key="Stop_Button">এই কমান্ড থামান</sys:String>
     <sys:String x:Key="Stop_Confirm_Title">এই কমান্ড থামাবেন?</sys:String>
     <sys:String x:Key="Stop_Confirm">{0} (প্রসেস {2})&#x0a;{1}&#x0a;&#x0a;শুধু এই একটা প্রসেস বন্ধ হবে, অন্য কিছু নয়: আপনার নিজের খোলা PowerShell জানালা বা PowerShell প্রোগ্রাম নিজে অক্ষত থাকবে। কমান্ডটা এর মধ্যে যা করে ফেলেছে (যেমন কিছু নামানো), থামালে তা ফেরত যায় না; তাই এরপর Defender-এর Full scan চালান।</sys:String>
