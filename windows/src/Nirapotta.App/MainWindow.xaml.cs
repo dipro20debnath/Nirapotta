@@ -578,7 +578,7 @@ public partial class MainWindow : FluentWindow
     }
 
     /// <param name="held">Every setting asked for is really on now: only then the tick.</param>
-    private void ShowFixMessage(string key, bool held = false)
+    private void ShowFixMessage(string key, bool held = false, string more = "")
     {
         if (held)
         {
@@ -588,7 +588,7 @@ public partial class MainWindow : FluentWindow
         {
             FixSign.Hide();
         }
-        FixMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, key);
+        FixMessage.Text = (string)FindResource(key) + more;
         FixMessage.Visibility = Visibility.Visible;
         LiveRegions.Announce(FixMessage);
     }
@@ -611,6 +611,7 @@ public partial class MainWindow : FluentWindow
         }
         FixButton.IsEnabled = false;
         ShowFixMessage("Fix_Working");
+        var before = _shownScore;
         try
         {
             using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(helper, "--fix " + string.Join(',', _fixes))
@@ -627,7 +628,9 @@ public partial class MainWindow : FluentWindow
             await p.WaitForExitAsync();
             var allHeld = p.ExitCode == 0;
             await ScanAsync(); // shows what Windows really has now
-            ShowFixMessage(allHeld ? "Fix_Done" : "Fix_Partly", allHeld);
+            // The gauge is above, usually out of sight from here: the message says what the score did.
+            var rose = before < _shownScore ? string.Format(Culture, (string)FindResource("Fix_Score"), before, _shownScore) : "";
+            ShowFixMessage(allHeld ? "Fix_Done" : "Fix_Partly", allHeld, rose);
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {

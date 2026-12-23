@@ -315,6 +315,7 @@
     <sys:String x:Key="Fix_Button">ঠিক করুন (Administrator অনুমতি লাগবে)</sys:String>
     <sys:String x:Key="Fix_Working">সেটিং বদলানো হচ্ছে…</sys:String>
     <sys:String x:Key="Fix_Done">হয়ে গেছে। নিচের চেকগুলো আবার দেখা হয়েছে।</sys:String>
+    <sys:String x:Key="Fix_Score" xml:space="preserve"> স্কোর আগে ছিল {0}, এখন {1}।</sys:String>
     <sys:String x:Key="Fix_Partly">কিছু সেটিং বদলানো যায়নি; নিচের চেকগুলোতে দেখা যাচ্ছে কোনগুলো। Windows Security থেকে নিজে বদলাতে পারেন।</sys:String>
     <sys:String x:Key="Fix_Cancelled">কিছুই বদলানো হয়নি: অনুমতি দেওয়া হয়নি।</sys:String>
     <sys:String x:Key="Fix_Missing">নিরাপত্তার যে অংশ সেটিং বদলায় সেটা পাওয়া যায়নি। দয়া করে নিরাপত্তা আবার ইনস্টল করুন।</sys:String>

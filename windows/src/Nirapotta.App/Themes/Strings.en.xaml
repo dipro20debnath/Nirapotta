@@ -315,6 +315,7 @@
     <sys:String x:Key="Fix_Button">Fix (administrator permission needed)</sys:String>
     <sys:String x:Key="Fix_Working">Changing the settings…</sys:String>
     <sys:String x:Key="Fix_Done">Done. The checks below were looked at again.</sys:String>
+    <sys:String x:Key="Fix_Score" xml:space="preserve"> Your score was {0}, now {1}.</sys:String>
     <sys:String x:Key="Fix_Partly">Some settings could not be changed; the checks below show which. You can change them by hand in Windows Security.</sys:String>
     <sys:String x:Key="Fix_Cancelled">Nothing was changed: permission was not given.</sys:String>
     <sys:String x:Key="Fix_Missing">The part of Nirapotta that makes the changes was not found. Please reinstall Nirapotta.</sys:String>
