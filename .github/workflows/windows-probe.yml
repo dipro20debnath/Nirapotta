@@ -1,4 +1,4 @@
-# Temporary (decision 051): films the new animations in the real app. Removed after use.
+# Temporary (decision 051): checks the message after a real fix. Removed after use.
 name: Windows probe
 on:
   push:
