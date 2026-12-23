@@ -8,11 +8,20 @@ import kotlin.math.roundToInt
  * screen (y grows downwards); the start angle and full sweep come from the design tokens.
  */
 object Gauge {
-    /** Arc length for [score] when the whole arc ([fullSweep] degrees) means 100. */
-    fun sweep(score: Int, fullSweep: Float): Float = fullSweep * score.coerceIn(0, 100) / 100f
+    /**
+     * Where the gauge stands at [progress] (0 to 1) on its way from the score shown before to the
+     * new one (decision 051); the first score comes from 0.
+     */
+    fun value(from: Int, score: Int, progress: Float): Float {
+        val a = from.coerceIn(0, 100)
+        return a + (score.coerceIn(0, 100) - a) * progress.coerceIn(0f, 1f)
+    }
 
-    /** The number shown while the gauge fills: counts up with the arc, ends exactly at [score]. */
-    fun shown(progress: Float, score: Int): Int = (score.coerceIn(0, 100) * progress.coerceIn(0f, 1f)).roundToInt()
+    /** Arc length for [value] when the whole arc ([fullSweep] degrees) means 100. */
+    fun sweep(value: Float, fullSweep: Float): Float = fullSweep * value.coerceIn(0f, 100f) / 100f
+
+    /** The number shown while the gauge moves: goes with the arc, ends exactly at the score. */
+    fun shown(value: Float): Int = value.coerceIn(0f, 100f).roundToInt()
 }
 
 /**

@@ -1,5 +1,13 @@
 package io.github.dipro20debnath.nirapotta.ui
 
+import io.github.dipro20debnath.nirapotta.core.model.Sign
+import io.github.dipro20debnath.nirapotta.core.designsystem.Motion
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,6 +72,7 @@ private const val HOME_FINDINGS = 3
 /**
  * @param mayScan false when the user chose "না" on the consent step.
  * @param scan the last scan, or [InventoryState.Idle] before the first one.
+ * @param shown what the gauge showed before.
  * @param onOpenData the list of internet data by app; null leaves its button out.
  * @param sensors the camera and microphone watch; null leaves its card out.
  */
@@ -71,6 +80,7 @@ private const val HOME_FINDINGS = 3
 fun HomeScreen(
     mayScan: Boolean = true,
     scan: InventoryState = InventoryState.Idle,
+    shown: ShownScore = remember { ShownScore() },
     notificationPrompt: @Composable () -> Unit = {},
     onReviewConsent: () -> Unit = {},
     onScan: () -> Unit = {},
@@ -106,9 +116,19 @@ fun HomeScreen(
                 InventoryState.Scanning -> stringResource(R.string.inv_scanning)
                 InventoryState.Idle -> stringResource(R.string.home_not_scanned)
             }
+            val before = remember(scan) { shown.last }
+            KeepShown(scan, before, shown)
             Box(Modifier.clearAndSetSemantics { contentDescription = status; liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
                 when (scan) {
-                    is InventoryState.Done -> ScoreGauge(score = scan.assessment.score, color = scan.assessment.band.color(), description = status, modifier = Modifier.size(200.dp), tick = scan.assessment.reassuring)
+                    is InventoryState.Done -> ScoreGauge(
+                        score = scan.assessment.score,
+                        color = scan.assessment.band.color(),
+                        description = status,
+                        modifier = Modifier.size(200.dp),
+                        from = before?.assessment?.score ?: 0,
+                        tick = scan.assessment.reassuring,
+                        isNew = scan !== before,
+                    )
                     // Decision 048: as large as the gauge that takes its place, so nothing jumps when the scan ends.
                     InventoryState.Scanning -> {
                         RadarSweep(Modifier.size(200.dp))
@@ -117,7 +137,7 @@ fun HomeScreen(
                     InventoryState.Idle -> Shield(description = null, modifier = Modifier.size(140.dp), breathe = true)
                 }
             }
-            if (change != null && scan is InventoryState.Done) LiveChangeCard(change, onOpenApp, onDismissChange)
+            if (change != null && scan is InventoryState.Done) key(change) { LiveChangeCard(change, onOpenApp, onDismissChange) }
             when (scan) {
                 is InventoryState.Done -> Result(scan, onOpenList, onOpenApp)
                 InventoryState.Scanning -> {
@@ -190,6 +210,29 @@ fun HomeScreen(
     }
 }
 
+/**
+ * Keeps what the gauge shows for the next time. When a scan the user asked for ends well (the same
+ * condition as the tick), the phone gives one light tap as the tick is drawn; the phone's own
+ * "touch feedback" setting turns it off.
+ */
+@Composable
+private fun KeepShown(scan: InventoryState, before: InventoryState.Done?, shown: ShownScore) {
+    val haptics = LocalHapticFeedback.current
+    val reduced = rememberReducedMotion()
+    LaunchedEffect(scan) {
+        if (scan == InventoryState.Scanning) shown.asked = true
+        if (scan !is InventoryState.Done) return@LaunchedEffect
+        val asked = shown.asked
+        shown.asked = false
+        shown.last = scan
+        if (asked && scan !== before && scan.assessment.reassuring) {
+            val gauge = if (before?.assessment?.score == scan.assessment.score) 0 else Motion.gaugeMs
+            if (!reduced) delay((gauge + Motion.tickMs / 2).toLong())
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+        }
+    }
+}
+
 @Composable
 private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp: (String) -> Unit) {
     val a = done.assessment
@@ -232,16 +275,16 @@ private fun Result(done: InventoryState.Done, onOpenList: () -> Unit, onOpenApp:
 private fun LiveChangeCard(change: ScoreChange, onOpenApp: (String) -> Unit, onDismiss: () -> Unit) {
     val band = ScoreBand.of(change.to)
     val (sign, spoken, color) = when {
-        change.fell || change.newRisks.isNotEmpty() -> Triple(bandIcon(band), stringResource(bandLabel(band)), band.color())
-        else -> Triple("✓", stringResource(R.string.mark_no_concern), ScoreBand.Excellent.color())
+        change.fell || change.newRisks.isNotEmpty() -> Triple(bandSign(band), stringResource(bandLabel(band)), band.color())
+        else -> Triple(Sign.Fine, stringResource(R.string.mark_no_concern), ScoreBand.Excellent.color())
     }
     fun names(labels: List<String>) = labels.take(3).joinToString(", ") + if (labels.size > 3) " …" else ""
-    OutlinedCard(Modifier.fillMaxWidth()) {
+    OutlinedCard(Modifier.reveal().fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             // One polite announcement with all of it, like the score above.
             Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
-                Row {
-                    Mark("$sign ", spoken, color = color, style = MaterialTheme.typography.titleMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    DrawnMark(sign, spoken, color)
                     Text(
                         when {
                             change.to < change.from -> stringResource(R.string.live_fell, change.from, change.to)
@@ -299,6 +342,9 @@ private fun bandIcon(band: ScoreBand): String = when (band) {
     ScoreBand.Critical -> "✕"
 }
 
+/** The same signs, drawn. A lower score never gets the tick, even in a good band: something changed for the worse. */
+private fun bandSign(band: ScoreBand): Sign = if (band == ScoreBand.Critical) Sign.Danger else Sign.Caution
+
 private fun bandLabel(band: ScoreBand): Int = when (band) {
     ScoreBand.Excellent -> R.string.band_excellent
     ScoreBand.Good -> R.string.band_good
@@ -350,8 +396,12 @@ private fun TipCard() {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
             Text(stringResource(R.string.tip_header), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-            Text(lesson.title.get(lang), style = MaterialTheme.typography.titleMedium)
-            Text(lesson.body.get(lang), style = MaterialTheme.typography.bodyMedium)
+            key(offset) {
+                Column(if (offset > 0) Modifier.reveal(sideways = true) else Modifier, verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+                    Text(lesson.title.get(lang), style = MaterialTheme.typography.titleMedium)
+                    Text(lesson.body.get(lang), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
             TextButton(onClick = { offset++ }) { Text(stringResource(R.string.tip_next)) }
         }
     }

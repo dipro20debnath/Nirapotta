@@ -1,5 +1,9 @@
 package io.github.dipro20debnath.nirapotta.ui
 
+import io.github.dipro20debnath.nirapotta.core.model.Sign
+import io.github.dipro20debnath.nirapotta.core.designsystem.reveal
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.Box
 import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -136,10 +140,14 @@ fun InventoryScreen(
                 Mark("‹ ", spoken = null)
                 Text(stringResource(if (selectedApp != null) R.string.inv_title else R.string.inv_back_home))
             }
-            if (removal != null) RemovalNote(removal, onDismissRemoval)
+            if (removal != null) key(removal) { RemovalNote(removal, onDismissRemoval) }
             when {
                 done == null -> Scanning()
-                selectedApp != null -> AppDetail(selectedApp, done.iocMatches[selectedApp.packageName], done.mfsMatches[selectedApp.packageName], onUninstall = startUninstall)
+                selectedApp != null -> key(selectedApp.packageName) {
+                    Box(Modifier.reveal(sideways = true)) {
+                        AppDetail(selectedApp, done.iocMatches[selectedApp.packageName], done.mfsMatches[selectedApp.packageName], onUninstall = startUninstall)
+                    }
+                }
                 else -> AppList(done, onSelect = { selected = it.packageName }, onRescan = onScan)
             }
         }
@@ -149,15 +157,15 @@ fun InventoryScreen(
 @Composable
 private fun RemovalNote(removal: Removal, onDismiss: () -> Unit) {
     val (mark, spoken, color) = if (removal.removed) {
-        Triple("✓", stringResource(R.string.mark_no_concern), ScoreBand.Excellent.color())
+        Triple(Sign.Fine, stringResource(R.string.mark_no_concern), ScoreBand.Excellent.color())
     } else {
-        Triple("!", stringResource(R.string.band_needs_attention), ScoreBand.NeedsAttention.color())
+        Triple(Sign.Caution, stringResource(R.string.band_needs_attention), ScoreBand.NeedsAttention.color())
     }
-    OutlinedCard(Modifier.fillMaxWidth().padding(bottom = Spacing.s)) {
+    OutlinedCard(Modifier.reveal().fillMaxWidth().padding(bottom = Spacing.s)) {
         Column(Modifier.padding(Spacing.l)) {
             // Said once by TalkBack when it appears, like the score on the home screen.
-            Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
-                Mark("$mark ", spoken, color = color, style = MaterialTheme.typography.bodyLarge)
+            Row(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                DrawnMark(mark, spoken, color)
                 Text(
                     stringResource(if (removal.removed) R.string.uninstall_done else R.string.uninstall_not_done, removal.label),
                     style = MaterialTheme.typography.bodyLarge,

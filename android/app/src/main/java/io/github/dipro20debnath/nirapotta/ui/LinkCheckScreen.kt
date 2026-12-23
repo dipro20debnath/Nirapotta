@@ -1,5 +1,10 @@
 package io.github.dipro20debnath.nirapotta.ui
 
+import io.github.dipro20debnath.nirapotta.core.model.Sign
+import io.github.dipro20debnath.nirapotta.core.designsystem.LookingLens
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.key
+import androidx.compose.foundation.layout.size
 import android.content.Context
 import android.graphics.ImageDecoder
 import android.net.Uri
@@ -85,12 +90,18 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
     var message by remember { mutableStateOf(if (text.isBlank()) null else messages.check(text)) }
     var qr by remember { mutableStateOf<QrContent?>(null) }
     var qrMissing by remember { mutableStateOf(false) }
+    var reading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
     fun readQr(uri: Uri?, cleanUp: () -> Unit = {}) {
         if (uri == null) return
         scope.launch {
-            val raw = withContext(Dispatchers.Default) { decodeQr(context, uri) }
+            reading = true
+            val raw = try {
+                withContext(Dispatchers.Default) { decodeQr(context, uri) }
+            } finally {
+                reading = false
+            }
             cleanUp()
             qrMissing = raw == null
             val content = raw?.let { QrContent.of(it, checker) }
@@ -148,9 +159,11 @@ fun LinkCheckScreen(initialText: String?, onBack: () -> Unit) {
                     modifier = Modifier.weight(1f).fillMaxHeight(),
                 ) { Text(stringResource(R.string.qr_take_photo), textAlign = TextAlign.Center) }
             }
+            if (reading) LookingLens(Modifier.size(32.dp))
             if (qrMissing) Text(stringResource(R.string.qr_not_found), style = MaterialTheme.typography.bodyMedium)
             qr?.takeIf { it !is QrContent.Link }?.let { QrCard(it) }
-            report?.let { Result(it, message) }
+            // The sign is drawn anew for each answer.
+            report?.let { key(it, message) { Result(it, message) } }
         }
     }
 }
@@ -165,13 +178,23 @@ private fun Result(report: LinkReport, message: MessageReport?) {
         LinkVerdict.NoKnownSigns -> R.string.link_verdict_no_known_signs to ScoreBand.Good
         LinkVerdict.NotALink -> R.string.link_verdict_not_a_link to null
     }
-    Text(
-        stringResource(verdictText),
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = band?.color() ?: MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
-    )
+    // A lens, not a tick, when nothing known was found: that does not prove the link safe (decision 051).
+    val sign = when (verdict) {
+        LinkVerdict.Danger -> Sign.Danger
+        LinkVerdict.Caution -> Sign.Caution
+        LinkVerdict.NoKnownSigns -> Sign.NothingFound
+        LinkVerdict.NotALink -> null
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.s)) {
+        if (sign != null && band != null) DrawnMark(sign, spoken = null, color = band.color())
+        Text(
+            stringResource(verdictText),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = band?.color() ?: MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        )
+    }
     val bangla = LocalConfiguration.current.locales[0].language == "bn"
     message?.signals?.forEach { signal ->
         val (severity, signalBand) = when (signal.level) {

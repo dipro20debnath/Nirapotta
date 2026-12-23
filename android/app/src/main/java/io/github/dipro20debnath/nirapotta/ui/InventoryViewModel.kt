@@ -43,6 +43,17 @@ sealed interface InventoryState {
     ) : InventoryState
 }
 
+/**
+ * What the gauge on the home screen last showed (decision 051). Kept with the scan, so that coming
+ * back from another screen or turning the phone repeats nothing, and a new score starts from the old one.
+ */
+class ShownScore {
+    var last: InventoryState.Done? = null
+
+    /** The user asked for the scan that is running, or that has just ended. */
+    var asked = false
+}
+
 /** "Uninstall" came back from Android's own confirmation: whether the app is really gone. */
 data class Removal(val label: String, val removed: Boolean)
 
@@ -60,6 +71,8 @@ class InventoryViewModel(app: Application) : AndroidViewModel(app) {
     private val analyzer = AppAnalyzer(app)
     private val _state = MutableStateFlow<InventoryState>(InventoryState.Idle)
     val state: StateFlow<InventoryState> = _state.asStateFlow()
+
+    val shown = ShownScore()
 
     private val _change = MutableStateFlow<ScoreChange?>(null)
 

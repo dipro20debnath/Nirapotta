@@ -1,5 +1,9 @@
 package io.github.dipro20debnath.nirapotta.ui
 
+import io.github.dipro20debnath.nirapotta.core.designsystem.growing
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.runtime.key
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -14,7 +18,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -183,7 +186,7 @@ fun DataScreen(
                         )
                         Text(stringResource(R.string.data_live), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val most = rows.first().data.total
-                        rows.take(ROWS).forEach { AppRow(it, most, state.justNow[it.data.uid], ::size, onOpenApp) }
+                        rows.take(ROWS).forEach { key(it.data.uid) { AppRow(it, most, state.justNow[it.data.uid], ::size, onOpenApp) } }
                         if (rows.size > ROWS) {
                             val rest = rows.drop(ROWS)
                             Text(stringResource(R.string.data_rest, rest.size, size(rest.sumOf { it.data.total })), style = MaterialTheme.typography.bodySmall)
@@ -219,7 +222,8 @@ private fun AppRow(row: DataRow, most: Long, justNow: Long?, size: (Long) -> Str
             Text(size(d.total), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
             // Only a picture of the number above it, so not read aloud.
             Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant)) {
-                Box(Modifier.fillMaxWidth((d.total.toFloat() / most).coerceIn(0.01f, 1f)).fillMaxHeight().background(MaterialTheme.colorScheme.primary))
+                val length = growing((d.total.toFloat() / most).coerceIn(0.01f, 1f))
+                Box(Modifier.fillMaxSize().graphicsLayer { scaleX = length(); transformOrigin = TransformOrigin(0f, 0.5f) }.background(MaterialTheme.colorScheme.primary))
             }
             Text(stringResource(R.string.data_networks, size(d.mobile), size(d.wifi)), style = MaterialTheme.typography.bodySmall)
             Text(

@@ -1,5 +1,7 @@
 package io.github.dipro20debnath.nirapotta
 
+import io.github.dipro20debnath.nirapotta.core.designsystem.reveal
+import androidx.compose.runtime.Composable
 import io.github.dipro20debnath.nirapotta.ui.InventoryState
 import io.github.dipro20debnath.nirapotta.core.model.UserSettings
 import io.github.dipro20debnath.nirapotta.core.model.ChainStatus
@@ -172,30 +174,35 @@ class MainActivity : AppCompatActivity() {
                     )
 
                     // Only what the user pastes or shares, checked on the phone: no consent to scan needed.
-                    showLinkCheck -> LinkCheckScreen(
-                        initialText = linkText,
-                        onBack = { showLinkCheck = false; linkText = null },
-                    )
+                    showLinkCheck -> Arriving {
+                        LinkCheckScreen(
+                            initialText = linkText,
+                            onBack = { showLinkCheck = false; linkText = null },
+                        )
+                    }
 
-                    showSensors && current.mayScan -> SensorRoute(sensors, settingsRepository, onBack = { showSensors = false })
+                    showSensors && current.mayScan -> Arriving { SensorRoute(sensors, settingsRepository, onBack = { showSensors = false }) }
 
-                    showData && current.mayScan -> DataRoute(onBack = { showData = false })
+                    showData && current.mayScan -> Arriving { DataRoute(onBack = { showData = false }) }
 
                     // The scan reads the app list, so it is only reachable with consent.
-                    showInventory && current.mayScan -> InventoryScreen(
-                        state = inventoryState,
-                        onScan = inventory::scan,
-                        onBack = { showInventory = false; focusApp = null; inventory.dismissRemoval() },
-                        initialSelection = focusApp,
-                        removal = removal,
-                        onUninstallReturned = inventory::uninstallReturned,
-                        onDismissRemoval = inventory::dismissRemoval,
-                    )
+                    showInventory && current.mayScan -> Arriving {
+                        InventoryScreen(
+                            state = inventoryState,
+                            onScan = inventory::scan,
+                            onBack = { showInventory = false; focusApp = null; inventory.dismissRemoval() },
+                            initialSelection = focusApp,
+                            removal = removal,
+                            onUninstallReturned = inventory::uninstallReturned,
+                            onDismissRemoval = inventory::dismissRemoval,
+                        )
+                    }
 
                     else -> HomeScreen(
                         mayScan = current.mayScan,
                         notificationPrompt = { NotificationPrompt(current.mayScan) },
                         scan = inventoryState,
+                        shown = inventory.shown,
                         onReviewConsent = { reviewingConsent = true },
                         onScan = inventory::scan,
                         onOpenList = { focusApp = null; showInventory = true },
@@ -216,6 +223,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+
+    /** Decision 051: a screen opened from home comes in from the side, once; home itself is simply there again. */
+    @Composable
+    private fun Arriving(screen: @Composable () -> Unit) =
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { Box(Modifier.reveal(sideways = true)) { screen() } }
 
     /** Bug-report details for testers (docs/TESTERS.md); no app names, see Diagnostics. */
     private fun copyDiagnostics(settings: UserSettings, scan: InventoryState, log: ChainStatus?) {

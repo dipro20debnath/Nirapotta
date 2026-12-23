@@ -1,5 +1,6 @@
 package io.github.dipro20debnath.nirapotta.ui
 
+import io.github.dipro20debnath.nirapotta.core.designsystem.Fold
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
@@ -214,9 +215,11 @@ private fun Listening() {
         Column(Modifier.padding(Spacing.l), verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
             Heading(R.string.myth_header)
             Text(stringResource(R.string.myth_short), style = MaterialTheme.typography.bodyMedium)
-            if (open) {
-                for (part in intArrayOf(R.string.myth_research, R.string.myth_caution, R.string.myth_why, R.string.myth_do)) {
-                    Text(stringResource(part), style = MaterialTheme.typography.bodyMedium)
+            Fold(open) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.s)) {
+                    for (part in intArrayOf(R.string.myth_research, R.string.myth_caution, R.string.myth_why, R.string.myth_do)) {
+                        Text(stringResource(part), style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             TextButton(onClick = { open = !open }) { Text(stringResource(if (open) R.string.myth_hide else R.string.myth_show)) }

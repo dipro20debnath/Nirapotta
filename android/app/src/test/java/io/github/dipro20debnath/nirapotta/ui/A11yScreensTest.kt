@@ -31,6 +31,8 @@ import io.github.dipro20debnath.nirapotta.sensors.SensorText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import io.github.dipro20debnath.nirapotta.core.rules.Assessment
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -110,6 +112,26 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
         )
     }
 
+    /** Decision 051: the gauge remembers what it showed, and a finished scan is taken note of once. */
+    @Test
+    fun homeKeepsTheLastScore() {
+        val first = scanned()
+        val better = first.copy(assessment = Assessment(100, emptyList()))
+        val shown = ShownScore()
+        var state by mutableStateOf<InventoryState>(first)
+        compose.setContent { NirapottaTheme { HomeScreen(scan = state, shown = shown) } }
+        compose.waitForIdle()
+        assertSame(first, shown.last)
+        state = InventoryState.Scanning
+        compose.waitForIdle()
+        assertTrue(shown.asked)
+        assertSame(first, shown.last) // the new score will start from here
+        state = better
+        compose.waitForIdle()
+        assertSame(better, shown.last)
+        assertFalse(shown.asked)
+    }
+
     @Test
     fun homeSimpleMode() {
         val done = scanned()
@@ -120,6 +142,10 @@ abstract class A11yScreensTest(private val variant: String, private val tallWind
     fun linkCheckDanger() = check("link-danger") {
         LinkCheckScreen(initialText = "https://bkash-bonus.example/login ভাই, আপনার OTP টা বলুন, এখনই", onBack = {})
     }
+
+    /** Decision 051: a lens, not a tick, because nothing known is not proof. */
+    @Test
+    fun linkCheckNothingKnown() = check("link-nothing-known") { LinkCheckScreen(initialText = "https://example.com/", onBack = {}) }
 
     @Test
     fun appList() {
