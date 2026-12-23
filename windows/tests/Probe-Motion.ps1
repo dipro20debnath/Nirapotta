@@ -1,5 +1,5 @@
 # Temporary (decision 051): films the new animations in the real app. Removed after use. ASCII only.
-param([string]$App = "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe", [string]$PolicyVersion, [switch]$DataOnly)
+param([string]$App = "$env:ProgramFiles\Nirapotta\App\Nirapotta.exe", [string]$PolicyVersion, [switch]$DataOnly, [switch]$FixOnly)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing, WindowsBase
 Add-Type -ReferencedAssemblies System.Drawing, System.Core -TypeDefinition @'
@@ -29,6 +29,10 @@ $settings = Join-Path $env:LOCALAPPDATA 'Nirapotta'; New-Item -ItemType Director
 [IO.File]::WriteAllText("$settings\settings.json", '{"language":"bn","simpleMode":false,"onboardingDone":true,"consent":{"granted":true,"policyVersion":"' + $PolicyVersion + '","at":"2026-01-01T00:00:00+00:00"}}')
 [void][Rec]::SystemParametersInfo(0x1043, 0, [IntPtr]1, 3)
 Get-Process Nirapotta -ErrorAction SilentlyContinue | Stop-Process -Force
+if ($FixOnly) {
+    foreach ($x in @((Get-MpPreference).ExclusionPath)) { if ($x) { Remove-MpPreference -ExclusionPath $x -ErrorAction SilentlyContinue } }
+    Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction SilentlyContinue; Start-Sleep 4
+}
 if (-not $DataOnly) { Set-NetFirewallProfile -Profile Domain, Private, Public -Enabled False }
 $AE = [System.Windows.Automation.AutomationElement]; $tree = [System.Windows.Automation.TreeScope]
 $proc = Start-Process -FilePath $App -PassThru
@@ -63,6 +67,20 @@ try {
         $y = Reach 'DataToday' 420
         Clip 'bars' 2 60 560 { $v = $scroll.Current.VerticalScrollPercent; To ($v + 6) }
         Clip 'barsweek' 2 60 560 { (By-Id 'DataWeek').GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+        return
+    }
+    if ($FixOnly) {
+        Start-Sleep 4; Press (By-Id 'ScanButton'); Start-Sleep 1; Scan-Done; Start-Sleep 2
+        Write-Host (Say 'BandText') (Say 'Gauge') (Say 'ScoreRose')
+        Clip 'fix' 2.5 40 520 { Press (By-Id 'FixButton'); Start-Sleep 1; for ($i = 0; $i -lt 300 -and -not (By-Id 'FixButton').Current.IsEnabled; $i++) { Start-Sleep -Milliseconds 100; if (-not (By-Id 'FixButton')) { break } } }
+        Write-Host (Say 'BandText') (Say 'Gauge') (Say 'ScoreRose') (Say 'FixMessage')
+        $y = Reach 'FixMessage' 300
+        Clip 'fixed' 0.2 40 560 { }
+        Set-NetFirewallProfile -Profile Domain, Private, Public -Enabled False
+        To 0; Press (By-Id 'ScanButton'); Start-Sleep 1; Scan-Done; Start-Sleep 2
+        $y = Reach 'FixButton' 300
+        Clip 'fixsign' 2.5 40 560 { Press (By-Id 'FixButton'); Start-Sleep 5 }
+        Write-Host (Say 'BandText') (Say 'Gauge') (Say 'ScoreRose') (Say 'FixMessage')
         return
     }
     Clip 'open' 3 60 420 { }
