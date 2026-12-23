@@ -52,7 +52,7 @@ import javax.imageio.ImageIO
  * are 24-bit PNG without alpha, the icon 32-bit PNG.
  *
  * Every run renders them and checks their size. `./gradlew :app:testDebugUnitTest
- * --tests '*StoreAssets*' -PstoreAssets` also writes them to fastlane/metadata/android/<locale>/images,
+ * --tests '*Store*' -PstoreAssets` also writes them to fastlane/metadata/android/<locale>/images,
  * where the store upload (and a person) picks them up.
  */
 @RunWith(RobolectricTestRunner::class)

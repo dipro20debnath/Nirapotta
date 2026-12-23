@@ -80,7 +80,7 @@ Play Console → App content → **Foreground service permissions**। `specialU
 | `featureGraphic.png` | ১০২৪ × ৫০০, PNG, alpha নেই | লঞ্চার আইকনের লোগো, নাম, এক লাইন; অন্য কারো নাম বা লোগো নেই |
 | `icon.png` | ৫১২ × ৫১২, PNG | লঞ্চার আইকন, পুরো বর্গ (কোণ Play নিজে গোল করে) |
 
-আবার বানাতে: `cd android && ./gradlew :app:testDebugUnitTest --tests '*StoreAssets*' -PstoreAssets` (`StoreAssetsTest.kt`)। প্রতি CI রানেও সেগুলো আঁকা হয় আর মাপ মেলানো হয়; `tools/check_store.py` জমা থাকা ছবির মাপ, alpha আর সংখ্যা যাচাই করে।
+আবার বানাতে: `cd android && ./gradlew :app:testDebugUnitTest --tests '*Store*' -PstoreAssets` (`StoreAssetsTest.kt`)। প্রতি CI রানেও সেগুলো আঁকা হয় আর মাপ মেলানো হয়; `tools/check_store.py` জমা থাকা ছবির মাপ, alpha আর সংখ্যা যাচাই করে।
 
 মাপের উৎস নিয়ে সৎ কথা: Google-এর নিজের পাতা (support.google.com, "Add preview assets") এই বিল্ড মেশিন থেকে খোলা যায়নি। ২০২৬-এর গাইডগুলো যা বলে, তার কড়া দিকটা মানা হয়েছে: স্ক্রিনশট JPEG বা ২৪-বিট PNG (alpha নয়), প্রতি দিক ৩২০–৩৮৪০ px, লম্বা দিক ছোট দিকের দ্বিগুণের বেশি নয়; ফিচার গ্রাফিক ১০২৪ × ৫০০; আইকন ৫১২ × ৫১২, ৩২-বিট PNG, ১ MB পর্যন্ত। ১০৮০ px-এর অন্তত ৪টা স্ক্রিনশট থাকলে listing সুপারিশে আসার যোগ্য হয় বলেও গাইডগুলো বলে। জমার দিন Play Console যা বলে সেটাই চূড়ান্ত।
 
