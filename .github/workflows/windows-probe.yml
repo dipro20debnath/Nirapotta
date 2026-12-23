@@ -1,0 +1,35 @@
+# Temporary (decision 051): films the new animations in the real app. Removed after use.
+name: Windows probe
+on:
+  push:
+    paths: [".github/workflows/windows-probe.yml", "windows/tests/Probe-Motion.ps1"]
+permissions:
+  contents: read
+jobs:
+  film:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: ./windows/release/Build-Nirapotta.ps1 -Arch x64 -Version "0.1.0-dev.1"
+      - run: powershell.exe -NoProfile -ExecutionPolicy Bypass -File dist/Nirapotta/Install-Nirapotta.ps1
+      - shell: powershell
+        run: |
+          $v = (Select-String -Path windows/src/Nirapotta.Core/Settings/UserSettings.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
+          ./windows/tests/Probe-Motion.ps1 -PolicyVersion $v
+  bars:
+    runs-on: windows-11-arm
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet build windows/src/Nirapotta.App -c Release -o "$env:RUNNER_TEMP/app"
+      - shell: powershell
+        run: |
+          $v = (Select-String -Path windows/src/Nirapotta.Core/Settings/UserSettings.cs -Pattern 'Version = "([^"]+)"').Matches[0].Groups[1].Value
+          ./windows/tests/Probe-Motion.ps1 -PolicyVersion $v -App "$env:RUNNER_TEMP\app\Nirapotta.exe" -DataOnly
