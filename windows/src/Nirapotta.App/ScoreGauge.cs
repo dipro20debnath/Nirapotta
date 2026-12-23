@@ -9,8 +9,8 @@ using Nirapotta.Core;
 namespace Nirapotta.App;
 
 /// <summary>
-/// The score gauge: a 270° track, an arc that fills to the score as <see cref="Progress"/> goes
-/// from 0 to 1, and the number counting up with it. Same geometry as Android (GaugeGeometry;
+/// The score gauge: a 270° track, an arc that goes from the score shown before (<see cref="From"/>,
+/// decision 051) to the new one as <see cref="Progress"/> goes from 0 to 1, and the number with it. Same geometry as Android (GaugeGeometry;
 /// angles from the design tokens). It draws the number itself, so screen readers hear only the
 /// gauge's name ("Security score 87, good"), not every step of the count.
 /// </summary>
@@ -20,6 +20,7 @@ internal sealed class ScoreGauge : FrameworkElement
 
     public static readonly DependencyProperty ProgressProperty = DependencyProperty.Register(nameof(Progress), typeof(double), typeof(ScoreGauge), Redraws(0.0));
     public static readonly DependencyProperty ScoreProperty = DependencyProperty.Register(nameof(Score), typeof(int), typeof(ScoreGauge), Redraws(0));
+    public static readonly DependencyProperty FromProperty = DependencyProperty.Register(nameof(From), typeof(int), typeof(ScoreGauge), Redraws(0));
     public static readonly DependencyProperty ArcBrushProperty = DependencyProperty.Register(nameof(ArcBrush), typeof(Brush), typeof(ScoreGauge), Redraws(Brushes.Teal));
     public static readonly DependencyProperty TrackBrushProperty = DependencyProperty.Register(nameof(TrackBrush), typeof(Brush), typeof(ScoreGauge), Redraws(Brushes.LightGray));
     public static readonly DependencyProperty StartDegreesProperty = DependencyProperty.Register(nameof(StartDegrees), typeof(double), typeof(ScoreGauge), Redraws(135.0));
@@ -35,6 +36,13 @@ internal sealed class ScoreGauge : FrameworkElement
     {
         get => (int)GetValue(ScoreProperty);
         set => SetValue(ScoreProperty, value);
+    }
+
+    /// <summary>The score shown before; 0 for the first one.</summary>
+    public int From
+    {
+        get => (int)GetValue(FromProperty);
+        set => SetValue(FromProperty, value);
     }
 
     public Brush ArcBrush
@@ -86,15 +94,15 @@ internal sealed class ScoreGauge : FrameworkElement
         var cx = ActualWidth / 2;
         var cy = stroke / 2 + radius;
         Draw(dc, new Pen(TrackBrush, stroke) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, cx, cy, radius, FullSweepDegrees);
-        var progress = Math.Clamp(Progress, 0, 1);
-        var sweep = GaugeGeometry.Sweep(Score, FullSweepDegrees) * progress;
+        var value = GaugeGeometry.Value(From, Score, Progress);
+        var sweep = GaugeGeometry.Sweep(value, FullSweepDegrees);
         if (sweep > 0.1)
         {
             Draw(dc, new Pen(ArcBrush, stroke) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, cx, cy, radius, sweep);
         }
 
         var number = new FormattedText(
-            GaugeGeometry.Shown(progress, Score).ToString(NumberCulture),
+            GaugeGeometry.Shown(value).ToString(NumberCulture),
             NumberCulture,
             FlowDirection.LeftToRight,
             new Typeface(TextElement.GetFontFamily(this), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),

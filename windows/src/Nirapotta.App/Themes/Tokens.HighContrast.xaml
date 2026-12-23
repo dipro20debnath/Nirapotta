@@ -51,6 +51,8 @@
     <sys:Double x:Key="MotionPulseMs">1200</sys:Double>
     <sys:Double x:Key="MotionStaggerMs">40</sys:Double>
     <sys:Double x:Key="MotionDrawMs">1100</sys:Double>
+    <sys:Double x:Key="MotionBoxMs">1300</sys:Double>
+    <sys:Double x:Key="MotionLookMs">1200</sys:Double>
     <KeySpline x:Key="MotionGaugeEasing" ControlPoint1="0.2,0.0" ControlPoint2="0.0,1.0" />
     <sys:Double x:Key="MotionGaugeStartDeg">135</sys:Double>
     <sys:Double x:Key="MotionGaugeSweepDeg">270</sys:Double>

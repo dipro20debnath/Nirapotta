@@ -96,6 +96,7 @@
     <sys:String x:Key="Check_secure-boot_Warning_ca2023-pending">Secure Boot চালু, কিন্তু Microsoft-এর নতুন (2023) সার্টিফিকেট এখনো বসেনি; পুরনো ২০১১-এর সার্টিফিকেটের মেয়াদ ২০২৬-এ শেষ। Windows Update চালু রাখুন, দরকারে কম্পিউটার নির্মাতার BIOS আপডেট দিন।</sys:String>
     <sys:String x:Key="Check_secure-boot_Unknown">Secure Boot-এর অবস্থা জানা যায়নি।</sys:String>
     <sys:String x:Key="Score_OutOf">১০০-এর মধ্যে নিরাপত্তা স্কোর</sys:String>
+    <sys:String x:Key="Score_Rose">আগে ছিল {0}, এখন {1}</sys:String>
     <sys:String x:Key="Band_Excellent">✓ চমৎকার</sys:String>
     <sys:String x:Key="Band_Good">✓ ভালো</sys:String>
     <sys:String x:Key="Band_NeedsAttention">! নজর দিন</sys:String>

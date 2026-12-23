@@ -10,7 +10,8 @@ namespace Nirapotta.App;
 /// <param name="Quarantined">That exact file is in quarantine now.</param>
 /// <param name="Process">A flagged running command (decision 042): what "stop this command" ends.</param>
 /// <param name="Command">That command, shown before it is stopped.</param>
-public sealed record CheckView(string Icon, string Title, string StatusText, string Message, Brush Accent, string? QuarantinePath = null, string? QuarantineSha = null, string? Rule = null, bool Quarantined = false, Rules.ProcessRef? Process = null, string? Command = null)
+/// <param name="JustArrived">An alert that came while the window was open: its card arrives, the others stay still.</param>
+public sealed record CheckView(string Icon, string Title, string StatusText, string Message, Brush Accent, string? QuarantinePath = null, string? QuarantineSha = null, string? Rule = null, bool Quarantined = false, Rules.ProcessRef? Process = null, string? Command = null, bool JustArrived = false)
 {
     /// <summary>What Narrator reads for the card: WPF names a list item by its ToString.</summary>
     public override string ToString() => $"{Title}: {StatusText}. {Message}";

@@ -66,10 +66,13 @@ public partial class MainWindow
     private void OnSensorPopupsToggled(object sender, RoutedEventArgs e) =>
         App.Current.UpdateSettings(App.Current.Settings with { SensorPopups = SensorPopupToggle.IsChecked == true });
 
+    private bool _mythOpen;
+
     private void OnMythToggle(object sender, RoutedEventArgs e)
     {
-        MythPanel.Visibility = MythPanel.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        if (MythPanel.Visibility == Visibility.Visible)
+        _mythOpen = !_mythOpen;
+        Motion.Fold(MythPanel, _mythOpen);
+        if (_mythOpen)
         {
             LiveRegions.Announce(MythShort);
         }

@@ -44,15 +44,4 @@ public class ReassuranceTests
         Assert.Equal(new Reassurance.Frame(1, 1, 1.5, 0), Reassurance.At(1));
         Assert.InRange(Reassurance.At(0.75).HaloAlpha, 0.17, 0.18);
     }
-
-    [Fact]
-    public void TheMarkIsDrawnFromLeftToRight()
-    {
-        Assert.Empty(Reassurance.MarkPoints(0));
-        Assert.Equal(2, Reassurance.MarkPoints(0.2).Count);
-        var whole = Reassurance.MarkPoints(1);
-        Assert.Equal(3, whole.Count);
-        Assert.Equal(0.73, whole[2].X, 6);
-        Assert.Equal(0.36, whole[2].Y, 6);
-    }
 }

@@ -57,6 +57,7 @@ public partial class MainWindow
             return;
         }
         _dataPeriod = period;
+        _barsSeen = false; // another picture, drawn anew
         await RefreshDataAsync();
         LiveRegions.Announce(DataStatus);
     }
@@ -134,6 +135,7 @@ public partial class MainWindow
         // Unchanged rows stay as they are, so a screen reader in the list is not thrown out of it.
         if (DataList.ItemsSource is not List<DataRow> shown || !shown.SequenceEqual(rows))
         {
+            _barsStill = _barsSeen;
             DataList.ItemsSource = rows;
         }
 
@@ -142,10 +144,29 @@ public partial class MainWindow
         DataAllButton.Content = _dataAll ? S("Data_Fewer") : string.Format(culture, S("Data_All"), rest.Count, Size(rest.Sum(a => a.Total)));
     }
 
+    // Decision 051: the bars grow when the user first gets to them, and again for another period; the refresh each minute leaves them still.
+    private bool _barsSeen;
+    private bool _barsStill;
+
+    private void OnBarLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_barsStill && sender is FrameworkElement { RenderTransform: System.Windows.Media.ScaleTransform length } bar)
+        {
+            Motion.WhenSeen(bar, () =>
+            {
+                _barsSeen = true;
+                Motion.Grow(length);
+            });
+        }
+    }
+
+    private bool _listenOpen;
+
     private void OnDataListen(object sender, RoutedEventArgs e)
     {
-        DataListenBody.Visibility = DataListenBody.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
-        if (DataListenBody.Visibility == Visibility.Visible)
+        _listenOpen = !_listenOpen;
+        Motion.Fold(DataListenBody, _listenOpen);
+        if (_listenOpen)
         {
             LiveRegions.Announce(DataListenBody);
         }

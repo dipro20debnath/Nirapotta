@@ -70,7 +70,7 @@
                 </Grid>
                 <Grid Height="4" Margin="0,4">
                     <Rectangle Fill="{DynamicResource OutlineBrush}" RadiusX="2" RadiusY="2" Opacity="0.4" />
-                    <Rectangle Fill="{DynamicResource PrimaryBrush}">
+                    <Rectangle Fill="{DynamicResource PrimaryBrush}" Loaded="OnBarLoaded">
                         <Rectangle.RenderTransform>
                             <ScaleTransform ScaleX="{Binding Share}" />
                         </Rectangle.RenderTransform>
@@ -115,7 +115,7 @@
                               Stroke="{DynamicResource PrimaryBrush}" StrokeThickness="2.5" StrokeLineJoin="Round" />
                     </Viewbox>
                     <!-- In the gauge's gap, only when the scan earned it (Reassurance.Earned). -->
-                    <local:TickBadge x:Name="ScoreTick" Width="36" Height="36" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                    <local:SignBadge x:Name="ScoreTick" Width="36" Height="36" VerticalAlignment="Bottom" HorizontalAlignment="Center"
                                      Visibility="Collapsed" MarkBrush="{DynamicResource OnPrimaryBrush}" />
                 </Grid>
 
@@ -141,6 +141,8 @@
                 <StackPanel x:Name="ScorePanel" Margin="0,8,0,0" Visibility="Collapsed" HorizontalAlignment="Center">
                     <TextBlock x:Name="BandText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" />
                     <TextBlock Text="{DynamicResource Score_OutOf}" HorizontalAlignment="Center" Foreground="{DynamicResource TextMutedBrush}" />
+                    <!-- Decision 051: only when the score really rose since it was last shown here. -->
+                    <TextBlock x:Name="ScoreRose" Margin="0,4,0,0" HorizontalAlignment="Center" FontWeight="SemiBold" Visibility="Collapsed" />
                 </StackPanel>
 
                 <!-- The real-time watch in words, near the top; the dot beats with each answer from the service. -->
@@ -163,8 +165,10 @@
                 <ui:Card Margin="0,16,0,0" Padding="16">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Tip_Header}" FontSize="12" Foreground="{DynamicResource PrimaryBrush}" AutomationProperties.HeadingLevel="Level2" />
-                        <TextBlock x:Name="TipTitle" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
-                        <TextBlock x:Name="TipBody" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="22" />
+                        <StackPanel x:Name="TipPage">
+                            <TextBlock x:Name="TipTitle" Margin="0,4,0,0" FontWeight="SemiBold" TextWrapping="Wrap" />
+                            <TextBlock x:Name="TipBody" Margin="0,4,0,0" TextWrapping="Wrap" LineHeight="22" />
+                        </StackPanel>
                         <ui:Button Content="{DynamicResource Tip_Next}" Appearance="Transparent" Margin="0,4,0,0" Padding="0,4" Click="OnNextTip" />
                     </StackPanel>
                 </ui:Card>
@@ -188,7 +192,12 @@
                                    HorizontalAlignment="Stretch" Click="OnFix" />
                     </StackPanel>
                 </ui:Card>
-                <TextBlock x:Name="FixMessage" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                <DockPanel>
+                    <!-- Only when Windows, read again, has every setting as asked. -->
+                    <local:SignBadge x:Name="FixSign" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,8,8,0" VerticalAlignment="Top"
+                                     Visibility="Collapsed" MarkBrush="{DynamicResource OnPrimaryBrush}" />
+                    <TextBlock x:Name="FixMessage" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed" AutomationProperties.LiveSetting="Polite" />
+                </DockPanel>
 
                 <!-- Security-log alerts (failed logons, new admins). Shown even before a scan. -->
                 <TextBlock x:Name="AlertsHeader" Text="{DynamicResource Alerts_Header}" Margin="0,16,0,8" FontWeight="SemiBold" Visibility="Collapsed"
@@ -202,8 +211,11 @@
                            Visibility="Collapsed" AutomationProperties.HeadingLevel="Level2" />
                 <DockPanel Margin="0,0,0,8">
                     <!-- Only when the file is really in quarantine or the command really stopped. -->
-                    <local:TickBadge x:Name="QuarantineTick" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top"
-                                     Visibility="Collapsed" Brush="{DynamicResource BandExcellentBrush}" MarkBrush="{DynamicResource OnPrimaryBrush}" />
+                    <local:SignBadge x:Name="QuarantineTick" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,8,0" VerticalAlignment="Top"
+                                     Visibility="Collapsed" MarkBrush="{DynamicResource OnPrimaryBrush}" />
+                    <local:QuarantineBox x:Name="QuarantineBox" DockPanel.Dock="Left" Width="48" Height="48" Margin="0,0,12,0" VerticalAlignment="Top"
+                                         Visibility="Collapsed" Brush="{DynamicResource BandExcellentBrush}" MarkBrush="{DynamicResource OnPrimaryBrush}"
+                                         FileBrush="{DynamicResource TextMutedBrush}" />
                     <TextBlock x:Name="QuarantineMessage" TextWrapping="Wrap" LineHeight="22" FontWeight="SemiBold"
                                Visibility="Collapsed" AutomationProperties.LiveSetting="Assertive" />
                 </DockPanel>
@@ -234,8 +246,12 @@
                         <ui:TextBox x:Name="LinkInput" PlaceholderText="{DynamicResource Link_Placeholder}" MaxLength="2048"
                                     TextWrapping="Wrap" AutomationProperties.Name="{DynamicResource Link_Header}" KeyDown="OnLinkKeyDown" />
                         <ui:Button x:Name="LinkButton" Content="{DynamicResource Link_Check}" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnCheckLink" />
-                        <TextBlock x:Name="LinkVerdictText" Margin="0,12,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
-                                   AutomationProperties.LiveSetting="Assertive" />
+                        <DockPanel>
+                            <local:SignBadge x:Name="LinkSign" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,12,8,0" VerticalAlignment="Top"
+                                             Visibility="Collapsed" MarkBrush="{DynamicResource OnPrimaryBrush}" />
+                            <TextBlock x:Name="LinkVerdictText" Margin="0,12,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
+                                       AutomationProperties.LiveSetting="Assertive" />
+                        </DockPanel>
                         <TextBlock x:Name="LinkTarget" Margin="0,4,0,0" TextWrapping="Wrap" FontSize="12" Visibility="Collapsed"
                                    Foreground="{DynamicResource TextMutedBrush}" />
                     </StackPanel>
@@ -253,8 +269,12 @@
                         <PasswordBox x:Name="PwnedInput" Margin="0,8,0,0" MaxLength="256" Padding="6"
                                      AutomationProperties.Name="{DynamicResource Pwned_Header}" KeyDown="OnPwnedKeyDown" />
                         <ui:Button x:Name="PwnedButton" Content="{DynamicResource Pwned_Check}" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnPwnedCheck" />
-                        <TextBlock x:Name="PwnedResult" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
-                                   AutomationProperties.LiveSetting="Assertive" />
+                        <DockPanel>
+                            <local:SignBadge x:Name="PwnedSign" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,8,8,0" VerticalAlignment="Top"
+                                             Visibility="Collapsed" MarkBrush="{DynamicResource OnPrimaryBrush}" />
+                            <TextBlock x:Name="PwnedResult" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold" Visibility="Collapsed"
+                                       AutomationProperties.LiveSetting="Assertive" />
+                        </DockPanel>
                         <ui:Button Content="{DynamicResource Pwned_EmailLink}" Appearance="Transparent" Margin="0,4,0,0" Padding="0,4" Click="OnPwnedEmail" />
                     </StackPanel>
                 </ui:Card>
@@ -264,8 +284,12 @@
                 <ui:Card Padding="16">
                     <StackPanel>
                         <TextBlock Text="{DynamicResource Canary_Explain}" TextWrapping="Wrap" LineHeight="22" />
-                        <TextBlock x:Name="CanaryStatus" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
-                                   AutomationProperties.LiveSetting="Polite" />
+                        <DockPanel>
+                            <local:SignBadge x:Name="CanarySign" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,8,8,0" VerticalAlignment="Top"
+                                             Visibility="Collapsed" MarkBrush="{DynamicResource OnPrimaryBrush}" />
+                            <TextBlock x:Name="CanaryStatus" Margin="0,8,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                                       AutomationProperties.LiveSetting="Polite" />
+                        </DockPanel>
                         <ui:Button x:Name="CanaryButton" Margin="0,8,0,0" HorizontalAlignment="Stretch" Click="OnCanaryToggle" />
                     </StackPanel>
                 </ui:Card>

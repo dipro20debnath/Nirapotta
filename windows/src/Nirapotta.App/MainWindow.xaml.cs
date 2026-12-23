@@ -84,21 +84,34 @@ public partial class MainWindow : FluentWindow
         {
             if (list.ItemsSource is IEnumerable<CheckView> views)
             {
-                list.ItemsSource = views.Select(v => v.WithQuarantineState(IsQuarantined)).ToList();
+                list.ItemsSource = views.Select(v => v.WithQuarantineState(IsQuarantined) with { JustArrived = false }).ToList();
             }
         }
     }
 
-    /// <param name="removed">The threat is really gone (in quarantine, or stopped): only then the tick.</param>
-    private void ShowQuarantineMessage(string text, bool removed = false)
+    private enum Gone
     {
-        if (removed)
+        No,
+
+        /// <summary>The file is in quarantine: it drops into the box, and the box shuts.</summary>
+        Boxed,
+
+        /// <summary>The command has ended: a tick.</summary>
+        Stopped,
+    }
+
+    /// <param name="gone">What really happened to the threat; a picture only for what is done.</param>
+    private void ShowQuarantineMessage(string text, Gone gone = Gone.No)
+    {
+        QuarantineTick.Hide();
+        QuarantineBox.Hide();
+        if (gone == Gone.Boxed)
         {
-            QuarantineTick.Show();
+            QuarantineBox.Show();
         }
-        else
+        else if (gone == Gone.Stopped)
         {
-            QuarantineTick.Hide();
+            QuarantineTick.Show(Core.Sign.Fine, "BandExcellentBrush");
         }
         QuarantineMessage.Text = text;
         QuarantineMessage.Visibility = Visibility.Visible;
@@ -149,7 +162,7 @@ public partial class MainWindow : FluentWindow
             Core.Quarantine.QuarantineOutcome.InUse => string.Format(culture, S("Quarantine_InUse"), name) + refused,
             _ => string.Format(culture, S("Quarantine_NotAllowed"), name),
         };
-        ShowQuarantineMessage(text, removed: result.Outcome == Core.Quarantine.QuarantineOutcome.Done);
+        ShowQuarantineMessage(text, result.Outcome == Core.Quarantine.QuarantineOutcome.Done ? Gone.Boxed : Gone.No);
         if (result.Outcome is Core.Quarantine.QuarantineOutcome.Denied or Core.Quarantine.QuarantineOutcome.InUse
             && await ConfirmAsync(S("Admin_Offer_Title"), string.Format(culture, S("Admin_Offer"), name, path), S("Admin_Offer_Button")))
         {
@@ -167,7 +180,7 @@ public partial class MainWindow : FluentWindow
                 AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.NotAllowed => string.Format(culture, S("Admin_NotAllowed"), name),
                 AdminHelper.Outcome + (int)Core.Quarantine.QuarantineOutcome.InUse => string.Format(culture, S("Admin_InUse"), name),
                 _ => string.Format(culture, S("Admin_Denied"), name),
-            }, removed: code == 0);
+            }, code == 0 ? Gone.Boxed : Gone.No);
         }
         await RefreshQuarantineAsync();
         if (sender is UIElement again)
@@ -209,7 +222,7 @@ public partial class MainWindow : FluentWindow
                 AdminHelper.NotFlagged => S("Stop_NotFlagged"),
                 AdminHelper.NoService => S("Stop_NoService"),
                 _ => string.Format(culture, S("Stop_Refused"), name),
-            }, removed: code == 0);
+            }, code == 0 ? Gone.Stopped : Gone.No);
         }
         else
         {
@@ -218,7 +231,7 @@ public partial class MainWindow : FluentWindow
                 NativeProcess.StopOneResult.Stopped => string.Format(culture, S("Stop_Done"), name),
                 NativeProcess.StopOneResult.Gone => string.Format(culture, S("Stop_Gone"), name),
                 _ => string.Format(culture, S("Quarantine_RunningAsAdmin"), 1),
-            }, removed: result == NativeProcess.StopOneResult.Stopped);
+            }, result == NativeProcess.StopOneResult.Stopped ? Gone.Stopped : Gone.No);
         }
         if (sender is UIElement again)
         {
@@ -408,6 +421,7 @@ public partial class MainWindow : FluentWindow
         ScoreTick.Hide();
         LiveWarningText.Text = text;
         LiveWarning.Visibility = Visibility.Visible;
+        Motion.Reveal(LiveWarning); // comes in once and stays; never a flash
         LiveRegions.Announce(LiveWarningText);
     }
 
@@ -449,11 +463,11 @@ public partial class MainWindow : FluentWindow
             var settings = App.Current.Settings;
             var culture = settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
             Radar.Stop();
+            var gaugeMoves = scan.Assessment.Score != _shownScore;
             ShowScore(scan.Assessment.Score, culture);
             if (Core.Reassurance.Earned(scan.Assessment.Score, scan.Assessment.Findings, scan.Checks))
             {
-                ScoreTick.SetResourceReference(TickBadge.BrushProperty, $"Band{Core.SecurityScore.BandOf(scan.Assessment.Score)}Brush");
-                ScoreTick.Show(after: Motion.Time("MotionGaugeMs"));
+                ScoreTick.Show(Core.Sign.Fine, $"Band{Core.SecurityScore.BandOf(scan.Assessment.Score)}Brush", gaugeMoves ? Motion.Time("MotionGaugeMs") : default);
             }
             _cardsArrive = DateTime.UtcNow + TimeSpan.FromSeconds(1);
             _cardsSeen = 0;
@@ -491,15 +505,23 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    // Cards slide in only for a scan the user just asked for, not when a list refreshes by itself.
+    // Cards slide in only for a scan the user just asked for, or an alert that has just come; not when a list refreshes by itself.
     private DateTime _cardsArrive;
     private int _cardsSeen;
 
     private void OnCardLoaded(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement card && DateTime.UtcNow < _cardsArrive)
+        if (sender is not FrameworkElement card)
+        {
+            return;
+        }
+        if (DateTime.UtcNow < _cardsArrive)
         {
             Motion.Reveal(card, Math.Min(_cardsSeen++, 10));
+        }
+        else if (card.DataContext is CheckView { JustArrived: true })
+        {
+            Motion.Reveal(card);
         }
     }
 
@@ -542,6 +564,7 @@ public partial class MainWindow : FluentWindow
     {
         _tipOffset++;
         ShowTip();
+        Motion.Next(TipPage);
     }
 
     private IReadOnlyList<string> _fixes = [];
@@ -554,8 +577,17 @@ public partial class MainWindow : FluentWindow
         FixCard.Visibility = _fixes.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void ShowFixMessage(string key)
+    /// <param name="held">Every setting asked for is really on now: only then the tick.</param>
+    private void ShowFixMessage(string key, bool held = false)
     {
+        if (held)
+        {
+            FixSign.Show(Core.Sign.Fine, "BandExcellentBrush");
+        }
+        else
+        {
+            FixSign.Hide();
+        }
         FixMessage.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, key);
         FixMessage.Visibility = Visibility.Visible;
         LiveRegions.Announce(FixMessage);
@@ -595,7 +627,7 @@ public partial class MainWindow : FluentWindow
             await p.WaitForExitAsync();
             var allHeld = p.ExitCode == 0;
             await ScanAsync(); // shows what Windows really has now
-            ShowFixMessage(allHeld ? "Fix_Done" : "Fix_Partly");
+            ShowFixMessage(allHeld ? "Fix_Done" : "Fix_Partly", allHeld);
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
@@ -607,13 +639,23 @@ public partial class MainWindow : FluentWindow
         }
     }
 
-    private void ShowCanary(int watched, string? messageKey = null, string? error = null)
+    /// <param name="turnedOn">Just now, by the user: the tick draws itself. When the window opens it only stands there.</param>
+    private void ShowCanary(int watched, string? messageKey = null, string? error = null, bool turnedOn = false)
     {
         var culture = App.Current.Settings.Language == UserSettings.English ? CultureInfo.GetCultureInfo("en-US") : CultureInfo.GetCultureInfo("bn-BD");
         var on = CanarySetup.Placed > 0;
         CanaryStatus.Text = messageKey is not null
             ? string.Format(culture, (string)FindResource(messageKey), error ?? "")
             : on ? string.Format(culture, (string)FindResource("Canary_StatusOn"), watched) : (string)FindResource("Canary_StatusOff");
+        // Only when the service itself says that it watches them.
+        if (on && messageKey is null && watched > 0)
+        {
+            CanarySign.Show(Core.Sign.Fine, "BandExcellentBrush", moving: turnedOn);
+        }
+        else
+        {
+            CanarySign.Hide();
+        }
         CanaryButton.SetResourceReference(ContentProperty, on ? "Canary_TurnOff" : "Canary_TurnOn");
         CanaryButton.Appearance = on ? Wpf.Ui.Controls.ControlAppearance.Secondary : Wpf.Ui.Controls.ControlAppearance.Primary;
     }
@@ -631,7 +673,7 @@ public partial class MainWindow : FluentWindow
             else
             {
                 var (outcome, count, error) = await CanarySetup.TurnOnAsync(_service, CancellationToken.None);
-                ShowCanary(count, outcome switch { CanarySetup.Outcome.ServiceDown => "Canary_ServiceDown", CanarySetup.Outcome.Blocked => "Canary_Blocked", _ => null }, error);
+                ShowCanary(count, outcome switch { CanarySetup.Outcome.ServiceDown => "Canary_ServiceDown", CanarySetup.Outcome.Blocked => "Canary_Blocked", _ => null }, error, turnedOn: true);
             }
         }
         finally
@@ -661,6 +703,10 @@ public partial class MainWindow : FluentWindow
             return;
         }
         LinkButton.IsEnabled = false;
+        // The last answer is not about this link; its place is kept, so nothing jumps.
+        Vanish(LinkVerdictText);
+        Vanish(LinkTarget);
+        LinkSign.Look();
         try
         {
             var report = await _service.TryCheckLinkAsync(text, CancellationToken.None);
@@ -676,6 +722,21 @@ public partial class MainWindow : FluentWindow
             LinkVerdictText.SetResourceReference(System.Windows.Controls.TextBlock.TextProperty, verdictKey);
             LinkVerdictText.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brushKey);
             LinkVerdictText.Visibility = Visibility.Visible;
+            switch (report?.Verdict)
+            {
+                case Core.Links.LinkVerdict.Danger:
+                    LinkSign.Show(Core.Sign.Danger, brushKey);
+                    break;
+                case Core.Links.LinkVerdict.Caution:
+                    LinkSign.Show(Core.Sign.Caution, brushKey);
+                    break;
+                case Core.Links.LinkVerdict.NoKnownSigns:
+                    LinkSign.Show(Core.Sign.NothingFound, brushKey); // a lens, not a tick: it does not prove the link safe
+                    break;
+                default:
+                    LinkSign.Hide();
+                    break;
+            }
             LiveRegions.Announce(LinkVerdictText);
             var hasHost = report?.Host is { Length: > 0 };
             LinkTarget.Text = !hasHost ? "" : report switch
@@ -690,7 +751,16 @@ public partial class MainWindow : FluentWindow
         }
         finally
         {
+            LinkSign.StopLooking();
             LinkButton.IsEnabled = true;
+        }
+    }
+
+    private static void Vanish(UIElement shown)
+    {
+        if (shown.Visibility == Visibility.Visible)
+        {
+            shown.Visibility = Visibility.Hidden;
         }
     }
 
@@ -708,7 +778,8 @@ public partial class MainWindow : FluentWindow
         if (shown != _alertsShown)
         {
             _alertsShown = shown;
-            Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, Culture).WithQuarantineState(IsQuarantined)).ToList();
+            var upTo = _alertsUpTo ?? long.MaxValue; // the first list: nothing in it has "just come"
+            Alerts.ItemsSource = alerts.Select(a => CheckPresenter.PresentAlert(a, FindResource, Culture).WithQuarantineState(IsQuarantined) with { JustArrived = a.Id > upTo }).ToList();
         }
         return alerts;
     }
@@ -728,6 +799,8 @@ public partial class MainWindow : FluentWindow
                 if (!MotionAllowed)
                 {
                     Radar.Stop();
+                    LinkSign.StopLooking();
+                    PwnedSign.StopLooking();
                 }
             });
         }
@@ -736,6 +809,7 @@ public partial class MainWindow : FluentWindow
     private void ShowScore(int score, CultureInfo culture)
     {
         ScoreTick.Hide(); // Shown again only by a finished scan that earned it.
+        var before = _shownScore;
         _shownScore = score;
         var band = Core.SecurityScore.BandOf(score);
         var brushKey = $"Band{band}Brush";
@@ -746,10 +820,20 @@ public partial class MainWindow : FluentWindow
         Gauge.SetResourceReference(ScoreGauge.ArcBrushProperty, brushKey);
         ScorePanel.Visibility = Visibility.Visible;
 
-        // The arc fills in MotionGaugeMs on the shared curve while the number counts up.
+        // Decision 051: what the user's own change was worth, once the gauge has arrived.
+        ScoreRose.Visibility = before < score ? Visibility.Visible : Visibility.Collapsed;
+        if (before < score)
+        {
+            ScoreRose.Text = string.Format(culture, (string)FindResource("Score_Rose"), before, score);
+            ScoreRose.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brushKey);
+            Motion.Reveal(ScoreRose, Motion.Time("MotionGaugeMs"));
+        }
+
+        // The arc goes from the score shown before to the new one in MotionGaugeMs, on the shared curve, and the number with it.
         Gauge.SetResourceReference(ScoreGauge.StartDegreesProperty, "MotionGaugeStartDeg");
         Gauge.SetResourceReference(ScoreGauge.FullSweepDegreesProperty, "MotionGaugeSweepDeg");
         Gauge.NumberCulture = culture;
+        Gauge.From = before ?? 0;
         Gauge.Score = score;
         Gauge.Visibility = Visibility.Visible;
         Gauge.Announce(string.Format(culture, (string)FindResource("Score_Spoken"), score, BandText.Text));
@@ -865,6 +949,8 @@ public partial class MainWindow : FluentWindow
             return;
         }
         PwnedButton.IsEnabled = false;
+        Vanish(PwnedResult);
+        PwnedSign.Look();
         try
         {
             var count = await Core.Passwords.PwnedPasswords.CheckAsync(PwnedHttp, password, CancellationToken.None);
@@ -879,10 +965,19 @@ public partial class MainWindow : FluentWindow
             PwnedResult.Text = string.Format(culture, (string)FindResource(key), (count ?? 0).ToString("N0", culture));
             PwnedResult.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, brush);
             PwnedResult.Visibility = Visibility.Visible;
+            if (count is { } times)
+            {
+                PwnedSign.Show(times > 0 ? Core.Sign.Danger : Core.Sign.NothingFound, brush);
+            }
+            else
+            {
+                PwnedSign.Hide();
+            }
             LiveRegions.Announce(PwnedResult);
         }
         finally
         {
+            PwnedSign.StopLooking();
             PwnedButton.IsEnabled = true;
         }
     }

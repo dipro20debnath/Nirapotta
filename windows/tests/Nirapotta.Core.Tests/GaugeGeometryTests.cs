@@ -11,11 +11,18 @@ public class GaugeGeometryTests
     public void SweepIsProportionalAndClamped(int score, double expected) => Assert.Equal(expected, GaugeGeometry.Sweep(score, 270));
 
     [Theory]
-    [InlineData(0.0, 87, 0)]
-    [InlineData(0.5, 87, 44)]
-    [InlineData(1.0, 87, 87)]
-    [InlineData(1.2, 87, 87)]
-    public void NumberCountsUpAndLandsOnTheScore(double progress, int score, int expected) => Assert.Equal(expected, GaugeGeometry.Shown(progress, score));
+    [InlineData(0, 87, 0.0, 0)]
+    [InlineData(0, 87, 0.5, 44)]
+    [InlineData(0, 87, 1.0, 87)]
+    [InlineData(0, 87, 1.2, 87)]
+    [InlineData(60, 72, 0.0, 60)] // decision 051: from the score shown before
+    [InlineData(60, 72, 0.5, 66)]
+    [InlineData(60, 72, 1.0, 72)]
+    [InlineData(80, 41, 0.5, 61)] // and down as well as up
+    [InlineData(80, 41, 1.0, 41)]
+    [InlineData(-5, 140, 1.0, 100)]
+    public void NumberGoesFromTheOldScoreToTheNew(int from, int score, double progress, int expected) =>
+        Assert.Equal(expected, GaugeGeometry.Shown(GaugeGeometry.Value(from, score, progress)));
 
     [Fact]
     public void FullArcRunsFromLowerLeftToLowerRight()

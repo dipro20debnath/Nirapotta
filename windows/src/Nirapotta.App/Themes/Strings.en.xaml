@@ -96,6 +96,7 @@
     <sys:String x:Key="Check_secure-boot_Warning_ca2023-pending">Secure Boot is on, but Microsoft's new 2023 certificates are not installed yet, and the old 2011 ones expire in 2026. Keep Windows Update on and install your PC maker's BIOS update if offered.</sys:String>
     <sys:String x:Key="Check_secure-boot_Unknown">Could not read the Secure Boot status.</sys:String>
     <sys:String x:Key="Score_OutOf">Security score out of 100</sys:String>
+    <sys:String x:Key="Score_Rose">Was {0}, now {1}</sys:String>
     <sys:String x:Key="Band_Excellent">✓ Excellent</sys:String>
     <sys:String x:Key="Band_Good">✓ Good</sys:String>
     <sys:String x:Key="Band_NeedsAttention">! Needs attention</sys:String>
